@@ -7,7 +7,9 @@ authors = [
     { name = "Melody Fan", email = "Fanxy27@outlook.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "pydantic>=2.14,<3",
+]
 
 [project.scripts]
 pantry-pilot-models = "pantry_pilot_models:main"
