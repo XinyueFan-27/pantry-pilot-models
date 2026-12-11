@@ -10,6 +10,7 @@ Setup complete. Next: delegation tests, then the intent-parsing harness.
 
 - uv project with pytest; `.gitignore`; pushed to GitHub (private).
 - Codex CLI, Antigravity CLI and the cc-suite bridge installed; `/cc-suite:diagnose` clean.
+- Added `format_reward` for JSON-object responses with three unit tests.
 
 ## In progress
 
