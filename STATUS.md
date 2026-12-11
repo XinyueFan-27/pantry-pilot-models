@@ -1,0 +1,28 @@
+# Status
+
+_Last updated: 2026-12-10 by Xinyue (setup)_
+
+## Current phase
+
+Setup complete. Next: delegation tests, then the intent-parsing harness.
+
+## Done
+
+- uv project with pytest; `.gitignore`; pushed to GitHub (private).
+- Codex CLI, Antigravity CLI and the cc-suite bridge installed; `/cc-suite:diagnose` clean.
+
+## In progress
+
+- Delegation tests (agy read-only, Codex write, agy write).
+
+## Next
+
+1. Vendor `ChatIntent` schema and validators from PantryPilot (`feature/v1`).
+2. Define the intent dataset JSONL format and record it in `DECISIONS.md`.
+3. Write reward functions with unit tests.
+4. Generate ~1,000 intent examples; hand-review ~200.
+
+## Blockers / open questions
+
+- Confirm that the Google AI Pro trial includes Colab compute units.
+- Waiting for the instructor's reply about reusing the team project.

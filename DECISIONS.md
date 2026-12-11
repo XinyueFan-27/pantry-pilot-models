@@ -1,0 +1,33 @@
+# Decisions
+
+Add an entry whenever a design choice is made. Do not reverse an entry without adding a
+new one that explains why.
+
+## D-001 Separate individual repository (2026-12-10)
+All new work lives in `pantry-pilot-models`. PantryPilot (team project) is prior work;
+copied code goes under `vendor/` with attribution.
+
+## D-002 Two sub-tasks with different methods (2026-12-09)
+Intent parsing uses SFT + GRPO because correctness is verifiable by the app's validators.
+The coaching persona uses SFT + DPO because humor has no verifiable reward.
+
+## D-003 Models (2026-12-09)
+Qwen, about 1.5-2B for intent parsing and about 4B for coaching, trained with LoRA/QLoRA
+(TRL/Unsloth) on Colab.
+
+## D-004 Baselines (2026-12-09)
+Keyword rules, fine-tuned DistilBERT, zero-shot Qwen, a prompted large LLM, and hosted
+GLM-4.7-flash / flashx.
+
+## D-005 Judges (2026-12-09)
+Claude generates data and labels DPO preference pairs. The evaluation panel uses three
+judges from other providers (Gemini, an OpenAI model if needed, an open model on Colab),
+calibrated first against SemEval-2021 HaHackathon and SemEval-2020 Humicroedit human
+ratings. Inter-judge agreement is reported with Fleiss' kappa.
+
+## D-006 Language (2026-12-09)
+Coaching replies are in English to match the app and the course audience.
+
+## D-007 Coding agents (2026-12-10)
+Claude Code orchestrates; Codex and Antigravity receive scoped tasks through cc-suite.
+Each task runs on its own branch; a human reviews and merges.
