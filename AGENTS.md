@@ -53,6 +53,10 @@
 
 - **Start:** read `STATUS.md`, `DECISIONS.md` and the last 5 commits; restate the task in
   three sentences before writing code.
+- **Discuss first:** before each task, tell Melody what you will do, what it is for and
+  your approach; start only after she confirms. When done, report results and the next
+  step. Tasks delegated to Codex or agy were already discussed by the orchestrator, so the
+  delegated agent runs them without asking again.
 - **Scope:** touch only the files or folders named in the task. Work on a task branch.
 - **Finish:** run `uv run pytest`; after every small task, update the record files it
   affects: `STATUS.md` (done / not done / pitfalls / next), plus `DECISIONS.md`, `PLAN.md`

@@ -1,10 +1,10 @@
 # Status
 
-_Last updated: 2026-12-11 by Claude (Colab, .env, HaHackathon)_
+_Last updated: 2026-12-11 by Claude (D-008, discuss-first rule)_
 
 ## Current phase
 
-`ChatIntent` schema and validators vendored (PR #1 merged). Next: intent dataset format.
+`ChatIntent` schema and validators vendored (PR #1 merged). Next: reward functions and the generation config.
 
 ## Done
 
@@ -16,6 +16,7 @@ _Last updated: 2026-12-11 by Claude (Colab, .env, HaHackathon)_
 - Added `PLAN.md`: local-first workflow, two-stream parallel rules, agent allocation, timeline.
 - Instructor approved reusing the PantryPilot team project as prior work (D-009).
 - Vendored `ChatIntent`, `StrictModel` and `parse_date` from PantryPilot `feature/v1` (commit d458ecc) into `src/pantry_pilot_models/vendor/pantry_pilot/`, with attribution headers; added `pydantic>=2.14` and 26 tests for valid and invalid intents.
+- Intent JSONL format agreed (D-008); `data/intent/` gitignored.
 - Colab confirmed: Google AI plan, 200 compute units (valid 90 days), background execution included.
 - Local .env set up with HF_TOKEN and ZHIPU_API_KEY (gitignored); HF_TOKEN also stored in Colab Secrets.
 - HaHackathon downloaded to data/external/hahackathon/ (gitignored, not redistributed).
@@ -26,8 +27,8 @@ _Last updated: 2026-12-11 by Claude (Colab, .env, HaHackathon)_
 
 ## Next
 
-1. Define the intent JSONL format (with Xinyue) and record it in DECISIONS.md.
-2. Reward functions with unit tests.
+1. Reward functions with unit tests.
+2. Generation config and prompts; check `context.plan` against PantryPilot's LLM context.
 3. Generate ~1,000 intent examples via Claude Code in batches; hand-review ~200 as the test split.
 
 ## Pitfalls

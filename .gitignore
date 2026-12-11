@@ -59,3 +59,5 @@ CLAUDE.local.md
 
 # External datasets (downloaded locally, not redistributed)
 data/external/
+# Full intent dataset (samples live in data/samples/)
+data/intent/
