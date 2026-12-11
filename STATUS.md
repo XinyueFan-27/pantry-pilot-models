@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-11 by Claude (plan, reuse approval)_
+_Last updated: 2026-12-11 by Claude (Colab, .env, HaHackathon)_
 
 ## Current phase
 
@@ -16,6 +16,9 @@ _Last updated: 2026-12-11 by Claude (plan, reuse approval)_
 - Added `PLAN.md`: local-first workflow, two-stream parallel rules, agent allocation, timeline.
 - Instructor approved reusing the PantryPilot team project as prior work (D-009).
 - Vendored `ChatIntent`, `StrictModel` and `parse_date` from PantryPilot `feature/v1` (commit d458ecc) into `src/pantry_pilot_models/vendor/pantry_pilot/`, with attribution headers; added `pydantic>=2.14` and 26 tests for valid and invalid intents.
+- Colab confirmed: Google AI plan, 200 compute units (valid 90 days), background execution included.
+- Local .env set up with HF_TOKEN and ZHIPU_API_KEY (gitignored); HF_TOKEN also stored in Colab Secrets.
+- HaHackathon downloaded to data/external/hahackathon/ (gitignored, not redistributed).
 
 ## In progress
 
@@ -23,10 +26,10 @@ _Last updated: 2026-12-11 by Claude (plan, reuse approval)_
 
 ## Next
 
-1. Define the intent dataset JSONL format and record it in `DECISIONS.md`.
-2. Write reward functions with unit tests.
-3. Generate ~1,000 intent examples via Claude Code in batches of ~100 (D-010); hand-review
-   ~200 as the test split (D-011).
+1. Define the intent JSONL format (with Xinyue) and record it in DECISIONS.md.
+2. Vendor ChatIntent and validators from PantryPilot feature/v1 (cloud thread).
+3. Reward functions with unit tests.
+4. Generate ~1,000 intent examples via Claude Code in batches; hand-review ~200 as the test split.
 
 ## Pitfalls
 
@@ -35,12 +38,6 @@ _Last updated: 2026-12-11 by Claude (plan, reuse approval)_
 
 ## Blockers / open questions
 
-- Coaching data and DPO preference labels: decide before 12/17 whether to use the Claude API
+- Coaching data and DPO preference labels: decide before 12/16 whether to use the Claude API
   or the Gemini API (paid with Google Cloud credits). If Gemini labels training data, the
   evaluation panel becomes GPT, Claude and an open model.
-
-## Resolved
-
-- Colab compute (2026-12-11): Google AI plan active, 200 Colab compute units valid for
-  90 days, background execution included.
-- Reusing the team project: instructor approved (D-009).
