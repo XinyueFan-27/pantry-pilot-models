@@ -31,3 +31,7 @@ Coaching replies are in English to match the app and the course audience.
 ## D-007 Coding agents (2026-12-10)
 Claude Code orchestrates; Codex and Antigravity receive scoped tasks through cc-suite.
 Each task runs on its own branch; a human reviews and merges.
+
+## D-009 Reuse approved (2026-12-10)
+The instructor approved building on the PantryPilot team project as prior work; teammates
+were informed. New contributions are individual and kept in this repository.

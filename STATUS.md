@@ -1,10 +1,10 @@
 # Status
 
-_Last updated: 2026-12-11 by Claude (vendor ChatIntent)_
+_Last updated: 2026-12-11 by Claude (plan, reuse approval)_
 
 ## Current phase
 
-`ChatIntent` schema vendored (PR open on `feat/vendor-chatintent`). Next: intent dataset format.
+`ChatIntent` schema vendored (PR #1 merged). Next: intent dataset format.
 
 ## Done
 
@@ -13,6 +13,8 @@ _Last updated: 2026-12-11 by Claude (vendor ChatIntent)_
 - Added `format_reward` for JSON-object responses with three unit tests.
 - Added `scripts/check_env.py` to report Python version, PyTorch availability, and compute device (agy write delegation test).
 - Delegation tests passed: agy read-only, Codex write, agy write.
+- Added `PLAN.md`: local-first workflow, two-stream parallel rules, agent allocation, timeline.
+- Instructor approved reusing the PantryPilot team project as prior work (D-009).
 - Vendored `ChatIntent`, `StrictModel` and `parse_date` from PantryPilot `feature/v1` (commit d458ecc) into `src/pantry_pilot_models/vendor/pantry_pilot/`, with attribution headers; added `pydantic>=2.14` and 26 tests for valid and invalid intents.
 
 ## In progress
@@ -32,5 +34,4 @@ _Last updated: 2026-12-11 by Claude (vendor ChatIntent)_
 
 ## Blockers / open questions
 
-- Confirm that the Google AI Pro trial includes Colab compute units.
-- Waiting for the instructor's reply about reusing the team project.
+- Google AI Pro is subscribed; still need to confirm how many Colab compute units it includes.

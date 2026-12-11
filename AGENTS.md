@@ -54,7 +54,9 @@
 - **Start:** read `STATUS.md`, `DECISIONS.md` and the last 5 commits; restate the task in
   three sentences before writing code.
 - **Scope:** touch only the files or folders named in the task. Work on a task branch.
-- **Finish:** run `uv run pytest`; update `STATUS.md` (done / not done / pitfalls / next);
+- **Finish:** run `uv run pytest`; after every small task, update the record files it
+  affects: `STATUS.md` (done / not done / pitfalls / next), plus `DECISIONS.md`, `PLAN.md`
+  or `DEV_LOG.md` when relevant;
   reply with a summary of at most five lines. Delegated agents (Codex, agy) do not commit;
   the orchestrator reviews the diff and commits with a `[codex]` or `[agy]` prefix, and
   uses `[claude]` for its own work. A human merges into `main`.
