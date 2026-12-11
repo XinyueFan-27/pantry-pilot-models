@@ -1,10 +1,10 @@
 # Status
 
-_Last updated: 2026-12-11 by Claude (vendor ChatIntent)_
+_Last updated: 2026-12-11 by Claude (Colab, .env, HaHackathon)_
 
 ## Current phase
 
-`ChatIntent` schema vendored (PR open on `feat/vendor-chatintent`). Next: intent dataset format.
+`ChatIntent` schema and validators vendored (PR #1 merged). Next: intent dataset format.
 
 ## Done
 
@@ -13,7 +13,12 @@ _Last updated: 2026-12-11 by Claude (vendor ChatIntent)_
 - Added `format_reward` for JSON-object responses with three unit tests.
 - Added `scripts/check_env.py` to report Python version, PyTorch availability, and compute device (agy write delegation test).
 - Delegation tests passed: agy read-only, Codex write, agy write.
+- Added `PLAN.md`: local-first workflow, two-stream parallel rules, agent allocation, timeline.
+- Instructor approved reusing the PantryPilot team project as prior work (D-009).
 - Vendored `ChatIntent`, `StrictModel` and `parse_date` from PantryPilot `feature/v1` (commit d458ecc) into `src/pantry_pilot_models/vendor/pantry_pilot/`, with attribution headers; added `pydantic>=2.14` and 26 tests for valid and invalid intents.
+- Colab confirmed: Google AI plan, 200 compute units (valid 90 days), background execution included.
+- Local .env set up with HF_TOKEN and ZHIPU_API_KEY (gitignored); HF_TOKEN also stored in Colab Secrets.
+- HaHackathon downloaded to data/external/hahackathon/ (gitignored, not redistributed).
 
 ## In progress
 
@@ -21,9 +26,9 @@ _Last updated: 2026-12-11 by Claude (vendor ChatIntent)_
 
 ## Next
 
-1. Define the intent dataset JSONL format and record it in `DECISIONS.md`.
-2. Write reward functions with unit tests.
-3. Generate ~1,000 intent examples; hand-review ~200.
+1. Define the intent JSONL format (with Xinyue) and record it in DECISIONS.md.
+2. Reward functions with unit tests.
+3. Generate ~1,000 intent examples via Claude Code in batches; hand-review ~200 as the test split.
 
 ## Pitfalls
 
@@ -32,5 +37,6 @@ _Last updated: 2026-12-11 by Claude (vendor ChatIntent)_
 
 ## Blockers / open questions
 
-- Confirm that the Google AI Pro trial includes Colab compute units.
-- Waiting for the instructor's reply about reusing the team project.
+- Coaching data and DPO preference labels: decide before 12/16 whether to use the Claude API
+  or the Gemini API (paid with Google Cloud credits). If Gemini labels training data, the
+  evaluation panel becomes GPT, Claude and an open model.
