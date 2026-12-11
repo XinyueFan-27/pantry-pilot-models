@@ -82,6 +82,11 @@ Amends D-008 so training prompts match what PantryPilot sends to its LLM
 - `message` is the raw user text. Some examples carry the meal-card prefix
   `For my dinner on YYYY-MM-DD (now <title>): ...` and are tagged `card_prefix`.
 The other D-008 rules (target, split, meta, file locations) are unchanged.
+- Labeling: `target.date` is never null. Use the date the message states; else the date
+  from earlier in the conversation; else `context_date`. (Online, a null date falls back to
+  `context_date`, which already tracks the last date discussed.) Off-topic or unsupported
+  requests are `clarify`. The app's system instruction is reused verbatim for generation
+  and training prompts; the catalog is in `data/samples/pantrypilot_catalog.json`.
 
 Correction to D-008: `ChatIntent` has 9 keys (`action` plus 8 fields), not 10, so
 `target` holds 9 keys in schema order.

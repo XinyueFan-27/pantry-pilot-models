@@ -1,0 +1,262 @@
+{
+ "source": "yc4704/pantry-pilot feature/v1 d458ecc; data/recipes.json + supplements, merged as in app/core.py load_catalog; archived excluded; user dishes not included",
+ "count": 64,
+ "recipes": [
+  {
+   "id": "overnight-oatmeal",
+   "title": "Overnight Oatmeal"
+  },
+  {
+   "id": "tofu-scramble",
+   "title": "Tofu Scramble"
+  },
+  {
+   "id": "blueberry-tofu-smoothie",
+   "title": "Blueberry Tofu Smoothie"
+  },
+  {
+   "id": "skillet-mac-and-cheese",
+   "title": "Skillet Mac and Cheese"
+  },
+  {
+   "id": "one-pan-spaghetti",
+   "title": "One-Pan Spaghetti"
+  },
+  {
+   "id": "beef-and-broccoli",
+   "title": "Beef and Broccoli"
+  },
+  {
+   "id": "rice-with-chicken-and-vegetables",
+   "title": "Rice with Chicken and Vegetables"
+  },
+  {
+   "id": "vegetarian-chili",
+   "title": "Vegetarian Chili"
+  },
+  {
+   "id": "applesauce-french-toast",
+   "title": "Applesauce French Toast"
+  },
+  {
+   "id": "green-pea-soup",
+   "title": "Green Pea Soup"
+  },
+  {
+   "id": "medlineplus:any-berry-sauce",
+   "title": "Any Berry Sauce"
+  },
+  {
+   "id": "medlineplus:berry-blast-off",
+   "title": "Berry Blast Off"
+  },
+  {
+   "id": "medlineplus:quick-beef-casserole",
+   "title": "Quick Beef Casserole"
+  },
+  {
+   "id": "medlineplus:stir-fried-beef-and-potatoes",
+   "title": "Stir-Fried Beef and Potatoes"
+  },
+  {
+   "id": "medlineplus:pasta-caprese",
+   "title": "Pasta Caprese"
+  },
+  {
+   "id": "medlineplus:oatmeal-pecan-waffles-or-pancakes",
+   "title": "Oatmeal Pecan Waffles (or Pancakes)"
+  },
+  {
+   "id": "medlineplus:green-pineapple-power-smoothie",
+   "title": "Green Pineapple Power Smoothie"
+  },
+  {
+   "id": "medlineplus:mashed-parsnips-and-potatoes",
+   "title": "Mashed Parsnips and Potatoes"
+  },
+  {
+   "id": "medlineplus:oven-baked-salmon",
+   "title": "Oven Baked Salmon"
+  },
+  {
+   "id": "medlineplus:salsa-chicken",
+   "title": "Salsa Chicken"
+  },
+  {
+   "id": "medlineplus:savory-oatmeal",
+   "title": "Savory Oatmeal"
+  },
+  {
+   "id": "medlineplus:sesame-noodles-with-broccoli-and-chicken",
+   "title": "Sesame Noodles with Broccoli and Chicken"
+  },
+  {
+   "id": "medlineplus:skillet-granola",
+   "title": "Skillet Granola"
+  },
+  {
+   "id": "medlineplus:tofu-banana-pudding",
+   "title": "Tofu Banana Pudding"
+  },
+  {
+   "id": "medlineplus:zucchini-pizza-boats",
+   "title": "Zucchini Pizza Boats"
+  },
+  {
+   "id": "medlineplus:ranch-dressing",
+   "title": "Ranch Dressing"
+  },
+  {
+   "id": "howtocook:dishes/vegetable_dish/清炒花菜",
+   "title": "清炒花菜的做法"
+  },
+  {
+   "id": "howtocook:dishes/vegetable_dish/糖拌西红柿/糖拌西红柿",
+   "title": "糖拌西红柿的做法"
+  },
+  {
+   "id": "howtocook:dishes/staple/意式肉酱面/意式肉酱面",
+   "title": "意式肉酱面的做法"
+  },
+  {
+   "id": "cn-cauliflower-rice-egg",
+   "title": "清炒花菜饭＋水煮蛋 / Cauliflower, rice & eggs"
+  },
+  {
+   "id": "cn-tomato-rice-egg",
+   "title": "糖拌西红柿配米饭和水煮蛋 / Tomato side, rice & eggs"
+  },
+  {
+   "id": "salmon-potato-plate",
+   "title": "Salmon with mashed parsnips and potatoes"
+  },
+  {
+   "id": "salsa-chicken-rice",
+   "title": "Salsa chicken rice plate"
+  },
+  {
+   "id": "zucchini-rice-egg",
+   "title": "Zucchini pizza boats, rice & eggs"
+  },
+  {
+   "id": "medlineplus:breakfast-burritos",
+   "title": "Breakfast Burritos"
+  },
+  {
+   "id": "medlineplus:stovetop-tuna-casserole",
+   "title": "Stovetop Tuna Casserole"
+  },
+  {
+   "id": "medlineplus:tuna-veggie-melt",
+   "title": "Tuna Veggie Melt"
+  },
+  {
+   "id": "medlineplus:southwestern-stuffed-potatoes",
+   "title": "Southwestern Stuffed Potatoes"
+  },
+  {
+   "id": "cn-tomato-egg-quick-rice",
+   "title": "番茄炒蛋饭 / Tomato egg with ready-cooked rice"
+  },
+  {
+   "id": "cn-chicken-broccoli-quick-rice",
+   "title": "西兰花鸡肉饭 / Chicken broccoli with ready-cooked rice"
+  },
+  {
+   "id": "medlineplus:breakfast-banana-split",
+   "title": "Breakfast Banana Split"
+  },
+  {
+   "id": "medlineplus:peach-sundae",
+   "title": "Peach Sundae"
+  },
+  {
+   "id": "medlineplus:veggie-skillet-eggs",
+   "title": "Veggie Skillet Eggs"
+  },
+  {
+   "id": "medlineplus:salmon-pasta-skillet",
+   "title": "Salmon Pasta Skillet"
+  },
+  {
+   "id": "medlineplus:turkey-salad",
+   "title": "Turkey Salad"
+  },
+  {
+   "id": "medlineplus:vegetables-and-turkey-stir-fry",
+   "title": "Vegetables and Turkey Stir-Fry"
+  },
+  {
+   "id": "cn-howtocook-tomato-egg-rice",
+   "title": "家常番茄炒蛋饭 / HowToCook tomato egg rice"
+  },
+  {
+   "id": "cn-zucchini-egg-rice",
+   "title": "西葫芦炒蛋饭 / Zucchini egg rice"
+  },
+  {
+   "id": "fitness:tofu-breakfast",
+   "title": "Tofu scramble with whole-wheat toast and milk"
+  },
+  {
+   "id": "fitness:burrito-breakfast",
+   "title": "Breakfast burritos with milk and banana"
+  },
+  {
+   "id": "fitness:banana-protein-bowl",
+   "title": "Banana split bowl with Greek yogurt and almonds"
+  },
+  {
+   "id": "fitness:tuna-bean-casserole",
+   "title": "Tuna pasta casserole with black beans"
+  },
+  {
+   "id": "fitness:tuna-bean-melt",
+   "title": "Tuna veggie melts with black beans"
+  },
+  {
+   "id": "fitness:stuffed-potato-chicken",
+   "title": "Stuffed potato with chicken and almonds"
+  },
+  {
+   "id": "fitness:turkey-chicken-bowl",
+   "title": "Turkey rice stir-fry with chicken and almonds"
+  },
+  {
+   "id": "fitness:tomato-egg-chicken-rice",
+   "title": "Tomato egg rice with chicken"
+  },
+  {
+   "id": "plant:blueberry-oats",
+   "title": "Blueberry oats with blended tofu and pumpkin seeds"
+  },
+  {
+   "id": "plant:sweet-potato-hash",
+   "title": "Sweet potato and black bean tofu hash"
+  },
+  {
+   "id": "plant:banana-rice-bowl",
+   "title": "Warm banana peanut rice bowl with tofu"
+  },
+  {
+   "id": "plant:lentil-quinoa",
+   "title": "Lemon lentil and quinoa bowl with carrots"
+  },
+  {
+   "id": "plant:chickpea-sweet-potato",
+   "title": "Crisp chickpea and sweet potato quinoa plate"
+  },
+  {
+   "id": "plant:black-bean-rice",
+   "title": "Black bean and corn rice bowl with tomato"
+  },
+  {
+   "id": "plant:edamame-broccoli-rice",
+   "title": "Edamame, tofu and broccoli rice skillet"
+  },
+  {
+   "id": "plant:lentil-corn-soup",
+   "title": "Lentil and corn soup with sweet potato"
+  }
+ ]
+}
