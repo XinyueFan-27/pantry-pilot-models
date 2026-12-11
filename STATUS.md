@@ -34,4 +34,10 @@ _Last updated: 2026-12-11 by Claude (plan, reuse approval)_
 
 ## Blockers / open questions
 
-- Google AI Pro is subscribed; still need to confirm how many Colab compute units it includes.
+- None open.
+
+## Resolved
+
+- Colab compute (2026-12-11): Google AI plan active, 200 Colab compute units valid for
+  90 days, background execution included.
+- Reusing the team project: instructor approved (D-009).
