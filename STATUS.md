@@ -4,7 +4,7 @@ _Last updated: 2026-12-11 by Claude (Colab, .env, HaHackathon)_
 
 ## Current phase
 
-`ChatIntent` schema vendored (PR #1 merged). Next: intent dataset format.
+`ChatIntent` schema and validators vendored (PR #1 merged). Next: intent dataset format.
 
 ## Done
 
@@ -27,9 +27,8 @@ _Last updated: 2026-12-11 by Claude (Colab, .env, HaHackathon)_
 ## Next
 
 1. Define the intent JSONL format (with Xinyue) and record it in DECISIONS.md.
-2. Vendor ChatIntent and validators from PantryPilot feature/v1 (cloud thread).
-3. Reward functions with unit tests.
-4. Generate ~1,000 intent examples via Claude Code in batches; hand-review ~200 as the test split.
+2. Reward functions with unit tests.
+3. Generate ~1,000 intent examples via Claude Code in batches; hand-review ~200 as the test split.
 
 ## Pitfalls
 
