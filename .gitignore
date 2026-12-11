@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Secrets
+.env
+
+# Models, checkpoints, experiment logs
+*.safetensors
+*.bin
+*.pt
+checkpoints/
+outputs/
+wandb/
+
+# OS
+.DS_Store
