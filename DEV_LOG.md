@@ -8,6 +8,9 @@ outcome, time, and what worked or failed.
 | 2026-12-10 | Terminal (manual) | Install Codex CLI and agy | OK after fixes | Pasting a block with `#` comments into zsh runs them as commands; Node was missing; global npm install hit EACCES, fixed by setting the npm prefix to `~/.npm-global`. |
 | 2026-12-10 | Codex CLI | `codex exec "say hi"` | OK | Refuses to run outside a git repo unless `--skip-git-repo-check` is passed (safety default). About 4.3k tokens for a one-line reply. |
 | 2026-12-10 | Claude Code + cc-suite | `/cc-suite:init`, `/cc-suite:diagnose` | OK | Diagnose flagged `plugin_hooks` missing; its auto-fix script edits `~/.codex/config.toml` safely (TOML-validated, atomic write). |
+| 2026-12-10 | agy (read-only) | Summarize project context | OK, 27s, Gemini 4 Neon (High) | Read AGENTS/STATUS/DECISIONS correctly; shared context works. |
+| 2026-12-10 | Codex via cc-suite | `format_reward` + 3 tests | OK, gpt-6.2-sol medium | Sandbox blocks writes to `.git`, so the orchestrator committed; my task prompt contradicted itself; Codex chose a stricter JSON check (rejects NaN/Infinity). |
+| 2026-12-10 | Claude Code | Edit AGENTS.md workflow | OK | Flagged two things my replacement text silently dropped (STATUS format, `[claude]` prefix) instead of applying it blindly. |
 
 ## Observations to expand in the report
 
