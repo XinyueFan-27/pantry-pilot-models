@@ -1,10 +1,10 @@
 # Status
 
-_Last updated: 2026-12-10 by agy (check_env)_
+_Last updated: 2026-12-10 by Claude (delegation tests)_
 
 ## Current phase
 
-Setup complete. Next: delegation tests, then the intent-parsing harness.
+Setup and delegation tests complete. Next: the intent-parsing harness.
 
 ## Done
 
@@ -12,10 +12,11 @@ Setup complete. Next: delegation tests, then the intent-parsing harness.
 - Codex CLI, Antigravity CLI and the cc-suite bridge installed; `/cc-suite:diagnose` clean.
 - Added `format_reward` for JSON-object responses with three unit tests.
 - Added `scripts/check_env.py` to report Python version, PyTorch availability, and compute device (agy write delegation test).
+- Delegation tests passed: agy read-only, Codex write, agy write.
 
 ## In progress
 
-- Delegation tests (agy read-only, Codex write, agy write).
+- None.
 
 ## Next
 

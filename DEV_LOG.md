@@ -11,6 +11,7 @@ outcome, time, and what worked or failed.
 | 2026-12-10 | agy (read-only) | Summarize project context | OK, 27s, Gemini 4 Neon (High) | Read AGENTS/STATUS/DECISIONS correctly; shared context works. |
 | 2026-12-10 | Codex via cc-suite | `format_reward` + 3 tests | OK, gpt-6.2-sol medium | Sandbox blocks writes to `.git`, so the orchestrator committed; my task prompt contradicted itself; Codex chose a stricter JSON check (rejects NaN/Infinity). |
 | 2026-12-10 | Claude Code | Edit AGENTS.md workflow | OK | Flagged two things my replacement text silently dropped (STATUS format, `[claude]` prefix) instead of applying it blindly. |
+| 2026-12-10 | agy (workspace-write) | `scripts/check_env.py` | OK, Gemini 4 Neon (High) | Stayed in scope, did not install packages or commit; updated STATUS.md header but left stale In-progress items. |
 
 ## Observations to expand in the report
 
