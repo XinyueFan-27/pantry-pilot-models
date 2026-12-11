@@ -47,3 +47,10 @@ The report will name the Claude model version and point to the saved prompts.
 The ~200 examples reviewed by hand form the test split; every test example is human-verified.
 Train and validation splits use Claude-generated labels that passed automatic validation and
 may contain some noise. The test split is never used for training or prompt tuning.
+
+## D-012 Judge calibration data (2026-12-10)
+HaHackathon dev.csv (1,000 rows, 632 humorous, all rated) is used only to tune judge prompts.
+test.csv (1,000 rows, 615 humorous, all rated; offense_rating on all rows) is used once to
+report final judge-human correlations. About 300 items are sampled from test, stratified
+across the humor_rating range, plus high-offense items to check offense detection. train.csv
+is not used. Raw data stays in data/external/ (gitignored).
