@@ -1,0 +1,58 @@
+# Intent data generation plan (D-008, D-010, D-011, D-013).
+# Generated through Claude Code in batches; each batch has a saved prompt in
+# src/pantry_pilot_models/data_gen/prompts/batch_XX.md.
+
+total_examples: 1000
+batch_size: 100
+batches:
+  train_val: [1, 2, 3, 4, 5, 6, 7, 8]   # split into train/val by script (90/10)
+  test: [9, 10]                          # ~200, every example human-reviewed (D-011)
+
+# Per-batch counts (same mix in every batch, so test matches train).
+actions_per_batch:
+  replace: 24
+  clarify: 20
+  log_extra: 20
+  custom_dish: 18
+  summary: 18
+
+# Per-batch language mix (meta.lang).
+languages_per_batch:
+  en: 60
+  zh: 20
+  mixed: 20
+
+# Edge cases (meta.tags). min_per_batch is a floor; one example can carry several tags.
+edge_cases:
+  relative_date: {min_per_batch: 20, note: "tomorrow, 周五, next Monday, the day after"}
+  no_date: {min_per_batch: 10, note: "date not stated; follow the app rule for the default"}
+  no_meal: {min_per_batch: 8, note: "meal not stated"}
+  past_date: {min_per_batch: 4}
+  typo: {min_per_batch: 6, note: "misspellings, missing spaces, pinyin"}
+  multi_intent: {min_per_batch: 4, note: "two requests in one message -> clarify"}
+  not_in_catalog: {min_per_batch: 6, note: "dish not in catalog -> custom_dish, recipe_id null"}
+  amount_units: {min_per_batch: 6, note: "log_extra with amounts: 2 slices, 一碗, 300 ml"}
+  wants_adjust: {min_per_batch: 6, note: "log_extra that does / does not ask to adjust the plan"}
+  off_topic: {min_per_batch: 4, note: "unrelated message; follow the app rule"}
+  card_prefix: {min_per_batch: 10, note: "For my <meal> on YYYY-MM-DD (now <title>): ... (D-013)"}
+  history: {min_per_batch: 15, note: "non-empty history the answer depends on"}
+  no_plan: {min_per_batch: 5, note: "current_meals [] and plan_version null"}
+
+# Context sampling (D-013).
+context:
+  today_range: ["2026-11-01", "2027-02-28"]   # vary today across examples
+  timezone: "America/New_York"
+  catalog_source: "data/samples/pantrypilot_catalog.json"   # TODO: copy from PantryPilot feature/v1
+  user_dishes_per_example: [0, 3]
+  history_max: 8
+
+# Checks run by script after each batch.
+validation:
+  - target validates as ChatIntent with all 9 keys present
+  - target.recipe_id is null or in context.catalog
+  - meta.lang, meta.tags and action counts match this plan (+/- 2)
+  - no duplicate message text within or across batches (normalized)
+
+generator:
+  tool: "Claude Code (subscription)"
+  model: "TODO: record exact Claude model id for the report"

@@ -82,3 +82,6 @@ Amends D-008 so training prompts match what PantryPilot sends to its LLM
 - `message` is the raw user text. Some examples carry the meal-card prefix
   `For my dinner on YYYY-MM-DD (now <title>): ...` and are tagged `card_prefix`.
 The other D-008 rules (target, split, meta, file locations) are unchanged.
+
+Correction to D-008: `ChatIntent` has 9 keys (`action` plus 8 fields), not 10, so
+`target` holds 9 keys in schema order.
