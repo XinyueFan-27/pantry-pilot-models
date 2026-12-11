@@ -32,6 +32,21 @@ Coaching replies are in English to match the app and the course audience.
 Claude Code orchestrates; Codex and Antigravity receive scoped tasks through cc-suite.
 Each task runs on its own branch; a human reviews and merges.
 
+## D-008 Intent dataset JSONL format (2026-12-11)
+One JSON object per line:
+`{"id", "split", "message", "context": {"today", "plan"}, "target", "meta": {"batch", "generator", "lang", "tags", "reviewed"}}`.
+- `target` is a full `ChatIntent` with all 10 keys in schema order; absent values are `null`.
+- `context.today` (YYYY-MM-DD) varies across examples so relative dates have one answer.
+- `context.plan` lists the planned meals (`date`, `meal`, `recipe_id`) so `replace` can name
+  a recipe. Its fields must match the context PantryPilot sends to its LLM; check this when
+  writing the generator.
+- `split` is `train`, `val` or `test`. Test comes from dedicated batches (~200, all
+  human-reviewed, D-011); examples are deduplicated across splits.
+- `meta.lang` is `en`, `zh` or `mixed`. Edge-case tags are defined in the generation config
+  (D-010), not in this format.
+- Full files live in `data/intent/{train,val,test}.jsonl` (gitignored); ~20 examples go to
+  `data/samples/` in git. The chat format for SFT is produced by a script, not stored.
+
 ## D-009 Reuse approved (2026-12-10)
 The instructor approved building on the PantryPilot team project as prior work; teammates
 were informed. New contributions are individual and kept in this repository.
