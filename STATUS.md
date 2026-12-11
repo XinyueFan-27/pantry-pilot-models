@@ -25,7 +25,8 @@ _Last updated: 2026-12-11 by Claude (plan, reuse approval)_
 
 1. Define the intent dataset JSONL format and record it in `DECISIONS.md`.
 2. Write reward functions with unit tests.
-3. Generate ~1,000 intent examples; hand-review ~200.
+3. Generate ~1,000 intent examples via Claude Code in batches of ~100 (D-010); hand-review
+   ~200 as the test split (D-011).
 
 ## Pitfalls
 
@@ -34,7 +35,9 @@ _Last updated: 2026-12-11 by Claude (plan, reuse approval)_
 
 ## Blockers / open questions
 
-- None open.
+- Coaching data and DPO preference labels: decide before 12/17 whether to use the Claude API
+  or the Gemini API (paid with Google Cloud credits). If Gemini labels training data, the
+  evaluation panel becomes GPT, Claude and an open model.
 
 ## Resolved
 

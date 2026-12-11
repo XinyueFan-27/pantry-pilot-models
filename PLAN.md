@@ -52,8 +52,10 @@ Rules:
 3. If one agent hits its limit, the other delegated agent takes its tasks; Claude Code takes
    them only when both are limited.
 4. Log each delegation in `DEV_LOG.md` (tool, task, outcome, limit hits) for the report.
-5. Claude API calls for data generation and labels are billed by API usage, not by these
-   subscriptions.
+5. Intent data is generated through Claude Code on the Claude Pro subscription (D-010), so
+   it competes with orchestration for Claude Pro usage; schedule batches around its usage limits.
+   Coaching data and DPO labels use the Claude API or the Gemini API (open question in
+   `STATUS.md`).
 
 ## Timeline
 
@@ -62,7 +64,7 @@ Side-stream items are suggestions; any of them can move to the main stream.
 | Date | Main stream: local Mac (keys, data, runs, checks) | Side stream: cloud thread (pure code, via PR) | Colab |
 |---|---|---|---|
 | 12/11 | Vendor ChatIntent (done, PR #1); define intent JSONL format; set up `.env`; check Colab units | Reward functions + tests; harness skeleton | |
-| 12/12 | Generate intent data (Claude API); hand-review ~200 | Rule baseline; metrics module | |
+| 12/12 | Generate intent data via Claude Code in batches (D-010); hand-review ~200 as the test split (D-011) | Rule baseline; metrics module | |
 | 12/13 | Run baselines (DistilBERT via Codex, zero-shot Qwen, GLM) | Eval runner; Colab training notebooks | Smoke test |
 | 12/14-16 | Pull results; run evaluation; start coaching data pipeline early if time allows | Reward-ablation configs | Intent SFT then GRPO |
 | 12/17 | Generate coaching data; download SemEval sets; calibrate judges | USDA lookup; safety filter; judge calibration code; labeling page | |
