@@ -69,3 +69,24 @@ test.csv (1,000 rows, 615 humorous, all rated; offense_rating on all rows) is us
 report final judge-human correlations. About 300 items are sampled from test, stratified
 across the humor_rating range, plus high-offense items to check offense detection. train.csv
 is not used. Raw data stays in data/external/ (gitignored).
+
+## D-013 Intent context matches PantryPilot (2026-12-11)
+Amends D-008 so training prompts match what PantryPilot sends to its LLM
+(`yc4704/pantry-pilot` feature/v1 d458ecc, `app/chat.py:76-104`). `context` becomes:
+`{"today", "context_date", "timezone", "plan_version", "current_meals", "catalog", "history"}`.
+- `current_meals`: the planned meals of `context_date` only, each `{"meal", "recipe_id",
+  "title"}`; `[]` and `plan_version: null` when there is no approved plan.
+- `catalog`: every non-archived recipe as `{"id", "title"}` (about 64 base dishes plus the
+  user's own dishes); `recipe_id` in `target` must come from it.
+- `history`: up to 8 earlier messages `{"role", "content"}`; may be empty.
+- `message` is the raw user text. Some examples carry the meal-card prefix
+  `For my dinner on YYYY-MM-DD (now <title>): ...` and are tagged `card_prefix`.
+The other D-008 rules (target, split, meta, file locations) are unchanged.
+- Labeling: `target.date` is never null. Use the date the message states; else the date
+  from earlier in the conversation; else `context_date`. (Online, a null date falls back to
+  `context_date`, which already tracks the last date discussed.) Off-topic or unsupported
+  requests are `clarify`. The app's system instruction is reused verbatim for generation
+  and training prompts; the catalog is in `data/samples/pantrypilot_catalog.json`.
+
+Correction to D-008: `ChatIntent` has 9 keys (`action` plus 8 fields), not 10, so
+`target` holds 9 keys in schema order.

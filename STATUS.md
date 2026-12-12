@@ -17,6 +17,11 @@ _Last updated: 2026-12-11 by Claude (D-008, discuss-first rule)_
 - Instructor approved reusing the PantryPilot team project as prior work (D-009).
 - Vendored `ChatIntent`, `StrictModel` and `parse_date` from PantryPilot `feature/v1` (commit d458ecc) into `src/pantry_pilot_models/vendor/pantry_pilot/`, with attribution headers; added `pydantic>=2.14` and 26 tests for valid and invalid intents.
 - Intent JSONL format agreed (D-008); `data/intent/` gitignored.
+- Intent context aligned with PantryPilot's real LLM input (D-013).
+- Generation plan `configs/intent_generation.yaml` and first prompt `data_gen/prompts/batch_01.md`
+  (with PantryPilot's verbatim system instruction; catalog in `data/samples/`).
+- Added `data_gen/validate_intents.py`: per-record format checks (D-008, D-013), cross-batch dedup,
+  mix report against the plan; writes `data/intent/clean/`. 18 tests; added `pyyaml`.
 - Colab confirmed: Google AI plan, 200 compute units (valid 90 days), background execution included.
 - Local .env set up with HF_TOKEN and ZHIPU_API_KEY (gitignored); HF_TOKEN also stored in Colab Secrets.
 - HaHackathon downloaded to data/external/hahackathon/ (gitignored, not redistributed).
@@ -28,7 +33,9 @@ _Last updated: 2026-12-11 by Claude (D-008, discuss-first rule)_
 ## Next
 
 1. Reward functions with unit tests.
-2. Generation config and prompts; check `context.plan` against PantryPilot's LLM context.
+2. Run batch 01 locally with Claude Code (`data_gen/prompts/batch_01.md`), then
+   `uv run python -m pantry_pilot_models.data_gen.validate_intents data/intent/raw/batch_01.jsonl`;
+   review quality.
 3. Generate ~1,000 intent examples via Claude Code in batches; hand-review ~200 as the test split.
 
 ## Pitfalls
