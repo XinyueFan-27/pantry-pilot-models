@@ -172,3 +172,60 @@ def test_main_writes_clean_file(tmp_path, monkeypatch, capsys):
     assert code == 1
     assert len(out) == 1 and json.loads(out[0])["id"] == "intent-b01-001"
     assert "kept 1, errors 2" in capsys.readouterr().out
+
+
+# Semantic label rules
+
+
+def test_unused_field_must_be_null():
+    record = make_record()
+    record["target"]["food_name"] = "apple"
+    assert vi.validate_record(record) == ["target.food_name must be null for replace"]
+
+
+def test_log_extra_needs_food_and_no_true_adjust():
+    record = make_record()
+    record["target"].update(action="log_extra", meal=None, recipe_id=None, wants_adjust=True)
+    errors = vi.validate_record(record)
+    assert "target.food_name is required for log_extra" in errors
+    assert "target.wants_adjust is only false or null for log_extra" in errors
+
+
+def test_plan_version_matches_current_meals():
+    record = make_record()
+    record["context"]["plan_version"] = None
+    assert vi.validate_record(record) == [
+        "plan_version must be null exactly when current_meals is empty"]
+
+
+def test_card_prefix_checked_against_context():
+    record = make_record(message="For my lunch on 2026-12-11 (now Beef Stew): swap it")
+    record["meta"]["tags"] = ["card_prefix"]
+    assert vi.validate_record(record) == ["card date differs from context_date"]
+    record["context"]["context_date"] = "2026-12-11"
+    assert vi.validate_record(record) == []
+    record["meta"]["tags"] = []
+    assert vi.validate_record(record) == ["card_prefix tag does not match the message"]
+
+
+@pytest.mark.parametrize("lang,message,ok", [
+    ("en", "swap lunch", True),
+    ("en", "午饭换掉", False),
+    ("zh", "午饭换掉", True),
+    ("zh", "swap lunch", False),
+    ("mixed", "lunch 换掉", True),
+    ("mixed", "午饭换掉", False),
+])
+def test_language_heuristic(lang, message, ok):
+    record = make_record(message=message)
+    record["meta"]["lang"] = lang
+    assert (vi.validate_record(record) == []) is ok
+
+
+def test_split_must_match_plan_batches():
+    plan = {**PLAN, "batches": {"train_val": [1], "test": [9]}}
+    test_record = make_record(split="train")
+    test_record["meta"]["batch"] = "batch_09"
+    report = vi.check_batch([make_record(), test_record], plan, set())
+    assert report["keep"] == [0]
+    assert "not allowed for batch_09" in report["errors"][1][0]

@@ -34,6 +34,19 @@ SPLITS = {"train", "val", "test"}
 LANGS = {"en", "zh", "mixed"}
 ROLES = {"user", "assistant"}
 DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+CARD_RE = re.compile(r"For my (breakfast|lunch|dinner) on (\d{4}-\d{2}-\d{2}) \(now (.+?)\): ")
+CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+LATIN_RE = re.compile(r"[A-Za-z]{2,}")
+
+# Fields that must be null for each action (the app's rules; D-013: unused fields are null).
+NULL_FIELDS = {
+    "summary": ("recipe_id", "dish_name", "details", "food_name", "amount", "wants_adjust"),
+    "replace": ("dish_name", "details", "food_name", "amount", "wants_adjust"),
+    "clarify": ("recipe_id", "dish_name", "details", "food_name", "amount", "wants_adjust"),
+    "custom_dish": ("food_name", "amount", "wants_adjust"),
+    "log_extra": ("meal", "recipe_id", "dish_name", "details"),
+}
+REQUIRED_FIELDS = {"custom_dish": "dish_name", "log_extra": "food_name"}
 
 
 def load_plan(path: Path = PLAN_PATH) -> dict:
@@ -98,6 +111,42 @@ def _target_errors(target: Any, catalog_ids: set[str]) -> list[str]:
     return errors
 
 
+def _semantic_errors(record: dict) -> list[str]:
+    """Label rules beyond the schema: unused fields null, plan and card prefix consistent."""
+    ctx, target, meta = record["context"], record["target"], record["meta"]
+    action = target["action"]
+    errors = [f"target.{f} must be null for {action}" for f in NULL_FIELDS[action]
+              if target[f] is not None]
+    if (needed := REQUIRED_FIELDS.get(action)) and not target[needed]:
+        errors.append(f"target.{needed} is required for {action}")
+    if action == "log_extra" and target["wants_adjust"] is True:
+        errors.append("target.wants_adjust is only false or null for log_extra")
+    if (ctx["plan_version"] is None) != (ctx["current_meals"] == []):
+        errors.append("plan_version must be null exactly when current_meals is empty")
+    catalog_ids = {c["id"] for c in ctx["catalog"]}
+    errors += [f"current_meals recipe {m['recipe_id']!r} not in catalog"
+               for m in ctx["current_meals"] if m["recipe_id"] not in catalog_ids]
+    card = CARD_RE.match(record["message"])
+    if bool(card) != ("card_prefix" in meta["tags"]):
+        errors.append("card_prefix tag does not match the message")
+    if card:
+        meal, day, title = card.groups()
+        if day != ctx["context_date"]:
+            errors.append("card date differs from context_date")
+        if {"meal": meal, "title": title} not in [
+                {"meal": m["meal"], "title": m["title"]} for m in ctx["current_meals"]]:
+            errors.append("card meal/title not in current_meals")
+    has_cjk, has_latin = bool(CJK_RE.search(record["message"])), bool(
+        LATIN_RE.search(CARD_RE.sub("", record["message"])))
+    if meta["lang"] == "en" and has_cjk:
+        errors.append("lang en but message has Chinese")
+    if meta["lang"] in ("zh", "mixed") and not has_cjk:
+        errors.append(f"lang {meta['lang']} but message has no Chinese")
+    if meta["lang"] == "mixed" and not has_latin:
+        errors.append("lang mixed but message has no English")
+    return errors
+
+
 def _meta_errors(meta: Any) -> list[str]:
     errors = _key_errors("meta", meta, META_KEYS)
     if errors:
@@ -129,6 +178,8 @@ def validate_record(record: Any) -> list[str]:
     catalog_ids = {c.get("id") for c in catalog or [] if isinstance(c, dict)}
     errors += _target_errors(record["target"], catalog_ids)
     errors += _meta_errors(record["meta"])
+    if not errors:
+        errors = _semantic_errors(record)
     return errors
 
 
@@ -155,6 +206,14 @@ def _mix_warnings(counts: dict[str, Counter], plan: dict) -> list[str]:
     return warnings
 
 
+def expected_split(batch: str, plan: dict) -> set[str]:
+    """Splits allowed for a batch name like 'batch_09' under the generation plan."""
+    number = int(batch.rsplit("_", 1)[-1])
+    if number in plan["batches"]["test"]:
+        return {"test"}
+    return {"train", "val"} if number in plan["batches"]["train_val"] else set(SPLITS)
+
+
 def check_batch(records: list[Any], plan: dict, seen_keys: set[str]) -> dict:
     """Validate a batch, find duplicates and compare its mix with the plan."""
     errors: dict[int, list[str]] = {}
@@ -163,7 +222,11 @@ def check_batch(records: list[Any], plan: dict, seen_keys: set[str]) -> dict:
     keys = set(seen_keys)
     counts: dict[str, Counter] = {"action": Counter(), "lang": Counter(), "tag": Counter()}
     for i, record in enumerate(records):
-        if problems := validate_record(record):
+        problems = validate_record(record)
+        if not problems and "batches" in plan and (
+                record["split"] not in expected_split(record["meta"]["batch"], plan)):
+            problems = [f"split {record['split']!r} not allowed for {record['meta']['batch']}"]
+        if problems:
             errors[i] = problems
             continue
         key = normalize_message(record["message"])
