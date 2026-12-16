@@ -1,10 +1,10 @@
 # Status
 
-_Last updated: 2026-12-16 by Claude (merged main into the intent rewards branch)_
+_Last updated: 2026-12-16 by Claude (intent batches 02-10 generated and validated)_
 
 ## Current phase
 
-`ChatIntent` schema, deterministic GRPO rewards, the generation plan and the validator are in place. Batch 01 is done; the remaining intent batches are next.
+`ChatIntent` schema, deterministic GRPO rewards, the generation plan and the validator are in place. All 1,000 intent examples (batches 01-10) are generated and pass validation. Next: Melody's hand review of the 200 test examples, then the train/val split script.
 
 ## Done
 
@@ -28,22 +28,38 @@ _Last updated: 2026-12-16 by Claude (merged main into the intent rewards branch)
   Melody spot-checked 10 and confirmed the labeling rules (2026-12-16).
 - HaHackathon downloaded to data/external/hahackathon/ (gitignored, not redistributed).
 
+- Generated intent batches 02-10 (900 examples) with Claude Code (claude-opus-5-5), same
+  rules as batch 01 plus the four rules Melody confirmed on 12/16; prompts in
+  `data_gen/prompts/batch_02.md`..`batch_10.md`. Batches 02-08 are `train`, 09-10 are `test`.
+  Every batch matches the plan mix exactly (actions, languages) and meets every tag floor.
+- `validate_intents.py` now also checks label semantics (unused fields null, required
+  `dish_name`/`food_name`, plan_version vs current_meals, card prefix vs context, language
+  heuristic, split vs batch). Batch 01 passes unchanged, so raw = clean for it is expected.
+- Added `data_gen/expand_batch.py`: expands compact specs and does relative-date arithmetic.
+
 ## In progress
 
 - None.
 
 ## Next
 
-1. Generate the remaining ~900 intent examples via Claude Code (9 batches of ~100) with the
-   same labeling rules; validate each batch with
-   `uv run python -m pantry_pilot_models.data_gen.validate_intents data/intent/raw/batch_NN.jsonl`.
-2. Hand-review ~200 examples as the test split.
+1. Melody hand-reviews `data/intent/clean/batch_09.jsonl` and `batch_10.jsonl` (test split,
+   D-011) and sets `meta.reviewed` to true.
+2. Script to merge clean batches into `data/intent/{train,val,test}.jsonl` (90/10 train/val)
+   and copy ~20 examples to `data/samples/`.
+3. SFT notebook for intent parsing.
 
 ## Pitfalls
 
 - `ChatIntent` requires `date`, `meal` and `recipe_id` keys even when null; a model output that omits them is invalid. Keep this in mind for the data format and rewards.
 - The vendored `ChatIntent` has nine keys total, including `action`. The field reward uses the eight non-action keys. D-008's count of ten needs correction before dataset generation.
 - The vendored `calendar.py` keeps only `parse_date`; timezone helpers were left out because `ChatIntent` does not use them.
+
+- Run the validator on batches in order (01 → 10) with `--seen` pointing at the earlier
+  clean files; it only rejects exact duplicates after normalization, so check near-duplicates
+  between train and test by hand (two were rewritten on 12/16).
+- English "next <weekday>" is ambiguous; the data uses it only when the next such day is in
+  the following week anyway.
 
 ## Blockers / open questions
 

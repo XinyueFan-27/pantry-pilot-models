@@ -55,4 +55,4 @@ validation:
 
 generator:
   tool: "Claude Code (subscription)"
-  model: "TODO: record exact Claude model id for the report"
+  model: "claude-opus-5-5"   # batches 01-10
