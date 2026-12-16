@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-16 by Claude (intent batches 02-10 generated and validated)_
+_Last updated: 2026-12-16 by Claude (train/val/test split script; report outline)_
 
 ## Current phase
 
@@ -36,6 +36,12 @@ _Last updated: 2026-12-16 by Claude (intent batches 02-10 generated and validate
   `dish_name`/`food_name`, plan_version vs current_meals, card prefix vs context, language
   heuristic, split vs batch). Batch 01 passes unchanged, so raw = clean for it is expected.
 - Added `data_gen/expand_batch.py`: expands compact specs and does relative-date arithmetic.
+- Added `data_gen/make_splits.py`: train 721 / val 79 (stratified by action, seed 13) /
+  test 200; 20 train examples in `data/samples/intent_samples.jsonl`. Rerun with
+  `--require-reviewed` once the test split is reviewed.
+- Melody spot-checked 10 examples per batch (02-10) on 12/16 and accepted the labels.
+- Added a report outline to `PLAN.md`, with limitations (closed action set) and future work
+  (cascade routing to a large-model agent, constrained decoding in evaluation).
 
 ## In progress
 
@@ -45,8 +51,7 @@ _Last updated: 2026-12-16 by Claude (intent batches 02-10 generated and validate
 
 1. Melody hand-reviews `data/intent/clean/batch_09.jsonl` and `batch_10.jsonl` (test split,
    D-011) and sets `meta.reviewed` to true.
-2. Script to merge clean batches into `data/intent/{train,val,test}.jsonl` (90/10 train/val)
-   and copy ~20 examples to `data/samples/`.
+2. Rerun `make_splits --require-reviewed` after the review.
 3. SFT notebook for intent parsing.
 
 ## Pitfalls

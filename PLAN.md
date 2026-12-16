@@ -76,6 +76,36 @@ Side-stream items are suggestions; any of them can move to the main stream.
 Fallback: if GRPO is not working by 12/16, keep SFT as the main result and report GRPO as a
 preliminary experiment.
 
+## Report outline
+
+Draft structure for the final report (written by hand, 12/22-23). Each item names the result
+or file it draws on.
+
+1. **Problem and setting**: PantryPilot is an LLM diet-planning agent; this project replaces two
+   of its hosted-LLM calls (intent parsing, coaching reply) with post-trained small models.
+   The agent's orchestration stays in PantryPilot's code.
+2. **Data**: 1,000 intent examples (D-010, D-011, D-013; prompts in `data_gen/prompts/`),
+   validation and dedup, test split reviewed by hand; coaching data and preference pairs.
+3. **Methods**: SFT then GRPO with deterministic rewards (intent); SFT then DPO (coaching).
+4. **Baselines and evaluation**: rules, DistilBERT, zero-shot, hosted GLM; quality,
+   invalid-output rate, latency, cost; judge panel and its calibration (D-012). Report intent
+   results with and without constrained decoding (JSON schema): without it shows what the
+   model learned, with it shows deployed behavior.
+5. **Results and error analysis**: per-action and per-tag accuracy; categorize the `clarify`
+   cases in the test set by reason (off-topic, constraint change, multi-intent, not in catalog,
+   long-ago history).
+6. **Limitations**: closed action set. `ChatIntent` has no field for standing preferences
+   such as "no turkey this week", so any model (large or small) drops them or asks back with
+   `clarify`. Small models are less robust to out-of-distribution phrasing.
+7. **Future work**:
+   - Cascade / routing: the small model handles the five supported actions; `clarify`,
+     validator failures or low confidence fall back to a large-model agent with open tool use.
+     Estimate the fallback share from the test set and the resulting cost and latency savings.
+   - Treat the `clarify` breakdown as a demand signal for new interfaces (for example an
+     `exclude_ingredient` action), each needing a schema field, backend code and training data.
+   - Multi-step tool use by small models is not attempted: errors compound across steps.
+8. **Coding agents**: how Claude Code, Codex and agy were used (`DEV_LOG.md`).
+
 ## Delegation template
 
 ```
