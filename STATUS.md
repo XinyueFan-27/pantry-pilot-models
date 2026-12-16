@@ -1,10 +1,10 @@
 # Status
 
-_Last updated: 2026-12-11 by Claude (intent rewards via Codex)_
+_Last updated: 2026-12-16 by Claude (merged main into the intent rewards branch)_
 
 ## Current phase
 
-`ChatIntent` schema and deterministic GRPO rewards are in place. The generation config is next.
+`ChatIntent` schema, deterministic GRPO rewards, the generation plan and the validator are in place. Batch 01 is done; the remaining intent batches are next.
 
 ## Done
 
@@ -17,8 +17,15 @@ _Last updated: 2026-12-11 by Claude (intent rewards via Codex)_
 - Instructor approved reusing the PantryPilot team project as prior work (D-009).
 - Vendored `ChatIntent`, `StrictModel` and `parse_date` from PantryPilot `feature/v1` (commit d458ecc) into `src/pantry_pilot_models/vendor/pantry_pilot/`, with attribution headers; added `pydantic>=2.14` and 26 tests for valid and invalid intents.
 - Intent JSONL format agreed (D-008); `data/intent/` gitignored.
+- Intent context aligned with PantryPilot's real LLM input (D-013).
+- Generation plan `configs/intent_generation.yaml` and first prompt `data_gen/prompts/batch_01.md`
+  (with PantryPilot's verbatim system instruction; catalog in `data/samples/`).
+- Added `data_gen/validate_intents.py`: per-record format checks (D-008, D-013), cross-batch dedup,
+  mix report against the plan; writes `data/intent/clean/`. 18 tests; added `pyyaml`.
 - Colab confirmed: Google AI plan, 200 compute units (valid 90 days), background execution included.
 - Local .env set up with HF_TOKEN and ZHIPU_API_KEY (gitignored); HF_TOKEN also stored in Colab Secrets.
+- Batch 01 generated locally (100 records in `data/intent/raw|clean/batch_01.jsonl`, gitignored);
+  Melody spot-checked 10 and confirmed the labeling rules (2026-12-16).
 - HaHackathon downloaded to data/external/hahackathon/ (gitignored, not redistributed).
 
 ## In progress
@@ -27,8 +34,10 @@ _Last updated: 2026-12-11 by Claude (intent rewards via Codex)_
 
 ## Next
 
-1. Generation config and prompts. Check `context.plan` against PantryPilot's LLM context.
-2. Generate ~1,000 intent examples via Claude Code in batches and hand-review ~200 as the test split.
+1. Generate the remaining ~900 intent examples via Claude Code (9 batches of ~100) with the
+   same labeling rules; validate each batch with
+   `uv run python -m pantry_pilot_models.data_gen.validate_intents data/intent/raw/batch_NN.jsonl`.
+2. Hand-review ~200 examples as the test split.
 
 ## Pitfalls
 
