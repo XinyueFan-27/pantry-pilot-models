@@ -1,10 +1,10 @@
 # Status
 
-_Last updated: 2026-12-16 by Claude (test split reviewed; splits rebuilt with --require-reviewed)_
+_Last updated: 2026-12-16 by agy (added intent SFT notebook and config)_
 
 ## Current phase
 
-`ChatIntent` schema, deterministic GRPO rewards, the generation plan and the validator are in place. All 1,000 intent examples (batches 01-10) are generated and pass validation. The 200 test examples are reviewed and train/val/test splits are built (721/79/200). Next: SFT notebook for intent parsing.
+`ChatIntent` schema, deterministic GRPO rewards, the generation plan, the validator, shared chat formatting, and the Colab intent SFT notebook/config are in place. All 1,000 intent examples (batches 01-10) are generated and pass validation; train/val/test splits are built (721/79/200). Next: export `data/intent/sft/*.jsonl`, upload to Drive, and run SFT on Colab.
 
 ## Done
 
@@ -47,13 +47,19 @@ _Last updated: 2026-12-16 by Claude (test split reviewed; splits rebuilt with --
 - Added a report outline to `PLAN.md`, with limitations (closed action set) and future work
   (cascade routing to a large-model agent, constrained decoding in evaluation).
 
+- Added a shared intent prompt and chat formatter for SFT, evaluation, and GRPO, plus a JSONL exporter for all three splits. The exported test split is for evaluation only. All 134 tests passed.
+- Added `configs/sft_intent.yaml` and `notebooks/intent_sft.ipynb`: Colab LoRA SFT for
+  `Qwen/Qwen2.5-1.5B-Instruct` with completion-only loss, sequence-length guard against
+  `max_seq_length=3072`, T4 fp16 / L4 bf16 fallback, reusable val eval comparing SFT vs
+  zero-shot base, and Drive-only saving of adapter, predictions, and metrics.
+
 ## In progress
 
 - None.
 
 ## Next
 
-1. SFT notebook for intent parsing (Colab).
+1. Export `data/intent/sft/*.jsonl`, upload to Google Drive, run `notebooks/intent_sft.ipynb` on Colab (T4/L4), and copy `val_metrics.json` into `results/`.
 2. Coaching data (12/17-20 per PLAN.md).
 
 ## Pitfalls
