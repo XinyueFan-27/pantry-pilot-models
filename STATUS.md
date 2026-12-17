@@ -1,10 +1,10 @@
 # Status
 
-_Last updated: 2026-12-16 by Claude (train/val/test split script; report outline)_
+_Last updated: 2026-12-16 by Claude (test split reviewed; splits rebuilt with --require-reviewed)_
 
 ## Current phase
 
-`ChatIntent` schema, deterministic GRPO rewards, the generation plan and the validator are in place. All 1,000 intent examples (batches 01-10) are generated and pass validation. Next: Melody's hand review of the 200 test examples, then the train/val split script.
+`ChatIntent` schema, deterministic GRPO rewards, the generation plan and the validator are in place. All 1,000 intent examples (batches 01-10) are generated and pass validation. The 200 test examples are reviewed and train/val/test splits are built (721/79/200). Next: SFT notebook for intent parsing.
 
 ## Done
 
@@ -40,6 +40,10 @@ _Last updated: 2026-12-16 by Claude (train/val/test split script; report outline
   test 200; 20 train examples in `data/samples/intent_samples.jsonl`. Rerun with
   `--require-reviewed` once the test split is reviewed.
 - Melody spot-checked 10 examples per batch (02-10) on 12/16 and accepted the labels.
+- Test split review (D-011), 12/16: Melody skimmed all 200 test examples in
+  `data/intent/review/test_review.csv` with no changes; Claude then re-checked every example
+  (dates against weekdays, action, fields, conventions) and found no errors. `meta.reviewed`
+  is true for batches 09-10, and `make_splits --require-reviewed` passes.
 - Added a report outline to `PLAN.md`, with limitations (closed action set) and future work
   (cascade routing to a large-model agent, constrained decoding in evaluation).
 
@@ -49,10 +53,8 @@ _Last updated: 2026-12-16 by Claude (train/val/test split script; report outline
 
 ## Next
 
-1. Melody hand-reviews `data/intent/clean/batch_09.jsonl` and `batch_10.jsonl` (test split,
-   D-011) and sets `meta.reviewed` to true.
-2. Rerun `make_splits --require-reviewed` after the review.
-3. SFT notebook for intent parsing.
+1. SFT notebook for intent parsing (Colab).
+2. Coaching data (12/17-20 per PLAN.md).
 
 ## Pitfalls
 
