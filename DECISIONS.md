@@ -90,3 +90,19 @@ The other D-008 rules (target, split, meta, file locations) are unchanged.
 
 Correction to D-008: `ChatIntent` has 9 keys (`action` plus 8 fields), not 10, so
 `target` holds 9 keys in schema order.
+
+## D-014 GRPO rewards and data format (2026-12-17)
+
+Sum four deterministic rewards with weights `[1.0, 1.0, 1.0, 1.0]` in this order:
+existing total reward (up to 1.0), grounding (-0.5 for a valid intent with an
+invented recipe ID), date (+0.2 for an exact date match), and recipe (+0.2 for an
+exact recipe ID match, including null). The three added rewards give zero for
+invalid intents. A perfect grounded answer scores 1.4.
+
+Each GRPO JSONL row contains `id` (string), `prompt` (shared chat messages),
+`target` (JSON string in ChatIntent field order with Unicode preserved),
+`allowed_ids` (sorted unique IDs from the catalog and non-null current-meal
+recipe IDs), and `action` (target action). Export train and validation only.
+The test split is never exported for GRPO.
+
+GRPO uses beta = 0 (no KL term): with a LoRA model TRL's reference is the adapter-disabled base model, so a KL term would pull the policy back toward the zero-shot base instead of the SFT model. A low learning rate (5e-6) and a 150-step budget limit drift.

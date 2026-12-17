@@ -1,0 +1,144 @@
+{
+  "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "split": "val",
+  "precision": "bf16",
+  "seed": 13,
+  "config": {
+    "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "max_seq_length": 3072,
+    "output_dir": "/content/drive/MyDrive/pantry-pilot-models/runs/intent_sft/",
+    "data": {
+      "drive_dir": "/content/drive/MyDrive/pantry-pilot-models/data/intent/sft",
+      "local_dir": "data/intent/sft",
+      "train_file": "train.jsonl",
+      "val_file": "val.jsonl"
+    },
+    "lora": {
+      "r": 16,
+      "alpha": 32,
+      "dropout": 0.05,
+      "bias": "none",
+      "task_type": "CAUSAL_LM",
+      "target_modules": [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj"
+      ]
+    },
+    "train": {
+      "num_train_epochs": 3,
+      "learning_rate": 0.0002,
+      "lr_scheduler_type": "cosine",
+      "warmup_ratio": 0.05,
+      "per_device_train_batch_size": 4,
+      "per_device_eval_batch_size": 4,
+      "gradient_accumulation_steps": 4,
+      "bf16": true,
+      "gradient_checkpointing": true,
+      "seed": 13,
+      "eval_strategy": "epoch",
+      "save_strategy": "epoch",
+      "save_total_limit": 2,
+      "logging_steps": 10,
+      "weight_decay": 0.01,
+      "optim": "adamw_torch",
+      "completion_only_loss": true,
+      "packing": false,
+      "report_to": "none"
+    },
+    "eval": {
+      "do_sample": false,
+      "max_new_tokens": 160,
+      "predictions_file": "val_predictions.jsonl",
+      "base_predictions_file": "val_base_predictions.jsonl",
+      "metrics_file": "val_metrics.json"
+    },
+    "save": {
+      "adapter_subdir": "adapter",
+      "checkpoints_subdir": "checkpoints"
+    }
+  },
+  "sft": {
+    "num_examples": 79,
+    "json_valid_rate": 1.0,
+    "schema_valid_rate": 0.9873417721518988,
+    "action_accuracy": 0.9367088607594937,
+    "mean_total_reward": 0.9702531645569621,
+    "per_action_accuracy": {
+      "clarify": {
+        "accuracy": 0.75,
+        "correct": 12,
+        "total": 16
+      },
+      "custom_dish": {
+        "accuracy": 0.9285714285714286,
+        "correct": 13,
+        "total": 14
+      },
+      "log_extra": {
+        "accuracy": 1.0,
+        "correct": 16,
+        "total": 16
+      },
+      "replace": {
+        "accuracy": 1.0,
+        "correct": 19,
+        "total": 19
+      },
+      "summary": {
+        "accuracy": 1.0,
+        "correct": 14,
+        "total": 14
+      }
+    },
+    "mean_latency_sec": 4.95097072055711,
+    "mean_latency_ms": 4950.970720557109
+  },
+  "base_zero_shot": {
+    "num_examples": 79,
+    "json_valid_rate": 0.7088607594936709,
+    "schema_valid_rate": 0.5949367088607594,
+    "action_accuracy": 0.24050632911392406,
+    "mean_total_reward": 0.48702531645569624,
+    "per_action_accuracy": {
+      "clarify": {
+        "accuracy": 0.0,
+        "correct": 0,
+        "total": 16
+      },
+      "custom_dish": {
+        "accuracy": 0.0,
+        "correct": 0,
+        "total": 14
+      },
+      "log_extra": {
+        "accuracy": 0.0,
+        "correct": 0,
+        "total": 16
+      },
+      "replace": {
+        "accuracy": 0.7368421052631579,
+        "correct": 14,
+        "total": 19
+      },
+      "summary": {
+        "accuracy": 0.35714285714285715,
+        "correct": 5,
+        "total": 14
+      }
+    },
+    "mean_latency_sec": 2.8008930296836287,
+    "mean_latency_ms": 2800.893029683629
+  },
+  "delta": {
+    "json_valid_rate": 0.2911392405063291,
+    "schema_valid_rate": 0.39240506329113933,
+    "action_accuracy": 0.6962025316455696,
+    "mean_total_reward": 0.48322784810126584,
+    "mean_latency_ms": 2150.0776908734806
+  }
+}
