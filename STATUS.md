@@ -68,6 +68,10 @@ _Last updated: 2026-12-17 by claude (intent SFT results, GRPO rewards and notebo
 
 ## Pitfalls
 
+- Colab: an editable `pip install -e .` from a subprocess is invisible to the running kernel
+  until restart; `intent_sft.ipynb` adds `src/` to `sys.path`. Cloning the private repo needs a
+  read-only fine-grained `GITHUB_TOKEN` in Colab secrets.
+
 - `ChatIntent` requires `date`, `meal` and `recipe_id` keys even when null; a model output that omits them is invalid. Keep this in mind for the data format and rewards.
 - The vendored `ChatIntent` has nine keys total, including `action`. The field reward uses the eight non-action keys. D-008's count of ten needs correction before dataset generation.
 - The vendored `calendar.py` keeps only `parse_date`; timezone helpers were left out because `ChatIntent` does not use them.
