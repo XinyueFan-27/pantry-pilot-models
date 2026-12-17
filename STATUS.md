@@ -69,7 +69,7 @@ _Last updated: 2026-12-17 by claude (intent SFT results, GRPO rewards and notebo
 ## Pitfalls
 
 - Colab: an editable `pip install -e .` from a subprocess is invisible to the running kernel
-  until restart; `intent_sft.ipynb` adds `src/` to `sys.path`. Cloning the private repo needs a
+  until restart; both Colab notebooks (`intent_sft`, `intent_grpo`) add `src/` to `sys.path`. Cloning the private repo needs a
   read-only fine-grained `GITHUB_TOKEN` in Colab secrets.
 
 - `ChatIntent` requires `date`, `meal` and `recipe_id` keys even when null; a model output that omits them is invalid. Keep this in mind for the data format and rewards.
