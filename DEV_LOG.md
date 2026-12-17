@@ -22,3 +22,4 @@ outcome, time, and what worked or failed.
 - Setup friction across three CLIs (auth, PATH, trust prompts) took about an hour.
 - Codex's trusted-directory check and agy's Auto mode take different default stances on
   safety.
+| 2026-12-16 | Claude Code (cloud thread, claude-opus-5-5) | Fix intent SFT notebook setup on Colab | OK, notebook JSON valid | First Colab run failed: private repo clone needed a token, and `pantry_pilot_models` was not importable after a subprocess editable install. Added secret instructions, a clear token error, `git pull` on rerun and a `sys.path` fix. |
