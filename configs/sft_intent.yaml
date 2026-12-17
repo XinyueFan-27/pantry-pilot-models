@@ -1,0 +1,62 @@
+# Intent parsing SFT configuration (LoRA on Qwen2.5-1.5B-Instruct).
+# Read by notebooks/intent_sft.ipynb so no training or eval hyperparameters
+# are hard-coded in notebook cells.
+
+base_model: "Qwen/Qwen2.5-1.5B-Instruct"
+max_seq_length: 3072
+output_dir: "/content/drive/MyDrive/pantry-pilot-models/runs/intent_sft/"
+
+data:
+  drive_dir: "/content/drive/MyDrive/pantry-pilot-models/data/intent/sft"
+  local_dir: "data/intent/sft"
+  train_file: "train.jsonl"
+  val_file: "val.jsonl"
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  bias: "none"
+  task_type: "CAUSAL_LM"
+  # All linear projection layers in Qwen2.5 attention + MLP blocks.
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+
+train:
+  num_train_epochs: 3
+  learning_rate: 2.0e-4
+  lr_scheduler_type: "cosine"
+  warmup_ratio: 0.05
+  per_device_train_batch_size: 4
+  per_device_eval_batch_size: 4
+  gradient_accumulation_steps: 4
+  bf16: true
+  gradient_checkpointing: true
+  seed: 13
+  eval_strategy: "epoch"
+  save_strategy: "epoch"
+  save_total_limit: 2
+  logging_steps: 10
+  weight_decay: 0.01
+  optim: "adamw_torch"
+  # Compute loss on the assistant turn only (prompt tokens masked to -100).
+  completion_only_loss: true
+  packing: false
+  report_to: "none"
+
+eval:
+  do_sample: false
+  max_new_tokens: 160
+  predictions_file: "val_predictions.jsonl"
+  base_predictions_file: "val_base_predictions.jsonl"
+  metrics_file: "val_metrics.json"
+
+save:
+  adapter_subdir: "adapter"
+  checkpoints_subdir: "checkpoints"
