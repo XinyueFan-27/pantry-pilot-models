@@ -1,0 +1,58 @@
+# Intent parsing GRPO configuration (on top of the intent SFT LoRA adapter).
+# Read by notebooks/intent_grpo.ipynb so no training, filtering, or eval
+# hyperparameters are hard-coded in notebook cells.
+
+base_model: "Qwen/Qwen2.5-1.5B-Instruct"
+sft_adapter_dir: "/content/drive/MyDrive/pantry-pilot-models/runs/intent_sft/adapter"
+output_dir: "/content/drive/MyDrive/pantry-pilot-models/runs/intent_grpo/"
+
+data:
+  drive_dir: "/content/drive/MyDrive/pantry-pilot-models/data/intent/grpo"
+  sft_drive_dir: "/content/drive/MyDrive/pantry-pilot-models/data/intent/sft"
+  train_file: "train.jsonl"
+  val_file: "val.jsonl"
+  test_file: "test.jsonl"
+
+hard_filter:
+  enabled: true
+  num_samples: 4
+  temperature: 1.0
+  easy_keep_ratio: 0.2
+  mean_reward_threshold: 1.4
+  batch_size: 4
+  kept_ids_file: "hard_filter_kept_ids.json"
+  seed: 13
+
+grpo:
+  learning_rate: 5.0e-6
+  # 0.0 on purpose: with a PEFT model TRL uses the adapter-disabled model as the KL reference, i.e. the zero-shot base, not the SFT model. Drift is limited by the low LR and 150 steps instead.
+  beta: 0.0
+  num_generations: 8
+  temperature: 1.0
+  max_prompt_length: 3072
+  max_completion_length: 160
+  per_device_train_batch_size: 8
+  gradient_accumulation_steps: 2
+  max_steps: 150
+  logging_steps: 5
+  save_steps: 50
+  save_total_limit: 2
+  bf16: true
+  gradient_checkpointing: true
+  report_to: "none"
+  seed: 13
+
+eval:
+  do_sample: false
+  max_new_tokens: 160
+  val_grpo_predictions_file: "val_grpo_predictions.jsonl"
+  val_sft_predictions_file: "val_sft_predictions.jsonl"
+  val_metrics_file: "val_metrics.json"
+  test_grpo_predictions_file: "test_grpo_predictions.jsonl"
+  test_sft_predictions_file: "test_sft_predictions.jsonl"
+  test_metrics_file: "test_metrics.json"
+
+save:
+  adapter_subdir: "adapter"
+  checkpoints_subdir: "checkpoints"
+  reward_log_file: "grpo_reward_log.csv"

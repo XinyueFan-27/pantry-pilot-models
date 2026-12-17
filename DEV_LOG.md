@@ -16,6 +16,7 @@ outcome, time, and what worked or failed.
 | 2026-12-16 | Claude Code (cloud thread, claude-opus-5-5) | Generate intent batches 02-10 (900 examples) | OK, 1,000/1,000 pass validation, 106 tests pass | Wrote compact specs and let a script expand the catalog and resolve relative dates, which removed weekday arithmetic errors. Added semantic checks to the validator; cross-batch dedup caught one duplicate ("嗯？" vs "嗯"), and a near-duplicate scan found two train/test pairs that were rewritten. The device VM has no Python 3.12, so tests ran in the cloud container. |
 | 2026-12-16 | Claude Code (cloud thread, claude-opus-5-5) | Split script + report outline | OK, 111 tests pass | Melody's question about "no turkey this week" led to the limitations / future-work items (closed action set, cascade routing). |
 | 2026-12-16 | Claude Code (cloud thread, claude-opus-5-5) | Re-check test split and mark reviewed | OK, 200/200 unchanged, 111 tests pass | Melody skimmed the review sheet; Claude re-checked every example. The review was a skim plus an AI re-check, not a line-by-line human edit; note this in the report. |
+| 2026-12-17 | Claude Code (project thread) + Codex + agy | Intent SFT results, GRPO rewards and notebook | OK, SFT val action accuracy 24% -> 94% | Read SFT results from Drive. Delegated the GRPO rewards and exporter to Codex and the GRPO notebook/config to agy; reviewed both diffs. Review found that with a LoRA model TRL's KL reference is the adapter-disabled base, so beta was set to 0 (D-014). |
 
 ## Observations to expand in the report
 

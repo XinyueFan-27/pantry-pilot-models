@@ -1,10 +1,10 @@
 # Status
 
-_Last updated: 2026-12-16 by agy (added intent SFT notebook and config)_
+_Last updated: 2026-12-17 by claude (intent SFT results, GRPO rewards and notebook)_
 
 ## Current phase
 
-`ChatIntent` schema, deterministic GRPO rewards, the generation plan, the validator, shared chat formatting, and the Colab intent SFT notebook/config are in place. All 1,000 intent examples (batches 01-10) are generated and pass validation; train/val/test splits are built (721/79/200). Next: export `data/intent/sft/*.jsonl`, upload to Drive, and run SFT on Colab.
+`ChatIntent` schema, deterministic GRPO rewards, the generation plan, the validator, shared chat formatting, and the Colab intent SFT notebook/config are in place. All 1,000 intent examples (batches 01-10) are generated and pass validation; train/val/test splits are built (721/79/200). Intent SFT reached 94% action accuracy on the 79-row validation split. The GRPO rewards and exporter are ready for Colab.
 
 ## Done
 
@@ -53,13 +53,17 @@ _Last updated: 2026-12-16 by agy (added intent SFT notebook and config)_
   `max_seq_length=3072`, T4 fp16 / L4 bf16 fallback, reusable val eval comparing SFT vs
   zero-shot base, and Drive-only saving of adapter, predictions, and metrics.
 
+- Added dedicated GRPO grounding, date, and recipe rewards and a train/validation exporter (D-014). All 159 tests passed. A temporary export verified 721 train and 79 validation rows.
+- Intent SFT on Colab (L4, 12/17): val 79 action accuracy 24% -> 94%, schema-valid 59% -> 99%, mean reward 0.49 -> 0.97 vs zero-shot base; metrics in results/intent_sft/val_metrics.json. Main remaining errors: invented recipe IDs instead of clarify, relative-date arithmetic.
+- Added notebooks/intent_grpo.ipynb and configs/grpo_intent.yaml (agy): hard-example filter, GRPO from the SFT adapter, SFT-vs-GRPO eval on val (test optional).
+
 ## In progress
 
 - None.
 
 ## Next
 
-1. Export `data/intent/sft/*.jsonl`, upload to Google Drive, run `notebooks/intent_sft.ipynb` on Colab (T4/L4), and copy `val_metrics.json` into `results/`.
+1. Merge the GRPO PR, upload data/intent/grpo/{train,val}.jsonl to Drive (MyDrive/pantry-pilot-models/data/intent/grpo/), run notebooks/intent_grpo.ipynb on an L4 once (time-boxed experiment), copy val_metrics.json and grpo_reward_log.csv into results/intent_grpo/.
 2. Coaching data (12/17-20 per PLAN.md).
 
 ## Pitfalls
@@ -73,6 +77,7 @@ _Last updated: 2026-12-16 by agy (added intent SFT notebook and config)_
   between train and test by hand (two were rewritten on 12/16).
 - English "next <weekday>" is ambiguous; the data uses it only when the next such day is in
   the following week anyway.
+- With a LoRA model, TRL GRPO's KL reference is the base model with adapters disabled, not the SFT model; GRPO runs use beta = 0.
 
 ## Blockers / open questions
 
