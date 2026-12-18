@@ -78,6 +78,9 @@ _Last updated: 2026-12-18 by agy (Gemini coaching generator and Colab coaching S
 
 - Coaching safety filter: never flag food words ("pork belly", "chicken thighs") or per-item
   calorie counts ("250 kcal, 900 left today"); only daily-intake framings under 1200 kcal.
+- Colab: an editable `pip install -e .` from a subprocess is invisible to the running kernel
+  until restart; both Colab notebooks (`intent_sft`, `intent_grpo`, `coaching_sft`) add `src/` to `sys.path`. Cloning the private repo needs a
+  read-only fine-grained `GITHUB_TOKEN` in Colab secrets.
 
 - `ChatIntent` requires `date`, `meal` and `recipe_id` keys even when null; a model output that omits them is invalid. Keep this in mind for the data format and rewards.
 - The vendored `ChatIntent` has nine keys total, including `action`. The field reward uses the eight non-action keys. D-008's count of ten needs correction before dataset generation.

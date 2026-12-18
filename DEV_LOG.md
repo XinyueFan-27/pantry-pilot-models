@@ -26,3 +26,5 @@ outcome, time, and what worked or failed.
 - Setup friction across three CLIs (auth, PATH, trust prompts) took about an hour.
 - Codex's trusted-directory check and agy's Auto mode take different default stances on
   safety.
+| 2026-12-16 | Claude Code (cloud thread, claude-opus-5-5) | Fix intent SFT notebook setup on Colab | OK, notebook JSON valid | First Colab run failed: private repo clone needed a token, and `pantry_pilot_models` was not importable after a subprocess editable install. Added secret instructions, a clear token error, `git pull` on rerun and a `sys.path` fix. |
+| 2026-12-17 | Claude Code (cloud thread, claude-opus-5-5) | Port the Colab setup fix to `intent_grpo.ipynb` | 159 passed; all notebook code cells parse; GRPOConfig kwargs accepted by trl 0.23.1 | GRPO run hit the same `ModuleNotFoundError` as SFT. Added the `sys.path` fix, required `GITHUB_TOKEN` and `git pull` on rerun; includes the unmerged PR 9 commit for the SFT notebook. |
