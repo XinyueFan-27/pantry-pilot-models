@@ -45,8 +45,9 @@
 - Secrets live only in `.env`. Never commit keys, model weights, checkpoints, `wandb/` or
   large data.
 - Do not start GPU training locally; training runs on Colab.
-- Claude is the data generator and the training-label judge. Evaluation judges must come
-  from other providers and are never used for training labels.
+- Training data and training labels come from one provider per sub-task: Claude for intent
+  (D-010), Gemini for coaching data and DPO labels (D-015). Evaluation judges must come from
+  other providers than that sub-task's label source and are never used for training labels.
 - Coaching outputs must never shame body size or encourage extreme dieting.
 
 ## Agent workflow

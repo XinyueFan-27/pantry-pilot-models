@@ -61,3 +61,5 @@ CLAUDE.local.md
 data/external/
 # Full intent dataset (samples live in data/samples/)
 data/intent/
+# Full coaching dataset (samples live in data/samples/)
+data/coaching/

@@ -18,6 +18,9 @@ outcome, time, and what worked or failed.
 | 2026-12-16 | Claude Code (cloud thread, claude-opus-5-5) | Re-check test split and mark reviewed | OK, 200/200 unchanged, 111 tests pass | Melody skimmed the review sheet; Claude re-checked every example. The review was a skim plus an AI re-check, not a line-by-line human edit; note this in the report. |
 | 2026-12-17 | Claude Code (project thread) + Codex + agy | Intent SFT results, GRPO rewards and notebook | OK, SFT val action accuracy 24% -> 94% | Read SFT results from Drive. Delegated the GRPO rewards and exporter to Codex and the GRPO notebook/config to agy; reviewed both diffs. Review found that with a LoRA model TRL's KL reference is the adapter-disabled base, so beta was set to 0 (D-014). |
 
+| 2026-12-18 | codex | Implement D-016 coaching data and evaluation pipeline | OK, 239 tests passed | USDA calls mocked, including cached misses and enrichment resume. Validator accepts the generator's null split before assignment. APE uses percent units and is undefined for zero reference kcal. |
+| 2026-12-18 | agy | Gemini coaching generator (`coaching_generate.py`) + Colab coaching SFT notebook & config | OK, 251 tests passed, notebook valid JSON, `--dry-run` OK | Added `google-genai` under `datagen` group with lazy import. Used placeholder-safe template filling so literal JSON braces in prompt markdown stay intact; aligned D-016 records and metrics eval with Codex's parallel pipeline modules. |
+
 ## Observations to expand in the report
 
 - Setup friction across three CLIs (auth, PATH, trust prompts) took about an hour.
