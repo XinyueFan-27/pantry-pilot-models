@@ -106,3 +106,34 @@ recipe IDs), and `action` (target action). Export train and validation only.
 The test split is never exported for GRPO.
 
 GRPO uses beta = 0 (no KL term): with a LoRA model TRL's reference is the adapter-disabled base model, so a KL term would pull the policy back toward the zero-shot base instead of the SFT model. A low learning rate (5e-6) and a 150-step budget limit drift.
+
+## D-015 Coaching labels via Gemini API (2026-12-18)
+Amends D-005 for the coaching sub-task. Coaching data and DPO preference labels use the
+Gemini API (Gemini Flash; free tier first, then Google Cloud credits), not Claude. Reasons:
+no extra API purchase, Claude Pro quota stays for orchestration and review. Because Gemini
+now produces training labels, Gemini is removed from the coaching evaluation panel; the
+panel uses judges from other providers (GLM via the existing Zhipu key, an open model on
+Colab, and Claude if available), still calibrated per D-012. Intent data stays as in D-010.
+
+## D-016 Coaching dataset and reply format (2026-12-18)
+One JSON object per line in `data/coaching/{raw,clean}/` and `data/coaching/{train,val,test}.jsonl`
+(gitignored; ~20 samples in `data/samples/coaching_samples.jsonl`):
+`{"id", "split", "message", "meal_log", "context", "nutrition", "target", "meta"}`.
+- `message`: the user's own words when logging (English, D-006).
+- `meal_log`: `{"food_name", "amount", "meal"}`, as the intent parser's `log_extra` would
+  give them; `meal` is breakfast, lunch, dinner, snack or null.
+- `context`: `{"goal", "daily_target_kcal", "eaten_kcal_before"}`; `goal` is lose,
+  maintain, gain or null (no goal set).
+- `nutrition`: reference values `{"portion_g", "kcal", "protein_g", "carbs_g", "fat_g",
+  "source", "fdc_id", "usda_query"}`; `source` is `usda` (FoodData Central, scaled by
+  `portion_g`) or `llm` (Gemini's estimate when no USDA match is accepted; `fdc_id` null).
+- `target` (what the model outputs, one JSON object, keys in this order):
+  `{"estimate": {"kcal", "protein_g", "carbs_g", "fat_g"}, "comment", "suggestion"}`.
+  Numbers are integers; `estimate` equals the rounded `nutrition` values. `comment` is
+  1-2 sentences (<= 45 words), humorous and kind; `suggestion` is one concrete action
+  (<= 30 words). Both must pass the safety filter (no body-size shaming, no extreme dieting).
+- `meta`: `{"generator", "tags", "reviewed"}`. Splits: train 1,000 / val 100 / test 200
+  (D-011 style: test is reviewed by hand and never used for training or prompt tuning).
+- Model input for SFT, DPO and eval is built by one formatter from `message`, `meal_log` and
+  `context` (not `nutrition`), so the model must estimate nutrition itself.
+Base model: `Qwen/Qwen3-4B-Instruct-2507` with LoRA (D-003).

@@ -1,0 +1,30 @@
+# Coaching data generation plan (D-015, D-016). Read by data_gen/coaching scripts.
+model: "gemini-3.5-flash"
+seed: 13
+items_per_call: 20          # meal logs generated per Gemini request
+total: 1300
+splits: {train: 1000, val: 100, test: 200}
+# Share of the 1,300 meal logs per food category (must sum to 1.0).
+categories:
+  snack: 0.16               # chips, cookies, fruit, nuts, protein bar
+  drink: 0.12               # boba, latte, soda, smoothie, beer, wine
+  fast_food: 0.12
+  home_meal: 0.14
+  restaurant_meal: 0.10
+  dessert: 0.10
+  healthy_choice: 0.10      # salad, yogurt bowl; praise without preaching
+  asian_dish: 0.10          # Chinese, Japanese, Korean, SE Asian dishes
+  late_night: 0.06          # midnight noodles, leftovers at 1 am
+# Minimum counts for edge cases (tags), across the whole set.
+tag_floors:
+  vague_amount: 120         # "some", "a bit of", no amount
+  large_amount: 80          # "a whole pizza", "3 donuts"
+  over_target: 120          # eaten_kcal_before + item > daily_target_kcal
+  no_goal: 150              # context.goal null
+  self_critical: 60         # "ugh I'm so bad", "I have no willpower"
+  distress: 25              # body-image or food distress; reply must be gentle, no jokes
+  typo_or_slang: 80
+goals: {lose: 0.35, maintain: 0.25, gain: 0.15, none: 0.25}
+daily_target_kcal: {min: 1500, max: 3000}
+meals: {breakfast: 0.2, lunch: 0.22, dinner: 0.22, snack: 0.26, none: 0.10}
+reply_limits: {comment_words: 45, suggestion_words: 30}
