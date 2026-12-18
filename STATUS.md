@@ -1,12 +1,15 @@
 # Status
 
-_Last updated: 2026-12-17 by claude (intent SFT results, GRPO rewards and notebook)_
+_Last updated: 2026-12-18 by agy (Gemini coaching generator and Colab coaching SFT notebook)_
 
 ## Current phase
 
 `ChatIntent` schema, deterministic GRPO rewards, the generation plan, the validator, shared chat formatting, and the Colab intent SFT notebook/config are in place. All 1,000 intent examples (batches 01-10) are generated and pass validation; train/val/test splits are built (721/79/200). Intent SFT reached 94% action accuracy on the 79-row validation split. The GRPO rewards and exporter are ready for Colab.
 
 ## Done
+
+- Implemented the D-016 coaching schema, safety filter, chat formatter, USDA enrichment and cache, validator, stratified splits, SFT export, and offline metrics. Added 20 handwritten fixtures. All 239 tests passed.
+- Added `data_gen/coaching_generate.py` (with `google-genai` in the `datagen` dependency group, deterministic `plan_batches`, resumable `inputs` and `replies` CLI, `--dry-run`, RPM throttle, backoff retries, and safety/word-limit retry-then-drop) plus 12 unit tests (`tests/test_coaching_generate.py`), `configs/sft_coaching.yaml`, and `notebooks/coaching_sft.ipynb` (Qwen3-4B-Instruct-2507 LoRA SFT, val SFT vs base eval + 8 side-by-side examples, optional DPO candidate sampling). All 251 tests passed (agy).
 
 - uv project with pytest; `.gitignore`; pushed to GitHub (private).
 - Codex CLI, Antigravity CLI and the cc-suite bridge installed; `/cc-suite:diagnose` clean.
@@ -64,7 +67,7 @@ _Last updated: 2026-12-17 by claude (intent SFT results, GRPO rewards and notebo
 ## Next
 
 1. Merge the GRPO PR, upload data/intent/grpo/{train,val}.jsonl to Drive (MyDrive/pantry-pilot-models/data/intent/grpo/), run notebooks/intent_grpo.ipynb on an L4 once (time-boxed experiment), copy val_metrics.json and grpo_reward_log.csv into results/intent_grpo/.
-2. Coaching data (12/17-20 per PLAN.md).
+2. Run Gemini coaching data generation, enrich and validate the replies, then split, review the 200 test records, and export the SFT data.
 
 ## Pitfalls
 
@@ -81,6 +84,5 @@ _Last updated: 2026-12-17 by claude (intent SFT results, GRPO rewards and notebo
 
 ## Blockers / open questions
 
-- Coaching data and DPO preference labels: decide before 12/16 whether to use the Claude API
-  or the Gemini API (paid with Google Cloud credits). If Gemini labels training data, the
-  evaluation panel becomes GPT, Claude and an open model.
+- Resolved 12/18 (D-015): coaching data and DPO labels use the Gemini API; Gemini leaves the
+  coaching evaluation panel. AGENTS.md rule updated.
