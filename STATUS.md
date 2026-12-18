@@ -66,10 +66,18 @@ _Last updated: 2026-12-18 by agy (Gemini coaching generator and Colab coaching S
 
 ## Next
 
-1. Merge the GRPO PR, upload data/intent/grpo/{train,val}.jsonl to Drive (MyDrive/pantry-pilot-models/data/intent/grpo/), run notebooks/intent_grpo.ipynb on an L4 once (time-boxed experiment), copy val_metrics.json and grpo_reward_log.csv into results/intent_grpo/.
-2. Run Gemini coaching data generation, enrich and validate the replies, then split, review the 200 test records, and export the SFT data.
+1. Coaching data on the Mac (needs GEMINI_API_KEY, USDA_API_KEY in .env), in order:
+   `coaching_generate inputs` -> `coaching_enrich` -> `coaching_generate replies` ->
+   `validate_coaching` -> `make_coaching_splits` -> review the 200 test records ->
+   `make_coaching_splits --require-reviewed` -> `export_coaching_sft`; upload
+   `data/coaching/sft/` and `data/coaching/{train,val}.jsonl` to Drive.
+2. Run notebooks/coaching_sft.ipynb on an L4 (then DPO sampling section for DPO pairs).
+3. Intent: GRPO stays a preliminary experiment (SFT is the main result); optional test eval.
 
 ## Pitfalls
+
+- Coaching safety filter: never flag food words ("pork belly", "chicken thighs") or per-item
+  calorie counts ("250 kcal, 900 left today"); only daily-intake framings under 1200 kcal.
 
 - `ChatIntent` requires `date`, `meal` and `recipe_id` keys even when null; a model output that omits them is invalid. Keep this in mind for the data format and rewards.
 - The vendored `ChatIntent` has nine keys total, including `action`. The field reward uses the eight non-action keys. D-008's count of ten needs correction before dataset generation.
