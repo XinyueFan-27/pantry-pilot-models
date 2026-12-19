@@ -66,11 +66,10 @@ _Last updated: 2026-12-18 by agy (Gemini coaching generator and Colab coaching S
 
 ## Next
 
-1. Coaching data on the Mac (needs GEMINI_API_KEY, USDA_API_KEY in .env), in order:
-   `coaching_generate inputs` -> `coaching_enrich` -> `coaching_generate replies` ->
-   `validate_coaching` -> `make_coaching_splits` -> review the 200 test records ->
-   `make_coaching_splits --require-reviewed` -> `export_coaching_sft`; upload
-   `data/coaching/sft/` and `data/coaching/{train,val}.jsonl` to Drive.
+1. Coaching replies v2 (D-017) on the Mac: `humor_exemplars` -> move `replies.jsonl` to
+   `replies_v1.jsonl` -> `coaching_generate replies --ids <11 dropped ids> --out
+   data/coaching/raw/inspect.jsonl` (look at `replies_rejected.jsonl`) -> full `replies` ->
+   `validate_coaching` -> `make_coaching_splits` -> review test -> `export_coaching_sft` -> Drive.
 2. Run notebooks/coaching_sft.ipynb on an L4 (then DPO sampling section for DPO pairs).
 3. Intent: GRPO stays a preliminary experiment (SFT is the main result); optional test eval.
 

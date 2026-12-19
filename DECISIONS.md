@@ -137,3 +137,21 @@ One JSON object per line in `data/coaching/{raw,clean}/` and `data/coaching/{tra
 - Model input for SFT, DPO and eval is built by one formatter from `message`, `meal_log` and
   `context` (not `nutrition`), so the model must estimate nutrition itself.
 Base model: `Qwen/Qwen3-4B-Instruct-2507` with LoRA (D-003).
+
+## D-017 Coaching reply quality rules and humor references (2026-12-19)
+Melody rejected the first 1,281 reference replies: all praise, no mention of going over the
+daily target (243 such cases), generic humor with stock phrases. Changes (D-016 format unchanged):
+- The script labels each item's budget: `over` (kcal left after the item < 0), `tight`
+  (< 25% of the target left), `comfortable`, or `no_target` (`harness/coaching_quality.py`).
+  Replies to `over` items must state the budget plainly (a kcal number or "over your target");
+  `distress` items get no numbers and no jokes. Honest, never shaming.
+- A cliche blacklist ("kickstart", "fuel your", "great choice", ...) rejects replies; the
+  validator reports budget situations and the most common comment openers.
+- Humor references: about 250 clean, food-related jokes from the r/Jokes dataset (Weller &
+  Seppi, LREC 2020; Reddit terms), filtered by score, length and a block list, then screened by
+  Gemini for family-friendliness. Four random jokes go into each replies prompt as comic-timing
+  examples only. Jokes are never training data (wrong format and persona, offensive content
+  risk) and are not redistributed (kept in gitignored `data/external/`).
+- Rejected replies are saved with reasons (`--keep-rejected`) so filter decisions can be
+  reviewed. The system prompt now asks for honesty about the budget; nothing was trained on
+  the old prompt.
