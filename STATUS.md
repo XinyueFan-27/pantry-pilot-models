@@ -68,21 +68,24 @@ _Last updated: 2026-12-19 by Claude (coaching replies v2 generated; safety filte
 
 - Coaching replies v2 (D-017) generated for all 1,292 inputs. Review of the 75 rejections showed
   all 66 safety rejections were false positives; fixed the filter and limited distress referrals
-  (D-018), then regenerated only the 67 affected inputs (0 dropped). Pre-fix files kept as
+  (D-018), then regenerated only the 67 affected inputs (0 dropped). Then regenerated the 91
+  replies with a professional referral (plus coach_0176) under the new distress prompt: 53 of 90
+  still refer (real body distress), coach_1204 was dropped. 1,291 records pass
+  `validate_coaching`; splits train 991 / val 100 / test 200. Pre-fix files kept as
   `replies_before_d018.jsonl` and `replies_rejected_before_d018.jsonl` (gitignored). 286 tests pass.
 
 ## Next
 
-1. Coaching: `make_coaching_splits` -> review test -> `export_coaching_sft` -> Drive.
-   (Replies v2 are done: 1,292 generated, `validate_coaching` accepts 1,291 into
-   `data/coaching/clean/coaching.jsonl`; coach_0176 fails "exceeds two sentences".)
+1. Coaching: review the 200 test examples (set `meta.reviewed`) -> `make_coaching_splits
+   --require-reviewed` -> `export_coaching_sft` -> Drive.
 2. Run notebooks/coaching_sft.ipynb on an L4 (then DPO sampling section for DPO pairs).
 3. Intent: GRPO stays a preliminary experiment (SFT is the main result); optional test eval.
 
 ## Pitfalls
 
 - Lexical safety rules misfire on goal names and negations ("your weight gain goal", "without
-  skipping meals"). Replay `replies_rejected.jsonl` through the validator after any rule change.
+  skipping meals"), and "your body" still misfires on supportive distress replies ("your body
+  deserves respect", "feelings about your body"). Replay `replies_rejected.jsonl` through the validator after any rule change.
 
 - USDA FDC search: the GET form returned HTTP 400 for the multi-word dataType list, so
   `usda.py` uses POST with a JSON body. In `coaching_enrich`, a failed query falls back to the
