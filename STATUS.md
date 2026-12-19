@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-19 by codex (D-020 coaching inputs and metrics)_
+_Last updated: 2026-12-19 by agy (coaching DPO pairs builder and Colab DPO notebook)_
 
 ## Current phase
 
@@ -66,6 +66,14 @@ _Last updated: 2026-12-19 by codex (D-020 coaching inputs and metrics)_
 
 ## Done (2026-12-19)
 
+- agy added `data_gen/coaching_dpo_pairs.py` (deterministic hard-reject filter, batched both-order
+  Gemini preference judge at temperature 0, rule/reference fallback, resumable output, stratified 5%
+  `pairs_val.jsonl` split), updated the DPO judge prompt in `data_gen/prompts/coaching_replies.md`,
+  added 12 mocked tests (`tests/test_coaching_dpo_pairs.py`), and created `configs/dpo_coaching.yaml`
+  + `notebooks/coaching_dpo.ipynb` (merges SFT v2 before attaching a fresh DPO LoRA so SFT v2 is the
+  TRL reference, plots reward curve, evaluates SFT v2 vs DPO on val). All 314 tests pass; notebook
+  valid JSON; 3-record `--dry-run` verified without an API key.
+
 - codex implemented D-020 coaching inputs and offline metrics. The shared formatter supplies
   rounded nutrition and the computed budget. Evaluation reports exact estimate copies, budget
   correctness, and calorie numbers in distress replies. SFT v2 uses its own output directory.
@@ -88,7 +96,8 @@ _Last updated: 2026-12-19 by codex (D-020 coaching inputs and metrics)_
 1. Coaching: re-export the SFT splits with the D-020 formatter, then upload `data/coaching/sft/{train,val,test}.jsonl` to Drive
    `MyDrive/pantry-pilot-models/data/coaching/sft/` (and the raw splits
    `data/coaching/{train,val,test}.jsonl` to `.../data/coaching/` for DPO sampling).
-2. Run notebooks/coaching_sft.ipynb on an L4 (then DPO sampling section for DPO pairs).
+2. Run `notebooks/coaching_sft.ipynb` on an L4 (with DPO candidate sampling), build pairs via
+   `coaching_dpo_pairs`, upload `pairs{,_val}.jsonl` to Drive, then run `notebooks/coaching_dpo.ipynb`.
 3. Intent: GRPO stays a preliminary experiment (SFT is the main result); optional test eval.
 
 ## Pitfalls

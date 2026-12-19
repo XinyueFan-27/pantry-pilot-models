@@ -21,6 +21,7 @@ outcome, time, and what worked or failed.
 | 2026-12-18 | codex | Implement D-016 coaching data and evaluation pipeline | OK, 239 tests passed | USDA calls mocked, including cached misses and enrichment resume. Validator accepts the generator's null split before assignment. APE uses percent units and is undefined for zero reference kcal. |
 | 2026-12-18 | agy | Gemini coaching generator (`coaching_generate.py`) + Colab coaching SFT notebook & config | OK, 251 tests passed, notebook valid JSON, `--dry-run` OK | Added `google-genai` under `datagen` group with lazy import. Used placeholder-safe template filling so literal JSON braces in prompt markdown stay intact; aligned D-016 records and metrics eval with Codex's parallel pipeline modules. |
 | 2026-12-19 | codex | D-020 coaching inputs, budget metrics, and SFT v2 output path | OK, 302 tests passed | Reused the budget classifier and calorie-number detector. Ran pytest with `UV_NO_CACHE=1` because the default uv cache was inaccessible in the sandbox. |
+| 2026-12-19 | agy | Coaching DPO preference-pair builder (`coaching_dpo_pairs.py`) + Colab DPO notebook & config | OK, 314 tests passed, notebook valid JSON, `--dry-run` OK | Reused `coaching_metrics.score_prediction`, safety, cliche, and Gemini helpers; ran forward and reversed judge batches in separate calls for position-bias checks; notebook merges SFT v2 before attaching a fresh DPO LoRA so SFT v2 serves as the TRL reference. |
 
 ## Observations to expand in the report
 
