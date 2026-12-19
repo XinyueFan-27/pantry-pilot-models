@@ -92,6 +92,7 @@ _Last updated: 2026-12-19 by codex (D-020 coaching inputs and metrics)_
 3. Intent: GRPO stays a preliminary experiment (SFT is the main result); optional test eval.
 
 ## Pitfalls
+- Coaching SFT v2 (D-020 longer inputs) hit CUDA OOM on L4 with batch 8 (fp32 logits over a 151k vocab). Now batch 4 x grad accumulation 4 (same effective 16).
 
 - `make_coaching_splits` writes 20 train rows to `data/samples/coaching_samples.jsonl` by default,
   which overwrites the handwritten test fixtures and breaks 14 tests. Pass
