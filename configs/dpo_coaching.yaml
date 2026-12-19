@@ -1,0 +1,69 @@
+# Coaching persona DPO configuration (fresh LoRA on merged Qwen3-4B-Instruct-2507 + SFT v2).
+# Read by notebooks/coaching_dpo.ipynb so no training or eval hyperparameters
+# are hard-coded in notebook cells.
+
+base_model: "Qwen/Qwen3-4B-Instruct-2507"
+sft_adapter_dir: "/content/drive/MyDrive/pantry-pilot-models/runs/coaching_sft_v2/adapter"
+output_dir: "/content/drive/MyDrive/pantry-pilot-models/runs/coaching_dpo/"
+
+data:
+  drive_dpo_dir: "/content/drive/MyDrive/pantry-pilot-models/data/coaching/dpo"
+  drive_raw_dir: "/content/drive/MyDrive/pantry-pilot-models/data/coaching"
+  local_dpo_dir: "data/coaching/dpo"
+  local_raw_dir: "data/coaching"
+  train_file: "pairs.jsonl"
+  val_file: "pairs_val.jsonl"
+  raw_val_file: "val.jsonl"
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  bias: "none"
+  task_type: "CAUSAL_LM"
+  # All linear projection layers in Qwen3 attention + MLP blocks.
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+
+train:
+  beta: 0.1
+  learning_rate: 5.0e-6
+  lr_scheduler_type: "cosine"
+  warmup_ratio: 0.1
+  num_train_epochs: 2
+  per_device_train_batch_size: 2
+  per_device_eval_batch_size: 2
+  gradient_accumulation_steps: 8
+  # 2 x 8 = effective 16 pairs. DPO runs chosen+rejected together (4 sequences per step at batch 2); batch 4 would OOM on L4 like SFT v2 at batch 8.
+  max_length: 1024
+  max_prompt_length: 768
+  bf16: true
+  gradient_checkpointing: true
+  seed: 13
+  eval_strategy: "epoch"
+  save_strategy: "epoch"
+  save_total_limit: 2
+  logging_steps: 5
+  weight_decay: 0.01
+  optim: "adamw_torch"
+  report_to: "none"
+
+eval:
+  do_sample: false
+  max_new_tokens: 200
+  side_by_side_examples: 10
+  predictions_file: "val_predictions.jsonl"
+  sft_predictions_file: "val_sft_predictions.jsonl"
+  metrics_file: "val_metrics.json"
+
+save:
+  adapter_subdir: "adapter"
+  checkpoints_subdir: "checkpoints"
+  reward_curve_file: "reward_curve.png"
+  training_log_file: "dpo_log_history.json"
