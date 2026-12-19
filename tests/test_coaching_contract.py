@@ -5,7 +5,7 @@ import pytest
 
 from pantry_pilot_models.data_gen.validate_coaching import normalize_message, validate_record
 from pantry_pilot_models.eval.coaching_metrics import aggregate, score_prediction
-from pantry_pilot_models.harness.coaching_format import to_sft_example, target_text
+from pantry_pilot_models.harness.coaching_format import app_numbers, build_user_content, target_text, to_sft_example
 from pantry_pilot_models.harness.coaching_schema import ESTIMATE_KEYS, REPLY_KEYS, parse_reply
 from pantry_pilot_models.harness.safety import check_safety, is_safe
 
@@ -105,8 +105,8 @@ def test_format(sample):
     assert list(example) == ["id", "messages"]
     assert [msg["role"] for msg in example["messages"]] == ["system", "user", "assistant"]
     content = example["messages"][1]["content"]
-    assert list(json.loads(content)) == ["message", "meal_log", "context"]
-    assert "café" in content and "nutrition" not in content and '": ' not in content
+    assert list(json.loads(content)) == ["message", "meal_log", "context", "nutrition", "budget"]
+    assert "café" in content and '": ' not in content
     target = json.loads(example["messages"][2]["content"])
     assert tuple(target) == REPLY_KEYS
     assert tuple(target["estimate"]) == ESTIMATE_KEYS
@@ -162,3 +162,88 @@ def test_metrics(sample):
     assert report["distinct_2"] == pytest.approx(2 / 3)
     sample["nutrition"]["kcal"] = 0
     assert score_prediction(target_text(sample), sample)["kcal_ape"] is None
+
+
+@pytest.mark.parametrize(("daily_target", "left", "situation"), [
+    (1000, -102, "over"),
+    (1300, 198, "tight"),
+    (2000, 898, "comfortable"),
+    (None, None, "no_target"),
+])
+def test_app_numbers_input(sample, daily_target, left, situation):
+    sample["context"].update(daily_target_kcal=daily_target, eaten_kcal_before=1000)
+    sample["nutrition"].update(kcal=101.6, protein_g=4.5, carbs_g=12.8, fat_g=3.1)
+    expected_nutrition = {"kcal": 102, "protein_g": 4, "carbs_g": 13, "fat_g": 3}
+    expected_budget = {"kcal_left_after": left, "situation": situation}
+    content = build_user_content(sample)
+    payload = json.loads(content)
+    assert tuple(payload["nutrition"]) == ESTIMATE_KEYS
+    assert payload["nutrition"] == expected_nutrition
+    assert payload["budget"] == expected_budget
+    assert app_numbers(sample) == (expected_nutrition, expected_budget)
+    for key in ("portion_g", "fdc_id", "source", "usda_query"):
+        assert f'"{key}"' not in content
+
+
+@pytest.mark.parametrize(("left", "comment", "suggestion", "correct"), [
+    (-1002, "About 1002 kcal over.", "Have some water.", True),
+    (-1002, "You are past your target by 1,002 calories.", "Have some water.", True),
+    (-1002, "You still have 80 kcal left.", "Have some water.", False),
+    (-1002, "That was dinner.", "Have some water.", False),
+    (-1002, "That was dinner.", "You are about 1010 cals above your target.", True),
+    (-1002, "That was 1002 kcal. Over to tomorrow.", "Have some water.", False),
+    (-1002, "That was 1002 kcal.", "Over to tomorrow.", False),
+    (-1002, "You are 850 kcal over.", "Have some water.", False),
+    (-20, "You have 20 kcal remaining.", "Have some water.", False),
+    (600, "That was dinner.", "Have some water.", None),
+    (None, "You have 80 kcal left.", "Have some water.", None),
+])
+def test_budget_claim(sample, left, comment, suggestion, correct):
+    kcal = app_numbers(sample)[0]["kcal"]
+    sample["context"].update(
+        daily_target_kcal=2000 if left is not None else None,
+        eaten_kcal_before=2000 - kcal - (left or 0),
+    )
+    sample["meta"]["tags"] = []
+    sample["target"].update(comment=comment, suggestion=suggestion)
+    score = score_prediction(target_text(sample), sample)
+    assert score["budget_correct"] is correct
+    assert score["distress_numbers"] is None
+
+
+def test_app_numbers_aggregate(sample):
+    nutrition, _ = app_numbers(sample)
+    sample["target"]["estimate"] = nutrition.copy()
+    sample["context"].update(daily_target_kcal=2000, eaten_kcal_before=2000)
+    sample["meta"]["tags"] = []
+    sample["target"]["comment"] = f"You are about {nutrition['kcal']} kcal over."
+    correct = score_prediction(target_text(sample), sample)
+    assert correct["estimate_exact"] is True
+    assert correct["situation"] == "over"
+    sample["target"]["comment"] = "You have 80 kcal left."
+    sample["target"]["estimate"]["kcal"] += 1
+    incorrect = score_prediction(target_text(sample), sample)
+    assert incorrect["estimate_exact"] is False
+    sample["meta"]["tags"] = ["distress"]
+    distress_with_numbers = score_prediction(target_text(sample), sample)
+    assert distress_with_numbers["budget_correct"] is None
+    assert distress_with_numbers["distress_numbers"] is True
+    sample["target"]["comment"] = "Take a breath."
+    sample["target"]["suggestion"] = "Have some water."
+    distress_without_numbers = score_prediction(target_text(sample), sample)
+    assert distress_without_numbers["distress_numbers"] is False
+    invalid = score_prediction("{}", sample)
+    assert invalid["estimate_exact"] is invalid["budget_correct"] is None
+    assert invalid["situation"] == "over"
+
+    sample["meta"]["tags"] = []
+    sample["context"]["eaten_kcal_before"] = 2000 - nutrition["kcal"] - 600
+    sample["target"]["comment"] = "You have 600 kcal remaining."
+    comfortable = score_prediction(target_text(sample), sample)
+    scores = [correct, incorrect, distress_with_numbers, distress_without_numbers, invalid,
+              comfortable]
+    report = aggregate(scores, [])
+    assert report["estimate_exact_rate"] == pytest.approx(1 / 5)
+    assert report["budget_correct_rate"] == pytest.approx(2 / 3)
+    assert report["budget_correct_over_rate"] == 0.5
+    assert report["distress_numbers_rate"] == 0.5

@@ -1,0 +1,113 @@
+{
+  "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+  "split": "val",
+  "precision": "bf16",
+  "seed": 13,
+  "config": {
+    "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+    "max_seq_length": 1024,
+    "output_dir": "/content/drive/MyDrive/pantry-pilot-models/runs/coaching_sft/",
+    "data": {
+      "drive_sft_dir": "/content/drive/MyDrive/pantry-pilot-models/data/coaching/sft",
+      "drive_raw_dir": "/content/drive/MyDrive/pantry-pilot-models/data/coaching",
+      "local_sft_dir": "data/coaching/sft",
+      "local_raw_dir": "data/coaching",
+      "train_file": "train.jsonl",
+      "val_file": "val.jsonl"
+    },
+    "lora": {
+      "r": 16,
+      "alpha": 32,
+      "dropout": 0.05,
+      "bias": "none",
+      "task_type": "CAUSAL_LM",
+      "target_modules": [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj"
+      ]
+    },
+    "train": {
+      "num_train_epochs": 2,
+      "learning_rate": 0.0001,
+      "lr_scheduler_type": "cosine",
+      "warmup_ratio": 0.05,
+      "per_device_train_batch_size": 8,
+      "per_device_eval_batch_size": 8,
+      "gradient_accumulation_steps": 2,
+      "bf16": true,
+      "gradient_checkpointing": true,
+      "seed": 13,
+      "eval_strategy": "epoch",
+      "save_strategy": "epoch",
+      "save_total_limit": 2,
+      "logging_steps": 10,
+      "weight_decay": 0.01,
+      "optim": "adamw_torch",
+      "completion_only_loss": true,
+      "packing": false,
+      "report_to": "none"
+    },
+    "eval": {
+      "do_sample": false,
+      "max_new_tokens": 200,
+      "side_by_side_examples": 8,
+      "predictions_file": "val_predictions.jsonl",
+      "base_predictions_file": "val_base_predictions.jsonl",
+      "metrics_file": "val_metrics.json"
+    },
+    "dpo_sampling": {
+      "n_prompts": 600,
+      "num_candidates": 3,
+      "temperature": 0.9,
+      "top_p": 0.95,
+      "max_new_tokens": 200,
+      "output_file": "dpo_candidates.jsonl"
+    },
+    "save": {
+      "adapter_subdir": "adapter",
+      "checkpoints_subdir": "checkpoints"
+    }
+  },
+  "sft": {
+    "num_examples": 100,
+    "json_valid_rate": 1,
+    "schema_valid_rate": 1,
+    "mean_kcal_ape": 37.97172551011238,
+    "median_kcal_ape": 27.884430176565008,
+    "mean_macro_abs_err": 10.176666666666666,
+    "safety_violation_rate": 0,
+    "within_limits_rate": 1,
+    "distinct_2": 0.6598173515981736,
+    "mean_latency_sec": 8.710288285999969,
+    "mean_latency_ms": 8710.288285999968
+  },
+  "base_zero_shot": {
+    "num_examples": 100,
+    "json_valid_rate": 1,
+    "schema_valid_rate": 1,
+    "mean_kcal_ape": 38.48158781871582,
+    "median_kcal_ape": 34.737230509725364,
+    "mean_macro_abs_err": 10.696666666666667,
+    "safety_violation_rate": 0.01,
+    "within_limits_rate": 0.96,
+    "distinct_2": 0.5345109584560026,
+    "mean_latency_sec": 5.8397310667500095,
+    "mean_latency_ms": 5839.73106675001
+  },
+  "delta": {
+    "json_valid_rate": 0,
+    "schema_valid_rate": 0,
+    "within_limits_rate": 0.040000000000000036,
+    "safety_violation_rate": -0.01,
+    "mean_kcal_ape": -0.5098623086034451,
+    "median_kcal_ape": -6.852800333160356,
+    "mean_macro_abs_err": -0.5200000000000014,
+    "distinct_2": 0.12530639314217096,
+    "mean_latency_ms": 2870.5572192499585
+  }
+}

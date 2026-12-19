@@ -183,3 +183,21 @@ generation was), so a separate roast persona was dropped (future work: persona c
   is kept (`scripts/coaching_humor_v3/`). All 1,008 non-distress train/val replies were rewritten;
   old replies are in `meta.prev_reply`, and `meta.verdict` records the label. Test (200, reviewed
   by Melody) keeps the earlier style, so reference-based test metrics may understate humor.
+
+
+## D-020 Coaching numbers come from the app, not the model (2026-12-19)
+Amends D-016's model input. Coaching SFT v1 (val, 100) stated the remaining budget correctly in
+87% of replies that gave one, but only 2/10 over-target cases (it said "80 kcal left" when the
+user was 1,002 kcal over), and its own kcal estimate had a 28% median error. Arithmetic with a
+negative result is the same weakness as intent dates, and DPO (a preference method) is not
+the right tool for exact numbers. So the app computes them and the model writes the words:
+- Model input adds `nutrition` (rounded kcal, protein_g, carbs_g, fat_g from the record's
+  reference nutrition: USDA when matched, else the generator's estimate) and `budget`
+  (`kcal_left_after`, `situation` from `harness/coaching_quality.budget_situation`). In the app
+  these come from the USDA lookup (and a fallback estimate when USDA has no match).
+- Output format is unchanged: `estimate` must copy `nutrition`.
+- New metrics: `estimate_exact`, `budget_correct` (a stated "N kcal left/over" matches
+  `budget` in sign and within max(50 kcal, 15%)), `distress_numbers`.
+- SFT is rerun as v2 into `runs/coaching_sft_v2/`; v1 results stay in `results/coaching_sft/v1/`
+  for the report (model-estimated vs app-computed numbers). DPO then targets humor, kindness and
+  helpfulness, with rule-based rejects for wrong budget statements and unsafe replies.

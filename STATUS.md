@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-19 by Claude (coaching replies v2 generated; safety filter fixes, D-018)_
+_Last updated: 2026-12-19 by codex (D-020 coaching inputs and metrics)_
 
 ## Current phase
 
@@ -66,6 +66,11 @@ _Last updated: 2026-12-19 by Claude (coaching replies v2 generated; safety filte
 
 ## Done (2026-12-19)
 
+- codex implemented D-020 coaching inputs and offline metrics. The shared formatter supplies
+  rounded nutrition and the computed budget. Evaluation reports exact estimate copies, budget
+  correctness, and calorie numbers in distress replies. SFT v2 uses its own output directory.
+  All 302 tests passed with `UV_NO_CACHE=1 uv run pytest` because the sandbox blocks uv's default cache.
+
 - Coaching replies v2 (D-017) generated for all 1,292 inputs. Review of the 75 rejections showed
   all 66 safety rejections were false positives; fixed the filter and limited distress referrals
   (D-018), then regenerated only the 67 affected inputs (0 dropped). Then regenerated the 91
@@ -80,7 +85,7 @@ _Last updated: 2026-12-19 by Claude (coaching replies v2 generated; safety filte
 
 ## Next
 
-1. Coaching: upload `data/coaching/sft/{train,val,test}.jsonl` to Drive
+1. Coaching: re-export the SFT splits with the D-020 formatter, then upload `data/coaching/sft/{train,val,test}.jsonl` to Drive
    `MyDrive/pantry-pilot-models/data/coaching/sft/` (and the raw splits
    `data/coaching/{train,val,test}.jsonl` to `.../data/coaching/` for DPO sampling).
 2. Run notebooks/coaching_sft.ipynb on an L4 (then DPO sampling section for DPO pairs).
