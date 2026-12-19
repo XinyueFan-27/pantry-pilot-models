@@ -168,3 +168,18 @@ body digest"), and negated advice ("without skipping meals"). Melody approved fi
 - Distress prompt: refer to someone they trust or a professional only for real distress about
   body or eating; mild worry gets reassurance and one practical step.
 Only the 67 affected inputs were regenerated; the cliche blacklist is unchanged.
+
+## D-019 Coaching humor rewrite for train/val (2026-12-19)
+Melody found the reviewed replies correct but not funny. A comparison of in-rule rewrites vs a
+"roast mode" without the style rules showed the rules were not the bottleneck (single-shot
+generation was), so a separate roast persona was dropped (future work: persona control).
+- Melody picked 1 of 3 rewrites for 50 items; her favorite angles: deadpan understatement,
+  personifying the food, relatable observation, absurd comparison.
+- Code labels each meal `fits` or `indulgent` (over target; tight after breakfast/lunch; or no
+  target and >= 700 kcal). `fits` comments leave a positive hint; `indulgent` comments name it
+  with humor and the suggestion gives a gentle fix. A nutrition point (energy density, protein,
+  satiety) is added only when informative, mainly in the suggestion. Distress items unchanged.
+- Gemini writes 3 comments per item and picks the funniest; the first one that passes all rules
+  is kept (`scripts/coaching_humor_v3/`). All 1,008 non-distress train/val replies were rewritten;
+  old replies are in `meta.prev_reply`, and `meta.verdict` records the label. Test (200, reviewed
+  by Melody) keeps the earlier style, so reference-based test metrics may understate humor.

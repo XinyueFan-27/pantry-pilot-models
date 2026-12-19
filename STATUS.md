@@ -71,13 +71,18 @@ _Last updated: 2026-12-19 by Claude (coaching replies v2 generated; safety filte
   (D-018), then regenerated only the 67 affected inputs (0 dropped). Then regenerated the 91
   replies with a professional referral (plus coach_0176) under the new distress prompt: 53 of 90
   still refer (real body distress), coach_1204 was dropped. 1,291 records pass
-  `validate_coaching`; splits train 991 / val 100 / test 200. Pre-fix files kept as
+  `validate_coaching`; splits train 991 / val 100 / test 200.
+- Melody reviewed all 200 coaching test examples (no changes; `meta.reviewed` true).
+- Humor rewrite (D-019): 1,008 non-distress train/val replies rewritten with fits/indulgent
+  verdicts, optional nutrition point, best-of-3 comments in Melody's picked style. Splits
+  rebuilt with `--require-reviewed` (991/100/200) and SFT files exported to `data/coaching/sft/`. Pre-fix files kept as
   `replies_before_d018.jsonl` and `replies_rejected_before_d018.jsonl` (gitignored). 286 tests pass.
 
 ## Next
 
-1. Coaching: review the 200 test examples (set `meta.reviewed`) -> `make_coaching_splits
-   --require-reviewed` -> `export_coaching_sft` -> Drive.
+1. Coaching: upload `data/coaching/sft/{train,val,test}.jsonl` to Drive
+   `MyDrive/pantry-pilot-models/data/coaching/sft/` (and the raw splits
+   `data/coaching/{train,val,test}.jsonl` to `.../data/coaching/` for DPO sampling).
 2. Run notebooks/coaching_sft.ipynb on an L4 (then DPO sampling section for DPO pairs).
 3. Intent: GRPO stays a preliminary experiment (SFT is the main result); optional test eval.
 
