@@ -575,3 +575,12 @@ def test_hard_reject_vague_roomy_claim_when_tight_or_over() -> None:
     assert app_numbers(comfy_rec)[1]["situation"] == "comfortable"
     fine = _reply_json(comfy_rec, "The burrito keeps you comfortably in bounds.", "Add a side salad.")
     assert "budget_tone" not in hard_reject_reasons(fine, comfy_rec)
+
+
+def test_budget_tone_ignores_physical_comfort_wording() -> None:
+    from pantry_pilot_models.harness.coaching_quality import budget_tone_mismatch
+
+    assert not budget_tone_mismatch("tight", "A light snack later will keep you comfortable.")
+    assert not budget_tone_mismatch("over", "Eat a light dinner to stay comfortable without skipping meals.")
+    assert budget_tone_mismatch("tight", "You are comfortably within today's target.")
+    assert budget_tone_mismatch("over", "Plenty of room left for dessert.")
