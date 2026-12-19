@@ -19,13 +19,12 @@ def sample():
 def test_usda_search_and_persistent_cache(tmp_path, foundation):
     calls = []
 
-    def fetch(url):
+    def fetch(url, payload):
         calls.append(url)
         assert urlsplit(url).path == "/fdc/v1/foods/search"
-        assert parse_qs(urlsplit(url).query) == {
-            "query": ["test food"], "api_key": ["fake"], "pageSize": ["5"],
-            "dataType": ["Foundation,SR Legacy,Survey (FNDDS)"],
-        }
+        assert parse_qs(urlsplit(url).query) == {"api_key": ["fake"]}
+        assert payload == {"query": "test food", "pageSize": 5,
+                           "dataType": ["Foundation", "SR Legacy", "Survey (FNDDS)"]}
         if foundation:
             nutrients = [
                 {"nutrient": {"id": key}, "amount": amount}
@@ -52,9 +51,9 @@ def test_usda_search_and_persistent_cache(tmp_path, foundation):
 
 def test_usda_miss_cache_and_secret(tmp_path):
     path = tmp_path / "cache.json"
-    assert usda.FoodCache(path).search("missing", "fake", fetch=lambda _: {"foods": []}) is None
+    assert usda.FoodCache(path).search("missing", "fake", fetch=lambda _url, _payload: {"foods": []}) is None
 
-    def broken(url):
+    def broken(url, payload):
         raise ValueError(url)
 
     assert usda.FoodCache(path).search("MISSING", "fake", fetch=broken) is None
@@ -138,3 +137,43 @@ def test_validation_cli_config_and_dedup(sample, tmp_path, capsys):
     for expected in ("duplicate normalized message", "word limit exceeded", "no_goal: 1/2",
                      "goal shares", "meal shares", "source shares"):
         assert expected in report
+
+
+def test_enrich_falls_back_on_bad_query_and_stops_on_bad_key(sample, tmp_path, monkeypatch):
+    raw = {key: sample[key] for key in ("id", "message", "meal_log", "context", "meta")}
+    raw.update(portion_g=100, usda_query="odd query", tags=["cat:snack"],
+               llm_nutrition=sample["target"]["estimate"])
+    source, out = tmp_path / "raw.jsonl", tmp_path / "output.jsonl"
+    source.write_text(json.dumps(raw) + "\n")
+    cache = tmp_path / "cache.json"
+    args = ["--in", str(source), "--out", str(out), "--cache", str(cache), "--sleep", "0"]
+    monkeypatch.setenv("USDA_API_KEY", "synthetic")
+
+    def bad_request(query, key, *, fetch=None):
+        raise usda.USDAError("USDA search failed (HTTP 400)", 400)
+
+    monkeypatch.setattr(usda, "search_food", bad_request)
+    assert coaching_enrich.main(args) == 0
+    record = json.loads(out.read_text())
+    assert record["nutrition"]["source"] == "llm"
+    assert not cache.exists()  # failures are not cached
+
+    def bad_key(query, key, *, fetch=None):
+        raise usda.USDAError("USDA search failed (HTTP 403)", 403)
+
+    monkeypatch.setattr(usda, "search_food", bad_key)
+    source.write_text(json.dumps({**raw, "id": "other"}) + "\n")
+    with pytest.raises(SystemExit):
+        coaching_enrich.main(args)
+
+
+def test_search_food_http_error_hides_key():
+    from urllib.error import HTTPError
+    import io
+
+    def fetch(url, payload):
+        raise HTTPError(url, 400, "Bad", {}, io.BytesIO(b"bad dataType for key SECRET123"))
+
+    with pytest.raises(usda.USDAError) as info:
+        usda.search_food("x", "SECRET123", fetch=fetch)
+    assert info.value.status == 400 and "SECRET123" not in str(info.value)

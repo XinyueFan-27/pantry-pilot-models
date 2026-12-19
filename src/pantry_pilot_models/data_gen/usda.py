@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError
 from urllib.parse import urlencode
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 from pantry_pilot_models.harness.coaching_schema import ESTIMATE_KEYS
 
@@ -18,8 +18,23 @@ _NUTRIENTS = {
 }
 
 
-def _fetch(url: str) -> dict:
-    with urlopen(url, timeout=20) as response:
+SEARCH_URL = "https://api.nal.usda.gov/fdc/v1/foods/search"
+DATA_TYPES = ["Foundation", "SR Legacy", "Survey (FNDDS)"]
+
+
+class USDAError(RuntimeError):
+    """A failed FoodData Central request; `status` is the HTTP code or None."""
+
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+def _fetch(url: str, payload: dict) -> dict:
+    # POST with a JSON body: the GET form rejects multi-word dataType values (HTTP 400).
+    request = Request(url, data=json.dumps(payload).encode("utf-8"), method="POST",
+                      headers={"Content-Type": "application/json"})
+    with urlopen(request, timeout=20) as response:
         return json.load(response)
 
 
@@ -42,20 +57,21 @@ def _per100g(food: dict) -> dict:
 
 
 def search_food(query: str, api_key: str, *, fetch=None) -> dict | None:
-    params = urlencode({
-        "query": query,
-        "api_key": api_key,
-        "dataType": "Foundation,SR Legacy,Survey (FNDDS)",
-        "pageSize": 5,
-    })
+    url = f"{SEARCH_URL}?{urlencode({'api_key': api_key})}"
+    payload = {"query": query, "dataType": DATA_TYPES, "pageSize": 5}
     try:
-        response = (fetch or _fetch)(f"https://api.nal.usda.gov/fdc/v1/foods/search?{params}")
+        response = (fetch or _fetch)(url, payload)
     except HTTPError as error:
-        status = error.code
-        raise RuntimeError(f"USDA search failed (HTTP {status})") from None
+        try:
+            detail = error.read().decode("utf-8", "replace")[:200]
+        except Exception:
+            detail = ""
+        detail = detail.replace(api_key, "***") if api_key else detail
+        raise USDAError(f"USDA search failed (HTTP {error.code}) {detail}".strip(),
+                        error.code) from None
     except Exception:
-        raise RuntimeError("USDA search failed") from None
-    for food in response["foods"]:
+        raise USDAError("USDA search failed") from None
+    for food in response.get("foods", []):
         per100g = _per100g(food)
         if all(value is not None for value in per100g.values()):
             if type(food.get("fdcId")) is int and isinstance(food.get("description"), str):

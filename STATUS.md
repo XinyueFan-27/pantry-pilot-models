@@ -76,6 +76,10 @@ _Last updated: 2026-12-18 by agy (Gemini coaching generator and Colab coaching S
 
 ## Pitfalls
 
+- USDA FDC search: the GET form returned HTTP 400 for the multi-word dataType list, so
+  `usda.py` uses POST with a JSON body. In `coaching_enrich`, a failed query falls back to the
+  LLM estimate (not cached); 401/403/429 stop the run (rerun resumes).
+
 - Coaching safety filter: never flag food words ("pork belly", "chicken thighs") or per-item
   calorie counts ("250 kcal, 900 left today"); only daily-intake framings under 1200 kcal.
 - Colab: an editable `pip install -e .` from a subprocess is invisible to the running kernel

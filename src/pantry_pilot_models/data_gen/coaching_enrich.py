@@ -9,8 +9,12 @@ import time
 
 from pantry_pilot_models.harness.coaching_schema import ESTIMATE_KEYS
 
-from .usda import FoodCache, scale
+from .usda import FoodCache, USDAError, scale
 from .validate_intents import _read_jsonl
+
+
+# Key or quota problems stop the run; anything else falls back to the LLM estimate.
+FATAL_STATUSES = {401, 403, 429}
 
 
 def enrich_record(record: dict, match: dict | None) -> dict:
@@ -68,6 +72,7 @@ def main(argv: list[str] | None = None) -> int:
     cache = FoodCache(args.cache)
     key = _api_key()
     made_request = False
+    errors: list[str] = []
     args.out.parent.mkdir(parents=True, exist_ok=True)
     # An existing JSONL file can end in a complete line without a newline.
     needs_newline = args.out.exists() and args.out.stat().st_size > 0
@@ -85,7 +90,15 @@ def main(argv: list[str] | None = None) -> int:
                 parser.error("Set USDA_API_KEY in the environment or .env for uncached queries")
             if uncached and made_request:
                 time.sleep(args.sleep)
-            match = cache.search(query, key)
+            try:
+                match = cache.search(query, key)
+            except USDAError as error:
+                if error.status in FATAL_STATUSES:
+                    parser.error(f"{error} - check USDA_API_KEY, or wait and rerun (resumes)")
+                # One bad query must not stop the run: fall back to the LLM estimate and do
+                # not cache the failure.
+                match = None
+                errors.append(f"{record['id']} ({query}): {error}")
             made_request |= uncached
             enriched = enrich_record(record, match)
             line = json.dumps(enriched, ensure_ascii=False)
@@ -95,6 +108,10 @@ def main(argv: list[str] | None = None) -> int:
             seen.add(record["id"])
             counts[enriched["nutrition"]["source"]] += 1
     print(f"Nutrition sources: usda={counts['usda']} llm={counts['llm']}")
+    if errors:
+        print(f"USDA errors (fell back to LLM): {len(errors)}; first ones:")
+        for line in errors[:5]:
+            print("  " + line)
     return 0
 
 
