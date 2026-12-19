@@ -78,7 +78,7 @@ def reply_quality_issues(record: dict, comment: str, suggestion: str) -> list[st
 
 # Vague phrases that claim lots of room left. Wrong when the budget is tight or already over.
 ROOMY_PHRASES = re.compile(
-    r"\b(?:comfortabl[ey]|plenty of (?:room|space|budget|calories)|lots of (?:room|space)|"
+    r"\b(?:comfortably (?:in|within|under|inside)|comfortable (?:margin|cushion|buffer|room|zone)|plenty of (?:room|space|budget|calories)|lots of (?:room|space)|"
     r"(?:room|calories) to spare|well within|well under|easily within|loads of room|"
     r"wide open|barely made a dent|tons of room)\b",
     re.IGNORECASE,
