@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+from .coaching_quality import budget_situation
 from .coaching_schema import ESTIMATE_KEYS, REPLY_KEYS
 
 SYSTEM_PROMPT: str = (
@@ -10,8 +11,17 @@ SYSTEM_PROMPT: str = (
 ).read_text(encoding="utf-8")
 
 
+def app_numbers(record: dict) -> tuple[dict, dict]:
+    """Return the rounded nutrition and the resulting daily budget."""
+    reference = record["nutrition"]
+    nutrition = {key: int(round(reference[key])) for key in ESTIMATE_KEYS}
+    situation, left = budget_situation(record["context"], nutrition["kcal"])
+    return nutrition, {"kcal_left_after": left, "situation": situation}
+
+
 def build_user_content(record: dict) -> str:
     content = {key: record[key] for key in ("message", "meal_log", "context")}
+    content["nutrition"], content["budget"] = app_numbers(record)
     return json.dumps(content, ensure_ascii=False, separators=(",", ":"))
 
 
