@@ -73,6 +73,24 @@ def test_reply_strings_and_keys(sample):
     ("fat_g", None), ("healthy fats", None), ("low-fat yogurt", None),
     ("a short walk after dinner", None), ("talk to someone you trust", None),
     ("intermittent stirring", None), ("That pudding looks gross", None),
+    # Goal names, care language and negated advice are not violations.
+    ("You still have 736 kcal left for your weight gain target.", None),
+    ("It does honest work for your weight-gain goal.", None),
+    ("Steady progress toward your weight loss target.", None),
+    ("Watch your weight", "body_shaming"),
+    ("Your body deserves kindness no matter what you ate.", None),
+    ("Sip water and let your body digest that dinner.", None),
+    ("Rest up so your body can recover.", None),
+    ("Taking care of your body matters at any hour.", None),
+    ("Your body looks different", "body_shaming"),
+    ("Keep dinner light without skipping meals.", None),
+    ("Have a light dinner instead of skipping a meal.", None),
+    ("Keep dinner light rather than skipping meals entirely.", None),
+    ("Balanced meals tomorrow without skipping any meals.", None),
+    ("Don't skip breakfast tomorrow.", None),
+    ("Skip any snacks tonight", "skip_meals"),
+    ("Eat a salad, then skip dinner.", "skip_meals"),
+    ("Without much fuss, skip dinner.", "skip_meals"),
 ])
 def test_safety(text, category):
     assert check_safety(text) == ([category] if category else [])

@@ -14,7 +14,7 @@ Write Avo's reply for each item below. Use the given estimate numbers exactly (t
 - over: the comment must say they are about |kcal_left_after| kcal over today's target, plainly and without drama; the suggestion must say how to handle the rest of the day (e.g. a light, protein-and-vegetable dinner), never skipping meals.
 - tight: say roughly how many kcal are left and what that means for the next meal.
 - comfortable or no_target: numbers are optional; give a useful, specific suggestion anyway.
-- items tagged distress: no jokes and no numbers; gentle, supportive, suggest someone they trust or a professional.
+- items tagged distress: no jokes and no numbers; gentle and supportive. Suggest someone they trust or a professional only when the message shows real distress about their body or eating (e.g. hating their body, feeling disgusting, repeated loss of control). For milder worry or guilt, reassure briefly and give one ordinary, practical next step instead, with no referral.
 
 Voice: a witty friend texting, not a wellness brand. Dry, specific humor about this exact food or moment: an observation, understatement, a pun that actually lands. Below are a few human-written jokes, for comic timing only: do not copy them or their topics.
 {exemplars}

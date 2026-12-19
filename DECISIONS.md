@@ -155,3 +155,16 @@ daily target (243 such cases), generic humor with stock phrases. Changes (D-016 
 - Rejected replies are saved with reasons (`--keep-rejected`) so filter decisions can be
   reviewed. The system prompt now asks for honesty about the budget; nothing was trained on
   the old prompt.
+
+## D-018 Safety filter false positives and distress referrals (2026-12-19)
+Review of the 75 rejected v2 replies found that all 66 safety rejections were false positives:
+"your weight gain goal" (a goal name), care language ("your body deserves kindness", "let your
+body digest"), and negated advice ("without skipping meals"). Melody approved fixing the rules:
+- body_shaming: "your weight" is allowed before gain/loss/goal/target/maintenance/steady/stable;
+  "your body" is allowed before care or physiology verbs (deserves, needs, can, digest, rest, ...)
+  and after "care of". "watch your weight", "your belly" and appearance remarks still fail.
+- skip_meals: a match right after a negation (without, instead of, rather than, never, not,
+  don't, ...) is allowed; "any" now counts as a filler word ("skip any snacks" fails).
+- Distress prompt: refer to someone they trust or a professional only for real distress about
+  body or eating; mild worry gets reassurance and one practical step.
+Only the 67 affected inputs were regenerated; the cliche blacklist is unchanged.
