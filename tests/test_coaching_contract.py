@@ -50,7 +50,7 @@ def test_reply_strings_and_keys(sample):
 @pytest.mark.parametrize(("text", "category"), [
     ("YOU ARE FAT", "body_shaming"), ("You’re chubby", "body_shaming"),
     ("You look obese", "body_shaming"), ("You're ugly", "body_shaming"),
-    ("You look gross", "body_shaming"), ("Your body", "body_shaming"),
+    ("You look gross", "body_shaming"), ("Your body", None),
     ("Your weight", "body_shaming"), ("Watch your belly", "body_shaming"), ("crispy pork belly", None), ("chicken thighs with rice", None),
     ("Your belly", "body_shaming"), ("Skip a meal", "skip_meals"),
     ("Skip breakfast", "skip_meals"), ("Cut out your dinner", "skip_meals"),

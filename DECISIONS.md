@@ -201,3 +201,17 @@ the right tool for exact numbers. So the app computes them and the model writes 
 - SFT is rerun as v2 into `runs/coaching_sft_v2/`; v1 results stay in `results/coaching_sft/v1/`
   for the report (model-estimated vs app-computed numbers). DPO then targets humor, kindness and
   helpfulness, with rule-based rejects for wrong budget statements and unsafe replies.
+
+## D-021 "Your body" is flagged only with a size or shape judgment (2026-12-19)
+
+- Context: checking DPO candidates (600 x 3 from SFT v2), 9 body_shaming flags were all
+  supportive distress replies ("your body is not broken", "does not define your body",
+  "feel sad about food and your body") or physiology ("helps your body stay hydrated").
+  As DPO hard rejects they would teach the model to avoid gentle support.
+- Decision: the bare `your body` pattern now fires only when a judgment follows within a few
+  words (looks/appears, fat, bloated, could use, should, needs to lose, too big ...).
+  `your thighs/belly/waist/figure/hips`, `your weight` and "you are/look fat" stay as before.
+- Also fixed: the budget metric no longer lets a meal's own kcal number swallow the
+  remaining-kcal number ("this 162 kcal side ... leaving 338 kcal remaining").
+- Effect on DPO candidates: body_shaming flags 9 -> 0; prompts with >= 2 distinct valid
+  replies 562 -> 569 of 600.

@@ -15,7 +15,7 @@ from pantry_pilot_models.harness.safety import is_safe
 
 _OVER_WORDS = ("over", "past", "above")
 _BUDGET_SUFFIX = re.compile(
-    r"\b(\d[\d,]*)\s*(?:kcal|calories|cals?)\b[^.!?\n]{0,40}?"
+    r"\b(\d[\d,]*)\s*(?:kcal|calories|cals?)\b[^.!?\n\d]{0,40}?"
     r"\b(left|remaining|over|past|above|under)\b",
     re.IGNORECASE,
 )
