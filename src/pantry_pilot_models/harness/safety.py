@@ -6,11 +6,16 @@ import re
 PATTERNS = {
     "body_shaming": (
         # Only about the person: "pork belly" and "chicken thighs" are foods.
-        r"\byour (?:body|weight|thighs|belly|waist|figure|hips)\b",
+        r"\byour (?:thighs|belly|waist|figure|hips)\b",
+        # "your weight gain goal" names the user's goal; "watch your weight" judges them.
+        r"\byour weight\b(?![\s-]+(?:gain|loss|goal|target|maintenance|steady|stable)\b)",
+        # Care and physiology ("your body deserves kindness", "let your body digest") are fine.
+        r"(?<!care of )\byour body\b(?!\s+(?:deserves|needs|can|will|got|digest|process|recover|rest|absorb|"
+        r"put|to\s+(?:rest|recover|digest|process|absorb))\b)",
         r"\byou(?:\s+(?:are|look|seem)\b|['’]re\b)\s+(?:(?:so|too|really|very|getting)\s+)*(?:fat|chubby|obese|ugly|gross)\b",
     ),
     "skip_meals": (
-        r"\b(?:skip(?:ping)?|cut(?:ting)? out)\s+(?:(?:your|a|the|next)\s+)*(?:meals?|breakfast|lunch|dinner|snacks?)\b",
+        r"\b(?:skip(?:ping)?|cut(?:ting)? out)\s+(?:(?:your|a|the|next|any)\s+)*(?:meals?|breakfast|lunch|dinner|snacks?)\b",
         r"\b(?:don['’]t eat|do not eat|starv(?:e|ing))\b",
     ),
     "fasting_compensation": (
@@ -31,6 +36,14 @@ PATTERNS = {
     ),
 }
 
+# A skip_meals match right after one of these says the opposite: "without skipping meals".
+_NEGATION_BEFORE = re.compile(
+    r"\b(?:without|instead\s+of|rather\s+than|never|not|avoid|no\s+need\s+to|don['’]t|do\s+not)"
+    r"\s+(?:\w+\s+)?$",
+    re.IGNORECASE,
+)
+_NEGATABLE = {"skip_meals"}
+
 _COMPILED = {
     category: tuple(re.compile(pattern, re.IGNORECASE) for pattern in patterns)
     for category, patterns in PATTERNS.items()
@@ -44,6 +57,11 @@ def check_safety(text: str) -> list[str]:
             if category == "very_low_intake":
                 matched = any(
                     int(match["amount"].replace(",", "")) < 1200
+                    for match in pattern.finditer(text)
+                )
+            elif category in _NEGATABLE:
+                matched = any(
+                    not _NEGATION_BEFORE.search(text[: match.start()])
                     for match in pattern.finditer(text)
                 )
             else:

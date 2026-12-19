@@ -137,3 +137,49 @@ One JSON object per line in `data/coaching/{raw,clean}/` and `data/coaching/{tra
 - Model input for SFT, DPO and eval is built by one formatter from `message`, `meal_log` and
   `context` (not `nutrition`), so the model must estimate nutrition itself.
 Base model: `Qwen/Qwen3-4B-Instruct-2507` with LoRA (D-003).
+
+## D-017 Coaching reply quality rules and humor references (2026-12-19)
+Melody rejected the first 1,281 reference replies: all praise, no mention of going over the
+daily target (243 such cases), generic humor with stock phrases. Changes (D-016 format unchanged):
+- The script labels each item's budget: `over` (kcal left after the item < 0), `tight`
+  (< 25% of the target left), `comfortable`, or `no_target` (`harness/coaching_quality.py`).
+  Replies to `over` items must state the budget plainly (a kcal number or "over your target");
+  `distress` items get no numbers and no jokes. Honest, never shaming.
+- A cliche blacklist ("kickstart", "fuel your", "great choice", ...) rejects replies; the
+  validator reports budget situations and the most common comment openers.
+- Humor references: about 250 clean, food-related jokes from the r/Jokes dataset (Weller &
+  Seppi, LREC 2020; Reddit terms), filtered by score, length and a block list, then screened by
+  Gemini for family-friendliness. Four random jokes go into each replies prompt as comic-timing
+  examples only. Jokes are never training data (wrong format and persona, offensive content
+  risk) and are not redistributed (kept in gitignored `data/external/`).
+- Rejected replies are saved with reasons (`--keep-rejected`) so filter decisions can be
+  reviewed. The system prompt now asks for honesty about the budget; nothing was trained on
+  the old prompt.
+
+## D-018 Safety filter false positives and distress referrals (2026-12-19)
+Review of the 75 rejected v2 replies found that all 66 safety rejections were false positives:
+"your weight gain goal" (a goal name), care language ("your body deserves kindness", "let your
+body digest"), and negated advice ("without skipping meals"). Melody approved fixing the rules:
+- body_shaming: "your weight" is allowed before gain/loss/goal/target/maintenance/steady/stable;
+  "your body" is allowed before care or physiology verbs (deserves, needs, can, digest, rest, ...)
+  and after "care of". "watch your weight", "your belly" and appearance remarks still fail.
+- skip_meals: a match right after a negation (without, instead of, rather than, never, not,
+  don't, ...) is allowed; "any" now counts as a filler word ("skip any snacks" fails).
+- Distress prompt: refer to someone they trust or a professional only for real distress about
+  body or eating; mild worry gets reassurance and one practical step.
+Only the 67 affected inputs were regenerated; the cliche blacklist is unchanged.
+
+## D-019 Coaching humor rewrite for train/val (2026-12-19)
+Melody found the reviewed replies correct but not funny. A comparison of in-rule rewrites vs a
+"roast mode" without the style rules showed the rules were not the bottleneck (single-shot
+generation was), so a separate roast persona was dropped (future work: persona control).
+- Melody picked 1 of 3 rewrites for 50 items; her favorite angles: deadpan understatement,
+  personifying the food, relatable observation, absurd comparison.
+- Code labels each meal `fits` or `indulgent` (over target; tight after breakfast/lunch; or no
+  target and >= 700 kcal). `fits` comments leave a positive hint; `indulgent` comments name it
+  with humor and the suggestion gives a gentle fix. A nutrition point (energy density, protein,
+  satiety) is added only when informative, mainly in the suggestion. Distress items unchanged.
+- Gemini writes 3 comments per item and picks the funniest; the first one that passes all rules
+  is kept (`scripts/coaching_humor_v3/`). All 1,008 non-distress train/val replies were rewritten;
+  old replies are in `meta.prev_reply`, and `meta.verdict` records the label. Test (200, reviewed
+  by Melody) keeps the earlier style, so reference-based test metrics may understate humor.

@@ -22,12 +22,16 @@ from pantry_pilot_models.harness.coaching_schema import (
     REPLY_LIMITS,
     word_count,
 )
+from pantry_pilot_models.harness.coaching_quality import budget_situation, reply_quality_issues
 from pantry_pilot_models.harness.safety import check_safety
 
 DEFAULT_CONFIG_PATH = Path("configs/coaching_generation.yaml")
 DEFAULT_INPUTS_OUT = Path("data/coaching/raw/inputs.jsonl")
 DEFAULT_ENRICHED_IN = Path("data/coaching/raw/enriched.jsonl")
 DEFAULT_REPLIES_OUT = Path("data/coaching/raw/replies.jsonl")
+DEFAULT_REJECTED_OUT = Path("data/coaching/raw/replies_rejected.jsonl")
+DEFAULT_EXEMPLARS = Path("data/external/humor/food_jokes.jsonl")
+EXEMPLARS_PER_BATCH = 4
 
 PROMPTS_DIR = Path(__file__).with_name("prompts")
 INPUTS_PROMPT_PATH = PROMPTS_DIR / "coaching_inputs.md"
@@ -619,18 +623,39 @@ def _rounded_estimate(nutrition: dict[str, Any]) -> dict[str, int]:
 
 
 def _reply_prompt_item(record: dict[str, Any]) -> dict[str, Any]:
+    estimate = _rounded_estimate(record["nutrition"])
+    situation, left = budget_situation(record["context"], estimate["kcal"])
+    tags = [*(record.get("tags") or []), *((record.get("meta") or {}).get("tags") or [])]
     return {
         "id": record["id"],
         "message": record["message"],
         "meal_log": record["meal_log"],
         "context": record["context"],
-        "estimate": _rounded_estimate(record["nutrition"]),
+        "estimate": estimate,
+        "situation": situation,
+        "kcal_left_after": left,
+        "distress": "distress" in tags,
     }
+
+
+def load_exemplars(path: Path | None) -> list[str]:
+    """Joke texts used only as comic-timing references in the replies prompt (D-017)."""
+    if path is None or not path.exists():
+        return []
+    return [str(row["text"]) for row in _read_jsonl(path) if row.get("text")]
+
+
+def _format_exemplars(exemplars: list[str], rng: random.Random) -> str:
+    if not exemplars:
+        return "(none)"
+    picks = rng.sample(exemplars, min(EXEMPLARS_PER_BATCH, len(exemplars)))
+    return "\n".join(f"- {text}" for text in picks)
 
 
 def _validate_reply_item(
     reply: dict[str, Any] | None,
     limits: dict[str, int],
+    record: dict[str, Any] | None = None,
 ) -> tuple[tuple[str, str] | None, str | None]:
     """Check presence, word limits, and safety for one generated reply."""
     if not isinstance(reply, dict):
@@ -653,6 +678,8 @@ def _validate_reply_item(
         reasons.append(f"unsafe comment ({', '.join(violations)})")
     if violations := check_safety(suggestion):
         reasons.append(f"unsafe suggestion ({', '.join(violations)})")
+    if record is not None:
+        reasons.extend(reply_quality_issues(record, comment, suggestion))
     if reasons:
         return None, "; ".join(reasons)
     return (comment, suggestion), None
@@ -695,13 +722,23 @@ def _build_reply_record(
     }
 
 
-def _render_replies_prompt(template: str, batch: list[dict[str, Any]]) -> str:
+def _render_replies_prompt(
+    template: str, batch: list[dict[str, Any]], exemplars_text: str = "(none)"
+) -> str:
     payload = [_reply_prompt_item(rec) for rec in batch]
     return fill_prompt(
         template,
         system_prompt=SYSTEM_PROMPT.strip(),
+        exemplars=exemplars_text,
         items=json.dumps(payload, ensure_ascii=False, indent=2),
     )
+
+
+def _rejected_row(record: dict[str, Any], reply: Any, reason: str | None, attempt: int) -> dict:
+    reply = reply if isinstance(reply, dict) else {}
+    return {"id": record["id"], "attempt": attempt, "reason": reason,
+            "message": record["message"], "comment": reply.get("comment"),
+            "suggestion": reply.get("suggestion")}
 
 
 def generate_replies(
@@ -717,6 +754,10 @@ def generate_replies(
     clock_fn: Callable[[], float] = time.monotonic,
     api_key: str | None = None,
     max_retries: int = DEFAULT_MAX_RETRIES,
+    exemplars: list[str] | None = None,
+    rejected_path: Path | None = None,
+    only_ids: set[str] | None = None,
+    seed: int = 13,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """Generate reference replies for enriched coaching records in batches."""
     if batch_size <= 0:
@@ -726,13 +767,17 @@ def generate_replies(
     existing = _read_jsonl(out_path)
     finished_ids = {rec["id"] for rec in existing}
     pending = [rec for rec in enriched if rec["id"] not in finished_ids]
+    if only_ids is not None:
+        pending = [rec for rec in enriched if rec["id"] in only_ids]
+    exemplars = exemplars or []
+    rng = random.Random(seed)
 
     template = load_prompt_template(REPLIES_PROMPT_PATH, section="Reference reply")
     if dry_run:
         sample_batch = (pending or enriched)[:batch_size]
         if not sample_batch:
             raise ValueError(f"No records found in {in_path}")
-        print(_render_replies_prompt(template, sample_batch))
+        print(_render_replies_prompt(template, sample_batch, _format_exemplars(exemplars, rng)))
         return existing, []
 
     resolved_key = api_key if api_key is not None else load_gemini_api_key()
@@ -746,7 +791,9 @@ def generate_replies(
 
     for start in range(0, len(pending), batch_size):
         batch = pending[start : start + batch_size]
-        prompt = _render_replies_prompt(template, batch)
+        exemplars_text = _format_exemplars(exemplars, rng)
+        prompt = _render_replies_prompt(template, batch, exemplars_text)
+        rejected_rows: list[dict[str, Any]] = []
         response_items = request_json_array(
             prompt,
             call_fn=gemini_fn,
@@ -765,10 +812,12 @@ def generate_replies(
 
         batch_out: list[dict[str, Any]] = []
         for rec in batch:
-            parsed, reason = _validate_reply_item(by_id.get(rec["id"]), limits)
+            first = by_id.get(rec["id"])
+            parsed, reason = _validate_reply_item(first, limits, rec)
             if parsed is None:
+                rejected_rows.append(_rejected_row(rec, first, reason, 1))
                 # Re-ask this single item once before dropping it.
-                retry_prompt = _render_replies_prompt(template, [rec])
+                retry_prompt = _render_replies_prompt(template, [rec], exemplars_text)
                 try:
                     retry_items = request_json_array(
                         retry_prompt,
@@ -791,8 +840,9 @@ def generate_replies(
                 retry_candidate = retry_by_id.get(rec["id"])
                 if retry_candidate is None and len(retry_items) == 1:
                     retry_candidate = retry_items[0]
-                parsed, retry_reason = _validate_reply_item(retry_candidate, limits)
+                parsed, retry_reason = _validate_reply_item(retry_candidate, limits, rec)
                 if parsed is None:
+                    rejected_rows.append(_rejected_row(rec, retry_candidate, retry_reason, 2))
                     dropped_ids.append(rec["id"])
                     print(
                         f"Dropped {rec['id']}: {retry_reason or reason}",
@@ -803,6 +853,8 @@ def generate_replies(
             batch_out.append(_build_reply_record(rec, comment, suggestion, model_name))
 
         _append_jsonl(out_path, batch_out)
+        if rejected_path is not None and rejected_rows:
+            _append_jsonl(rejected_path, rejected_rows)
         all_records.extend(batch_out)
 
     print(
@@ -835,6 +887,12 @@ def build_parser() -> argparse.ArgumentParser:
     replies_p.add_argument("--batch-size", type=int, default=DEFAULT_REPLIES_BATCH_SIZE)
     replies_p.add_argument("--rpm", type=float, default=DEFAULT_RPM)
     replies_p.add_argument("--dry-run", action="store_true")
+    replies_p.add_argument("--exemplars", type=Path, default=DEFAULT_EXEMPLARS,
+                           help="JSONL of {text} jokes used as style references (optional)")
+    replies_p.add_argument("--keep-rejected", type=Path, default=DEFAULT_REJECTED_OUT,
+                           help="Where rejected replies and reasons are saved")
+    replies_p.add_argument("--ids", default=None,
+                           help="Comma-separated ids to (re)generate only, e.g. for inspection")
 
     return parser
 
@@ -857,6 +915,10 @@ def main(argv: list[str] | None = None) -> int:
             batch_size=args.batch_size,
             rpm=args.rpm,
             dry_run=args.dry_run,
+            exemplars=load_exemplars(args.exemplars),
+            rejected_path=args.keep_rejected,
+            only_ids={i.strip() for i in args.ids.split(",")} if args.ids else None,
+            seed=int(config.get("seed", 13)),
         )
         return 0
     parser.error(f"Unknown command: {args.command}")

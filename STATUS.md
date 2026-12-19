@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-18 by agy (Gemini coaching generator and Colab coaching SFT notebook)_
+_Last updated: 2026-12-19 by Claude (coaching replies v2 generated; safety filter fixes, D-018)_
 
 ## Current phase
 
@@ -64,17 +64,37 @@ _Last updated: 2026-12-18 by agy (Gemini coaching generator and Colab coaching S
 
 - None.
 
+## Done (2026-12-19)
+
+- Coaching replies v2 (D-017) generated for all 1,292 inputs. Review of the 75 rejections showed
+  all 66 safety rejections were false positives; fixed the filter and limited distress referrals
+  (D-018), then regenerated only the 67 affected inputs (0 dropped). Then regenerated the 91
+  replies with a professional referral (plus coach_0176) under the new distress prompt: 53 of 90
+  still refer (real body distress), coach_1204 was dropped. 1,291 records pass
+  `validate_coaching`; splits train 991 / val 100 / test 200.
+- Melody reviewed all 200 coaching test examples (no changes; `meta.reviewed` true).
+- Humor rewrite (D-019): 1,008 non-distress train/val replies rewritten with fits/indulgent
+  verdicts, optional nutrition point, best-of-3 comments in Melody's picked style. Splits
+  rebuilt with `--require-reviewed` (991/100/200) and SFT files exported to `data/coaching/sft/`. Pre-fix files kept as
+  `replies_before_d018.jsonl` and `replies_rejected_before_d018.jsonl` (gitignored). 286 tests pass.
+
 ## Next
 
-1. Coaching data on the Mac (needs GEMINI_API_KEY, USDA_API_KEY in .env), in order:
-   `coaching_generate inputs` -> `coaching_enrich` -> `coaching_generate replies` ->
-   `validate_coaching` -> `make_coaching_splits` -> review the 200 test records ->
-   `make_coaching_splits --require-reviewed` -> `export_coaching_sft`; upload
-   `data/coaching/sft/` and `data/coaching/{train,val}.jsonl` to Drive.
+1. Coaching: upload `data/coaching/sft/{train,val,test}.jsonl` to Drive
+   `MyDrive/pantry-pilot-models/data/coaching/sft/` (and the raw splits
+   `data/coaching/{train,val,test}.jsonl` to `.../data/coaching/` for DPO sampling).
 2. Run notebooks/coaching_sft.ipynb on an L4 (then DPO sampling section for DPO pairs).
 3. Intent: GRPO stays a preliminary experiment (SFT is the main result); optional test eval.
 
 ## Pitfalls
+
+- `make_coaching_splits` writes 20 train rows to `data/samples/coaching_samples.jsonl` by default,
+  which overwrites the handwritten test fixtures and breaks 14 tests. Pass
+  `--samples <scratch path>` or restore the file with git before committing.
+
+- Lexical safety rules misfire on goal names and negations ("your weight gain goal", "without
+  skipping meals"), and "your body" still misfires on supportive distress replies ("your body
+  deserves respect", "feelings about your body"). Replay `replies_rejected.jsonl` through the validator after any rule change.
 
 - USDA FDC search: the GET form returned HTTP 400 for the multi-word dataType list, so
   `usda.py` uses POST with a JSON body. In `coaching_enrich`, a failed query falls back to the

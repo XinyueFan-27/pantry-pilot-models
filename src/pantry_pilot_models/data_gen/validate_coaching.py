@@ -13,6 +13,9 @@ import yaml
 from pantry_pilot_models.harness.coaching_schema import (
     ESTIMATE_KEYS, REPLY_LIMITS, CoachingReply, Estimate, word_count,
 )
+from pantry_pilot_models.harness.coaching_quality import (
+    budget_situation, first_word, reply_quality_issues,
+)
 from pantry_pilot_models.harness.safety import check_safety
 
 from .make_splits import _write_jsonl
@@ -107,6 +110,8 @@ def _validate(record: dict, limits: dict) -> list[str]:
     # Count terminal punctuation followed by whitespace or the end of the reply.
     if len(re.findall(r"[^.!?\s](?:.*?)(?:[.!?]+(?=\s|$)|$)", row.target.comment, re.S)) > 2:
         errors.append("target.comment: exceeds two sentences")
+    errors.extend(f"target: {issue}" for issue in
+                  reply_quality_issues(record, row.target.comment, row.target.suggestion))
     try:
         category_of(record)
     except ValueError as error:
@@ -135,6 +140,14 @@ def _report(records: list[dict], plan: dict) -> None:
         print(f"{key} shares: " + ", ".join(
             f"{value}={count / total:.1%}" for value, count in sorted(counts.items())
         ))
+    situations = Counter(
+        budget_situation(row["context"], row["target"]["estimate"]["kcal"])[0] for row in records
+    )
+    print("Budget situations: " + ", ".join(f"{k}={v}" for k, v in sorted(situations.items())))
+    openers = Counter(first_word(row["target"]["comment"]) for row in records)
+    print("Top comment openers: " + ", ".join(
+        f"{word}={count / total:.1%}" for word, count in openers.most_common(8)
+    ))
 
 
 def main(argv: list[str] | None = None) -> int:

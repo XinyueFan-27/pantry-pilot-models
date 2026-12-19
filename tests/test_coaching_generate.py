@@ -485,3 +485,35 @@ def test_load_gemini_api_key_env_and_dotenv(
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     with pytest.raises(RuntimeError, match="GEMINI_API_KEY"):
         load_gemini_api_key(tmp_path / "missing.env")
+
+
+def test_generate_replies_quality_rules_rejected_file_ids_and_exemplars(tmp_path: Path) -> None:
+    cfg = _small_config()
+    in_path = tmp_path / "enriched.jsonl"
+    over = _sample_enriched("coach_0001", "churros")
+    over["context"]["eaten_kcal_before"] = 1700  # 1700 + 185 > 1800: over target
+    other = _sample_enriched("coach_0002", "cheese pizza")
+    in_path.write_text(json.dumps(over) + "\n" + json.dumps(other) + "\n", encoding="utf-8")
+    prompts: list[str] = []
+
+    def fake_call(prompt: str, *, model: str, temperature: float, api_key: str) -> str:
+        prompts.append(prompt)
+        if len(prompts) == 1:
+            return json.dumps([{"id": "coach_0001", "comment": "Churros, a great choice.",
+                                "suggestion": "Go light at dinner."}])
+        return json.dumps([{"id": "coach_0001",
+                            "comment": "Churros won this round: about 85 kcal over today.",
+                            "suggestion": "Make dinner grilled fish and greens."}])
+
+    rejected = tmp_path / "rejected.jsonl"
+    records, dropped = generate_replies(
+        in_path, tmp_path / "out.jsonl", cfg, rpm=0, call_fn=fake_call,
+        sleep_fn=lambda _: None, api_key="k", exemplars=["Joke one.", "Joke two."],
+        rejected_path=rejected, only_ids={"coach_0001"},
+    )
+    assert dropped == [] and [r["id"] for r in records] == ["coach_0001"]
+    assert '"situation": "over"' in prompts[0] and "coach_0002" not in prompts[0]
+    assert "- Joke" in prompts[0]
+    row = json.loads(rejected.read_text().splitlines()[0])
+    assert row["id"] == "coach_0001" and "cliche" in row["reason"]
+    assert "budget" in row["reason"] and row["comment"] == "Churros, a great choice."
