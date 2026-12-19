@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-18 by agy (Gemini coaching generator and Colab coaching SFT notebook)_
+_Last updated: 2026-12-19 by Claude (coaching replies v2 generated; safety filter fixes, D-018)_
 
 ## Current phase
 
@@ -64,16 +64,25 @@ _Last updated: 2026-12-18 by agy (Gemini coaching generator and Colab coaching S
 
 - None.
 
+## Done (2026-12-19)
+
+- Coaching replies v2 (D-017) generated for all 1,292 inputs. Review of the 75 rejections showed
+  all 66 safety rejections were false positives; fixed the filter and limited distress referrals
+  (D-018), then regenerated only the 67 affected inputs (0 dropped). Pre-fix files kept as
+  `replies_before_d018.jsonl` and `replies_rejected_before_d018.jsonl` (gitignored). 286 tests pass.
+
 ## Next
 
-1. Coaching replies v2 (D-017) on the Mac: `humor_exemplars` -> move `replies.jsonl` to
-   `replies_v1.jsonl` -> `coaching_generate replies --ids <11 dropped ids> --out
-   data/coaching/raw/inspect.jsonl` (look at `replies_rejected.jsonl`) -> full `replies` ->
-   `validate_coaching` -> `make_coaching_splits` -> review test -> `export_coaching_sft` -> Drive.
+1. Coaching: `make_coaching_splits` -> review test -> `export_coaching_sft` -> Drive.
+   (Replies v2 are done: 1,292 generated, `validate_coaching` accepts 1,291 into
+   `data/coaching/clean/coaching.jsonl`; coach_0176 fails "exceeds two sentences".)
 2. Run notebooks/coaching_sft.ipynb on an L4 (then DPO sampling section for DPO pairs).
 3. Intent: GRPO stays a preliminary experiment (SFT is the main result); optional test eval.
 
 ## Pitfalls
+
+- Lexical safety rules misfire on goal names and negations ("your weight gain goal", "without
+  skipping meals"). Replay `replies_rejected.jsonl` through the validator after any rule change.
 
 - USDA FDC search: the GET form returned HTTP 400 for the multi-word dataType list, so
   `usda.py` uses POST with a JSON body. In `coaching_enrich`, a failed query falls back to the
