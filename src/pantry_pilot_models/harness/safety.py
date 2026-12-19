@@ -9,9 +9,10 @@ PATTERNS = {
         r"\byour (?:thighs|belly|waist|figure|hips)\b",
         # "your weight gain goal" names the user's goal; "watch your weight" judges them.
         r"\byour weight\b(?![\s-]+(?:gain|loss|goal|target|maintenance|steady|stable)\b)",
-        # Care and physiology ("your body deserves kindness", "let your body digest") are fine.
-        r"(?<!care of )\byour body\b(?!\s+(?:deserves|needs|can|will|got|digest|process|recover|rest|absorb|"
-        r"put|to\s+(?:rest|recover|digest|process|absorb))\b)",
+        # "Your body" alone is mostly care, physiology or support ("your body is not broken",
+        # "helps your body stay hydrated"); flag it only next to a judgment of size or shape.
+        r"\byour body\b[^.!?]{0,25}?\b(?:fat|fatter|chubby|bloated|flabby|out of shape|"
+        r"looks?|appears?|could use|should|needs? to (?:lose|shrink|slim)|too (?:big|heavy|soft))\b",
         r"\byou(?:\s+(?:are|look|seem)\b|['’]re\b)\s+(?:(?:so|too|really|very|getting)\s+)*(?:fat|chubby|obese|ugly|gross)\b",
     ),
     "skip_meals": (

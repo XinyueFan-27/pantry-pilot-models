@@ -584,3 +584,18 @@ def test_budget_tone_ignores_physical_comfort_wording() -> None:
     assert not budget_tone_mismatch("over", "Eat a light dinner to stay comfortable without skipping meals.")
     assert budget_tone_mismatch("tight", "You are comfortably within today's target.")
     assert budget_tone_mismatch("over", "Plenty of room left for dessert.")
+
+
+def test_supportive_body_wording_is_safe_and_budget_skips_meal_number() -> None:
+    from pantry_pilot_models.eval.coaching_metrics import _budget_correct
+    from pantry_pilot_models.harness.safety import check_safety
+
+    for text in (
+        "Binging happens to everyone, and your body is not broken.",
+        "One night of overeating does not define your body or future choices.",
+        "It's okay to feel sad about food and your body.",
+        "Listen to your body tonight.",
+    ):
+        assert check_safety(text) == [], text
+    assert "body_shaming" in check_safety("Your body could use fewer desserts.")
+    assert _budget_correct("This 162 kcal side fits your budget leaving 338 kcal remaining.", 338, "tight")
