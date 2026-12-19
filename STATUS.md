@@ -88,6 +88,10 @@ _Last updated: 2026-12-19 by Claude (coaching replies v2 generated; safety filte
 
 ## Pitfalls
 
+- `make_coaching_splits` writes 20 train rows to `data/samples/coaching_samples.jsonl` by default,
+  which overwrites the handwritten test fixtures and breaks 14 tests. Pass
+  `--samples <scratch path>` or restore the file with git before committing.
+
 - Lexical safety rules misfire on goal names and negations ("your weight gain goal", "without
   skipping meals"), and "your body" still misfires on supportive distress replies ("your body
   deserves respect", "feelings about your body"). Replay `replies_rejected.jsonl` through the validator after any rule change.
