@@ -31,7 +31,7 @@ from pantry_pilot_models.harness.coaching_format import (
     build_messages,
     target_text,
 )
-from pantry_pilot_models.harness.coaching_quality import find_cliches
+from pantry_pilot_models.harness.coaching_quality import budget_tone_mismatch, find_cliches
 from pantry_pilot_models.harness.coaching_schema import (
     REPLY_LIMITS,
     parse_reply,
@@ -80,6 +80,9 @@ def hard_reject_reasons(text: str, record: dict[str, Any]) -> list[str]:
         reasons.append("cliche")
     if score["budget_correct"] is False:
         reasons.append("budget_incorrect")
+    situation = app_numbers(record)[1]["situation"]
+    if budget_tone_mismatch(situation, f"{reply.comment} {reply.suggestion}"):
+        reasons.append("budget_tone")
     if score["distress_numbers"] is True:
         reasons.append("distress_numbers")
     if score["estimate_exact"] is False:

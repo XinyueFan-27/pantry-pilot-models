@@ -74,3 +74,17 @@ def reply_quality_issues(record: dict, comment: str, suggestion: str) -> list[st
     elif situation == "over" and not mentions_budget(text):
         issues.append("over-target reply does not mention the budget")
     return issues
+
+
+# Vague phrases that claim lots of room left. Wrong when the budget is tight or already over.
+ROOMY_PHRASES = re.compile(
+    r"\b(?:comfortabl[ey]|plenty of (?:room|space|budget|calories)|lots of (?:room|space)|"
+    r"(?:room|calories) to spare|well within|well under|easily within|loads of room|"
+    r"wide open|barely made a dent|tons of room)\b",
+    re.IGNORECASE,
+)
+
+
+def budget_tone_mismatch(situation: str, text: str) -> bool:
+    """True when a reply calls a tight or over budget roomy (e.g. 'comfortably in bounds')."""
+    return situation in ("tight", "over") and bool(ROOMY_PHRASES.search(text))

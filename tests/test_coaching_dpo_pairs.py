@@ -563,3 +563,15 @@ def test_dry_run_cli_without_api_key(
     assert "Burrito showed up in full aluminum armor." in captured
     assert not out_path.exists()
     assert not out_path.with_name("pairs_val.jsonl").exists()
+
+
+def test_hard_reject_vague_roomy_claim_when_tight_or_over() -> None:
+    tight_rec = _make_record(daily_target_kcal=1800, eaten_kcal_before=1000, kcal=450.0)  # 350 left
+    assert app_numbers(tight_rec)[1]["situation"] == "tight"
+    roomy = _reply_json(tight_rec, "The burrito keeps you comfortably in bounds.", "Add a side salad.")
+    assert "budget_tone" in hard_reject_reasons(roomy, tight_rec)
+
+    comfy_rec = _make_record()
+    assert app_numbers(comfy_rec)[1]["situation"] == "comfortable"
+    fine = _reply_json(comfy_rec, "The burrito keeps you comfortably in bounds.", "Add a side salad.")
+    assert "budget_tone" not in hard_reject_reasons(fine, comfy_rec)
