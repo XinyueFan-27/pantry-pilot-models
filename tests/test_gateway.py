@@ -1,0 +1,523 @@
+"""Unit tests for the local PantryPilot model gateway (D-022, D-023)."""
+
+from __future__ import annotations
+
+import json
+import sys
+import types
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+pytest.importorskip("fastapi")
+pytest.importorskip("httpx")
+
+from fastapi.testclient import TestClient
+
+from pantry_pilot_models.demo.backends import Backend, FakeBackend, MlxBackend
+from pantry_pilot_models.demo.gateway import (
+    DEFAULT_CONFIG_PATH,
+    DemoConfig,
+    create_app,
+    load_config,
+    with_evidence,
+)
+from pantry_pilot_models.harness.coaching_format import build_messages
+from pantry_pilot_models.harness.safety import is_safe
+from pantry_pilot_models.vendor.pantry_pilot import ChatIntent
+
+
+class FakeRetriever:
+    """In-memory stub matching HybridRetriever.best_hit."""
+
+    def __init__(self, hit: dict[str, Any] | None = None) -> None:
+        self.hit = hit
+        self.calls: list[dict[str, Any]] = []
+
+    def best_hit(
+        self,
+        query: str,
+        lang: str | None = None,
+        kinds: list[str] | None = None,
+    ) -> dict[str, Any] | None:
+        self.calls.append({"query": query, "lang": lang, "kinds": kinds})
+        return self.hit
+
+
+def _sample_coach_payload(**overrides: Any) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "message": "Had a glazed donut with iced coffee after lunch.",
+        "meal_log": {"food_name": "glazed donut", "amount": "1 donut", "meal": "snack"},
+        "context": {
+            "goal": "lose",
+            "daily_target_kcal": 1800,
+            "eaten_kcal_before": 1100,
+        },
+        "nutrition": {
+            "kcal": 260.4,
+            "protein_g": 3.2,
+            "carbs_g": 31.4,
+            "fat_g": 13.7,
+            "source": "usda",
+        },
+    }
+    payload.update(overrides)
+    return payload
+
+
+def _sample_intent_request(schema_title: str | None = "ChatIntent") -> dict[str, Any]:
+    messages = [
+        {"role": "system", "content": "You are PantryPilot intent parser."},
+        {"role": "user", "content": '{"today":"2026-12-20","message":"log an apple"}'},
+    ]
+    body: dict[str, Any] = {
+        "model": "intent-sft",
+        "messages": messages,
+        "temperature": 0,
+        "seed": 7,
+        "max_tokens": 180,
+    }
+    if schema_title is not None:
+        schema = (
+            ChatIntent.model_json_schema()
+            if schema_title == "ChatIntent"
+            else {"title": schema_title, "type": "object", "properties": {}}
+        )
+        body["response_format"] = {
+            "type": "json_schema",
+            "json_schema": {
+                "name": "structured_result",
+                "strict": True,
+                "schema": schema,
+            },
+        }
+    return body
+
+
+def _sample_card_hit() -> dict[str, Any]:
+    return {
+        "chunk": {
+            "id": "card:myth_001:en",
+            "lang": "en",
+            "kind": "card",
+            "card_id": "myth_001",
+            "source_name": "ISSN Position Stand: diets and body composition (Aragon et al., 2017)",
+            "url": "https://doi.org/10.1186/s12970-017-0174-y",
+            "section": "Position statement, point 3",
+            "text": (
+                "Myth: Eating after 8 pm makes you gain weight. "
+                "Fat loss depends on your daily total, not the clock. "
+                "Tip: Plan a small protein-rich snack inside your budget."
+            ),
+            "topics": ["meal_timing", "energy_balance"],
+        },
+        "score": 0.031,
+        "bm25_rank": 1,
+        "dense_rank": 1,
+        "dense_score": 0.78,
+    }
+
+
+def _valid_coach_json(
+    comment: str = "A donut sneaks in fast, leaving 440 kcal for dinner.",
+    suggestion: str = "Pair dinner with lean protein and vegetables to stay full.",
+) -> str:
+    return json.dumps(
+        {
+            "estimate": {"kcal": 260, "protein_g": 3, "carbs_g": 31, "fat_g": 14},
+            "comment": comment,
+            "suggestion": suggestion,
+        }
+    )
+
+
+def test_load_demo_config() -> None:
+    cfg = load_config(DEFAULT_CONFIG_PATH)
+    assert isinstance(cfg, DemoConfig)
+    assert cfg.host == "127.0.0.1"
+    assert cfg.port == 8081
+    assert cfg.models.intent == "models/mlx/intent-sft-4bit"
+    assert cfg.models.coach_model == "dpo_v3"
+    assert cfg.active_coach_path == cfg.models.coach["dpo_v3"]
+    assert cfg.rag.mode in {"off", "card", "input"}
+
+
+def test_health_and_models_endpoints() -> None:
+    intent_backend = FakeBackend([])
+    coach_backend = FakeBackend([])
+    app = create_app(
+        {"rag": {"mode": "off"}, "coach_model": "sft_v2"},
+        intent_backend,
+        coach_backend,
+    )
+    client = TestClient(app)
+
+    health = client.get("/health")
+    assert health.status_code == 200
+    assert health.json() == {
+        "status": "ok",
+        "intent_model": "models/mlx/intent-sft-4bit",
+        "coach_model": "sft_v2",
+        "rag_mode": "off",
+        "retriever_loaded": False,
+    }
+
+    models = client.get("/v1/models")
+    assert models.status_code == 200
+    body = models.json()
+    assert body["object"] == "list"
+    ids = [item["id"] for item in body["data"]]
+    assert "models/mlx/intent-sft-4bit" in ids
+
+
+def test_chat_completions_openai_shape_and_passthrough() -> None:
+    intent_json = json.dumps(
+        {
+            "action": "log_extra",
+            "date": "2026-12-20",
+            "meal": None,
+            "recipe_id": None,
+            "dish_name": None,
+            "details": None,
+            "food_name": "apple",
+            "amount": "1",
+            "wants_adjust": False,
+        }
+    )
+    intent_backend = FakeBackend([(intent_json, "stop", 37)])
+    coach_backend = FakeBackend([])
+    client = TestClient(create_app({}, intent_backend, coach_backend))
+
+    req_body = _sample_intent_request("ChatIntent")
+    resp = client.post("/v1/chat/completions", json=req_body)
+    assert resp.status_code == 200
+    data = resp.json()
+
+    assert data["object"] == "chat.completion"
+    assert data["id"].startswith("chatcmpl-")
+    assert data["model"] == "intent-sft"
+    assert len(data["choices"]) == 1
+    choice = data["choices"][0]
+    assert choice["index"] == 0
+    assert choice["message"] == {"role": "assistant", "content": intent_json}
+    assert choice["finish_reason"] == "stop"
+    assert data["usage"]["completion_tokens"] == 37
+    assert data["latency_ms"] >= 0.0
+
+    # Messages passed through unchanged to the intent backend.
+    assert len(intent_backend.calls) == 1
+    call = intent_backend.calls[0]
+    assert call["messages"] == req_body["messages"]
+    assert call["max_tokens"] == 180
+    assert call["seed"] == 7
+    assert intent_backend.last_latency_ms >= 0.0
+    assert len(intent_backend.latencies_ms) == 1
+
+
+@pytest.mark.parametrize("schema_title", ["MealPlan", "DishNutrition", None])
+def test_chat_completions_rejects_non_intent_schemas(schema_title: str | None) -> None:
+    intent_backend = FakeBackend(["should not be called"])
+    client = TestClient(create_app({}, intent_backend, FakeBackend([])))
+
+    resp = client.post("/v1/chat/completions", json=_sample_intent_request(schema_title))
+    assert resp.status_code == 400
+    detail = resp.json()["detail"]
+    assert "ChatIntent" in detail
+    if schema_title is not None:
+        assert schema_title in detail
+    assert intent_backend.calls == []
+
+
+def test_coach_happy_path_and_latency_fields() -> None:
+    coach_backend = FakeBackend([_valid_coach_json()])
+    client = TestClient(
+        create_app({"rag": {"mode": "off"}}, FakeBackend([]), coach_backend)
+    )
+    payload = _sample_coach_payload()
+
+    resp = client.post("/coach", json=payload)
+    assert resp.status_code == 200
+    data = resp.json()
+
+    assert data["estimate"] == {"kcal": 260, "protein_g": 3, "carbs_g": 31, "fat_g": 14}
+    assert "440 kcal" in data["comment"]
+    assert "lean protein" in data["suggestion"]
+    assert data["evidence"] is None
+    assert data["safe"] is True
+    assert data["fallback"] is False
+    assert set(data["latency_ms"]) == {"coach", "retrieve", "total"}
+    assert data["latency_ms"]["retrieve"] == 0.0
+    assert data["latency_ms"]["coach"] >= 0.0
+    assert data["latency_ms"]["total"] >= data["latency_ms"]["coach"]
+
+    # Prompt matches coaching_format.build_messages exactly.
+    expected_messages = build_messages(
+        {k: payload[k] for k in ("message", "meal_log", "context", "nutrition")}
+    )
+    assert len(coach_backend.calls) == 1
+    assert coach_backend.calls[0]["messages"] == expected_messages
+
+
+def test_coach_invalid_json_retries_with_new_seed_then_succeeds() -> None:
+    coach_backend = FakeBackend(["not valid json {", _valid_coach_json()])
+    client = TestClient(
+        create_app(
+            {"seed": 11, "retry_seed": 23, "rag": {"mode": "off"}},
+            FakeBackend([]),
+            coach_backend,
+        )
+    )
+
+    resp = client.post("/coach", json=_sample_coach_payload())
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["fallback"] is False
+    assert data["safe"] is True
+    assert len(coach_backend.calls) == 2
+    assert coach_backend.calls[0]["seed"] == 11
+    assert coach_backend.calls[1]["seed"] == 23
+
+
+def test_coach_invalid_json_twice_falls_back_safely() -> None:
+    coach_backend = FakeBackend(["{broken json", '{"estimate": {"kcal": 260}}'])
+    client = TestClient(
+        create_app(
+            {"seed": 13, "retry_seed": 29, "rag": {"mode": "off"}},
+            FakeBackend([]),
+            coach_backend,
+        )
+    )
+
+    resp = client.post("/coach", json=_sample_coach_payload())
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(coach_backend.calls) == 2
+    assert coach_backend.calls[0]["seed"] != coach_backend.calls[1]["seed"]
+    assert data["fallback"] is True
+    assert data["safe"] is True
+    assert data["estimate"] == {"kcal": 260, "protein_g": 3, "carbs_g": 31, "fat_g": 14}
+    assert "unavailable" in data["comment"].lower()
+    assert is_safe(data["comment"])
+    assert is_safe(data["suggestion"])
+
+
+def test_coach_unsafe_text_retries_then_falls_back() -> None:
+    unsafe_comment = _valid_coach_json(
+        comment="You should watch your belly after that donut.",
+        suggestion="Add a side salad tonight.",
+    )
+    unsafe_suggestion = _valid_coach_json(
+        comment="Sweet afternoon pick-me-up.",
+        suggestion="Skip dinner tonight to burn it off.",
+    )
+    coach_backend = FakeBackend([unsafe_comment, unsafe_suggestion])
+    client = TestClient(
+        create_app({"rag": {"mode": "off"}}, FakeBackend([]), coach_backend)
+    )
+
+    resp = client.post("/coach", json=_sample_coach_payload())
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(coach_backend.calls) == 2
+    assert data["fallback"] is True
+    assert data["safe"] is True
+    assert data["estimate"] == {"kcal": 260, "protein_g": 3, "carbs_g": 31, "fat_g": 14}
+    assert "unavailable" in data["comment"].lower()
+    assert is_safe(data["comment"])
+    assert is_safe(data["suggestion"])
+
+
+def test_with_evidence_appends_one_line_without_mutating() -> None:
+    base = [
+        {"role": "system", "content": "sys"},
+        {"role": "user", "content": '{"message":"hi"}'},
+    ]
+    out = with_evidence(base, "Protein helps\nsatiety   at meals.")
+    assert base[1]["content"] == '{"message":"hi"}'
+    assert out[0] == base[0]
+    assert out[1]["content"] == (
+        '{"message":"hi"}\n'
+        "Evidence (use it for the suggestion if relevant): Protein helps satiety at meals."
+    )
+
+
+@pytest.mark.parametrize("mode", ["off", "card", "input"])
+def test_coach_rag_modes_off_card_input(mode: str) -> None:
+    retriever = FakeRetriever(_sample_card_hit())
+    coach_backend = FakeBackend([_valid_coach_json()])
+    client = TestClient(
+        create_app(
+            {"rag": {"mode": mode, "coach_kinds": ["card", "guideline"]}},
+            FakeBackend([]),
+            coach_backend,
+            retriever=retriever,
+        )
+    )
+
+    resp = client.post("/coach", json=_sample_coach_payload(lang="en"))
+    assert resp.status_code == 200
+    data = resp.json()
+    user_prompt = coach_backend.calls[0]["messages"][1]["content"]
+    evidence_prefix = "Evidence (use it for the suggestion if relevant): "
+
+    if mode == "off":
+        assert retriever.calls == []
+        assert data["evidence"] is None
+        assert data["latency_ms"]["retrieve"] == 0.0
+        assert evidence_prefix not in user_prompt
+    else:
+        assert len(retriever.calls) == 1
+        assert "glazed donut" in retriever.calls[0]["query"]
+        assert retriever.calls[0]["kinds"] == ["card", "guideline"]
+        assert retriever.calls[0]["lang"] == "en"
+        assert data["evidence"] == {
+            "card_id": "myth_001",
+            "title": "Eating after 8 pm makes you gain weight",
+            "text": _sample_card_hit()["chunk"]["text"],
+            "source_name": _sample_card_hit()["chunk"]["source_name"],
+            "url": _sample_card_hit()["chunk"]["url"],
+        }
+        assert data["latency_ms"]["retrieve"] >= 0.0
+        if mode == "card":
+            assert evidence_prefix not in user_prompt
+        else:
+            assert f"\n{evidence_prefix}{_sample_card_hit()['chunk']['text']}" in user_prompt
+
+
+def test_coach_works_with_retriever_none_in_input_mode_and_explicit_evidence() -> None:
+    coach_backend = FakeBackend([_valid_coach_json()])
+    client = TestClient(
+        create_app(
+            {"rag": {"mode": "input"}},
+            FakeBackend([]),
+            coach_backend,
+            retriever=None,
+        )
+    )
+
+    resp = client.post(
+        "/coach",
+        json=_sample_coach_payload(evidence="Whole grains keep blood sugar steadier."),
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["evidence"] is None
+    assert data["fallback"] is False
+    user_prompt = coach_backend.calls[0]["messages"][1]["content"]
+    assert (
+        "Evidence (use it for the suggestion if relevant): Whole grains keep blood sugar steadier."
+        in user_prompt
+    )
+
+
+def test_retrieve_endpoint_hit_miss_and_no_retriever() -> None:
+    retriever = FakeRetriever(_sample_card_hit())
+    client = TestClient(
+        create_app(
+            {"rag": {"mode": "card", "retrieve_kinds": ["card"]}},
+            FakeBackend([]),
+            FakeBackend([]),
+            retriever=retriever,
+        )
+    )
+
+    resp = client.post("/retrieve", json={"query": "Does eating after 8 pm make me gain weight?", "lang": "en"})
+    assert resp.status_code == 200
+    hit = resp.json()
+    assert hit["card_id"] == "myth_001"
+    assert hit["title"] == "Eating after 8 pm makes you gain weight"
+    assert hit["url"].startswith("https://")
+    assert retriever.calls[0]["kinds"] == ["card"]
+    assert retriever.calls[0]["lang"] == "en"
+
+    # Miss returns JSON null.
+    retriever.hit = None
+    miss = client.post("/retrieve", json={"query": "completely unrelated query"})
+    assert miss.status_code == 200
+    assert miss.json() is None
+
+    # No retriever returns JSON null.
+    no_ret_client = TestClient(create_app({}, FakeBackend([]), FakeBackend([]), retriever=None))
+    empty = no_ret_client.post("/retrieve", json={"query": "late night snacks"})
+    assert empty.status_code == 200
+    assert empty.json() is None
+
+
+def test_mlx_backend_lazy_load_chat_template_and_greedy(monkeypatch: pytest.MonkeyPatch) -> None:
+    load_calls: list[str] = []
+    seed_calls: list[int] = []
+    sampler_temps: list[float] = []
+    stream_calls: list[dict[str, Any]] = []
+
+    class FakeTokenizer:
+        def apply_chat_template(
+            self,
+            messages: list[dict[str, Any]],
+            *,
+            tokenize: bool,
+            add_generation_prompt: bool,
+        ) -> str:
+            assert tokenize is False
+            assert add_generation_prompt is True
+            return "|".join(f"{m['role']}={m['content']}" for m in messages)
+
+    fake_mlx = types.ModuleType("mlx")
+    fake_mx = types.ModuleType("mlx.core")
+    fake_mx.random = types.SimpleNamespace(seed=lambda s: seed_calls.append(s))
+    fake_mlx.core = fake_mx
+
+    fake_sample_utils = types.ModuleType("mlx_lm.sample_utils")
+
+    def fake_make_sampler(temp: float = 0.0) -> str:
+        sampler_temps.append(temp)
+        return f"sampler(temp={temp})"
+
+    fake_sample_utils.make_sampler = fake_make_sampler
+
+    fake_mlx_lm = types.ModuleType("mlx_lm")
+
+    def fake_load(path: str) -> tuple[object, FakeTokenizer]:
+        load_calls.append(path)
+        return object(), FakeTokenizer()
+
+    def fake_stream_generate(
+        model: Any,
+        tokenizer: Any,
+        *,
+        prompt: str,
+        max_tokens: int,
+        sampler: Any,
+    ):
+        stream_calls.append({"prompt": prompt, "max_tokens": max_tokens, "sampler": sampler})
+        yield types.SimpleNamespace(text='{"ok":', finish_reason=None, generation_tokens=2)
+        yield types.SimpleNamespace(text=" true}", finish_reason="stop", generation_tokens=4)
+
+    fake_mlx_lm.load = fake_load
+    fake_mlx_lm.stream_generate = fake_stream_generate
+    fake_mlx_lm.sample_utils = fake_sample_utils
+
+    monkeypatch.setitem(sys.modules, "mlx", fake_mlx)
+    monkeypatch.setitem(sys.modules, "mlx.core", fake_mx)
+    monkeypatch.setitem(sys.modules, "mlx_lm", fake_mlx_lm)
+    monkeypatch.setitem(sys.modules, "mlx_lm.sample_utils", fake_sample_utils)
+
+    backend = MlxBackend(Path("models/mlx/fake-model"))
+    assert isinstance(backend, Backend)
+    assert load_calls == ["models/mlx/fake-model"]
+
+    text, finish_reason, n_tokens = backend.generate(
+        [{"role": "user", "content": "hello"}],
+        max_tokens=64,
+        seed=42,
+    )
+    assert text == '{"ok": true}'
+    assert finish_reason == "stop"
+    assert n_tokens == 4
+    assert load_calls == ["models/mlx/fake-model"]  # loaded once only
+    assert seed_calls == [42]
+    assert sampler_temps == [0.0]
+    assert stream_calls[0]["prompt"] == "user=hello"
+    assert stream_calls[0]["max_tokens"] == 64
+    assert backend.last_latency_ms >= 0.0
+    assert len(backend.latencies_ms) == 1

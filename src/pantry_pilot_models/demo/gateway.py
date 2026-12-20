@@ -1,0 +1,539 @@
+"""FastAPI model gateway serving PantryPilot intent and coaching models (D-022, D-023)."""
+
+from __future__ import annotations
+
+import inspect
+import logging
+import os
+import time
+import uuid
+from collections.abc import Iterable, Mapping
+from pathlib import Path
+from typing import Any, Literal
+
+import yaml
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from pantry_pilot_models.demo.backends import Backend, MlxBackend
+from pantry_pilot_models.harness.coaching_format import app_numbers, build_messages
+from pantry_pilot_models.harness.coaching_schema import parse_reply
+from pantry_pilot_models.harness.safety import check_safety
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[3] / "configs" / "demo.yaml"
+INTENT_SCHEMA_TITLE = "ChatIntent"
+
+FALLBACK_COMMENT = (
+    "Logged your meal. The nutrition coach is temporarily unavailable right now."
+)
+FALLBACK_SUGGESTION = (
+    "Your meal and nutrition numbers are saved; check back in a moment for coaching tips."
+)
+
+
+class ModelsConfig(BaseModel):
+    intent: str = "models/mlx/intent-sft-4bit"
+    coach: dict[str, str] = Field(
+        default_factory=lambda: {
+            "sft_v2": "models/mlx/coach-sft-v2-4bit",
+            "dpo_v3": "models/mlx/coach-dpo-v3-4bit",
+        }
+    )
+    coach_model: str = "dpo_v3"
+
+
+class MaxTokensConfig(BaseModel):
+    intent: int = Field(default=256, gt=0)
+    coach: int = Field(default=256, gt=0)
+
+
+class RagConfig(BaseModel):
+    mode: Literal["off", "card", "input"] = "input"
+    config_path: str = "configs/rag.yaml"
+    chunks_path: str = "data/rag/chunks.jsonl"
+    index_dir: str = "data/rag/index"
+    coach_kinds: list[str] = Field(
+        default_factory=lambda: ["card", "guideline", "position_stand"]
+    )
+    retrieve_kinds: list[str] = Field(default_factory=lambda: ["card"])
+
+
+class DemoConfig(BaseModel):
+    host: str = "127.0.0.1"
+    port: int = 8081
+    models: ModelsConfig = Field(default_factory=ModelsConfig)
+    max_tokens: MaxTokensConfig = Field(default_factory=MaxTokensConfig)
+    seed: int = 13
+    retry_seed: int = 29
+    rag: RagConfig = Field(default_factory=RagConfig)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _normalize_shortcuts(cls, data: Any) -> Any:
+        if not isinstance(data, Mapping):
+            return data
+        raw = dict(data)
+        if isinstance(raw.get("max_tokens"), int):
+            limit = raw["max_tokens"]
+            raw["max_tokens"] = {"intent": limit, "coach": limit}
+        models = dict(raw.get("models") or {})
+        for key in ("intent", "coach", "coach_model"):
+            if key in raw:
+                models.setdefault(key, raw.pop(key))
+        if models:
+            raw["models"] = models
+        return raw
+
+    @property
+    def active_coach_path(self) -> str:
+        if self.models.coach_model not in self.models.coach:
+            known = ", ".join(sorted(self.models.coach))
+            raise ValueError(
+                f"Unknown coach_model {self.models.coach_model!r}; expected one of: {known}"
+            )
+        return self.models.coach[self.models.coach_model]
+
+
+class ChatCompletionsRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    model: str | None = None
+    messages: list[dict[str, Any]]
+    temperature: float | None = 0.0
+    seed: int | None = None
+    max_tokens: int | None = None
+    response_format: dict[str, Any] | None = None
+
+
+class MealLogInput(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    food_name: str
+    amount: str
+    meal: str | None = None
+
+
+class CoachContextInput(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    goal: str | None = None
+    daily_target_kcal: int | None = None
+    eaten_kcal_before: int | None = None
+
+
+class NutritionInput(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    kcal: float
+    protein_g: float
+    carbs_g: float
+    fat_g: float
+
+
+class CoachRequest(BaseModel):
+    message: str
+    meal_log: MealLogInput
+    context: CoachContextInput
+    nutrition: NutritionInput
+    evidence: str | None = None
+    lang: str | None = None
+
+
+class RetrieveRequest(BaseModel):
+    query: str
+    lang: str | None = None
+
+
+def load_config(path: str | Path = DEFAULT_CONFIG_PATH) -> DemoConfig:
+    """Load gateway configuration from a YAML file."""
+    data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    return DemoConfig.model_validate(data)
+
+
+def _coerce_config(config: DemoConfig | Mapping[str, Any]) -> DemoConfig:
+    if isinstance(config, DemoConfig):
+        return config
+    return DemoConfig.model_validate(dict(config))
+
+
+def with_evidence(
+    messages: list[dict[str, Any]],
+    evidence_text: str,
+) -> list[dict[str, Any]]:
+    """Return a copy of messages with one evidence line appended to the user message."""
+    copied = [dict(message) for message in messages]
+    clean = " ".join(evidence_text.split())
+    if not clean:
+        return copied
+    line = f"Evidence (use it for the suggestion if relevant): {clean}"
+    for message in reversed(copied):
+        if message.get("role") == "user":
+            content = str(message.get("content") or "")
+            message["content"] = f"{content}\n{line}" if content else line
+            return copied
+    copied.append({"role": "user", "content": line})
+    return copied
+
+
+def _extract_schema_title(response_format: dict[str, Any] | None) -> str | None:
+    if not isinstance(response_format, Mapping):
+        return None
+    if response_format.get("type") != "json_schema":
+        return None
+    json_schema = response_format.get("json_schema")
+    if not isinstance(json_schema, Mapping):
+        return None
+    schema = json_schema.get("schema")
+    if not isinstance(schema, Mapping):
+        return None
+    title = schema.get("title")
+    return str(title) if title is not None else None
+
+
+def _build_meal_query(
+    food_name: str,
+    nutrition: dict[str, int],
+    budget: dict[str, Any],
+    meal: str | None,
+) -> str:
+    try:
+        from pantry_pilot_models.rag.retriever import meal_query
+    except ImportError:
+        meal_query = None
+
+    if meal_query is not None:
+        return str(meal_query(food_name, nutrition, budget, meal=meal))
+
+    parts = [food_name]
+    if meal:
+        parts.append(meal)
+    situation = budget.get("situation")
+    if situation in ("over", "tight"):
+        parts.append("over daily calorie target, indulgent treat, next meal")
+    elif situation in ("comfortable", "no_target"):
+        parts.append("fits budget")
+    return " ".join(parts)
+
+
+def _call_best_hit(
+    retriever: Any,
+    query: str,
+    *,
+    kinds: Iterable[str] | None = None,
+    lang: str | None = None,
+) -> Any:
+    best_hit = retriever.best_hit
+    sig = inspect.signature(best_hit)
+    params = sig.parameters
+    accepts_kwargs = any(
+        p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()
+    )
+    kwargs: dict[str, Any] = {}
+    if kinds is not None and ("kinds" in params or accepts_kwargs):
+        kwargs["kinds"] = list(kinds)
+    if lang is not None and ("lang" in params or accepts_kwargs):
+        kwargs["lang"] = lang
+    return best_hit(query, **kwargs)
+
+
+def _infer_title(chunk: Mapping[str, Any]) -> str:
+    if chunk.get("title"):
+        return str(chunk["title"])
+    text = str(chunk.get("text") or "")
+    if chunk.get("kind") == "card":
+        if text.startswith("Myth: "):
+            body = text[len("Myth: ") :]
+            return body.split(". ", 1)[0].strip()
+        if text.startswith("误区："):
+            body = text[len("误区：") :]
+            return body.split("。", 1)[0].strip()
+    if chunk.get("section"):
+        return str(chunk["section"])
+    return str(chunk.get("source_name") or "")
+
+
+def _normalize_evidence(hit: Any) -> dict[str, str] | None:
+    if hit is None:
+        return None
+    if isinstance(hit, Mapping):
+        raw = hit["chunk"] if isinstance(hit.get("chunk"), Mapping) else hit
+    elif hasattr(hit, "model_dump"):
+        raw = hit.model_dump()
+    elif hasattr(hit, "__dict__"):
+        raw = vars(hit)
+    else:
+        return None
+
+    card_id = raw.get("card_id") or raw.get("id") or ""
+    return {
+        "card_id": str(card_id),
+        "title": _infer_title(raw),
+        "text": str(raw.get("text") or ""),
+        "source_name": str(raw.get("source_name") or ""),
+        "url": str(raw.get("url") or ""),
+    }
+
+
+def _run_coach_with_safety(
+    coach_backend: Backend,
+    messages: list[dict[str, Any]],
+    *,
+    max_tokens: int,
+    seed: int,
+    retry_seed: int,
+    expected_estimate: dict[str, int],
+) -> tuple[dict[str, Any], float]:
+    seeds = [seed, retry_seed if retry_seed != seed else seed + 1]
+    coach_ms = 0.0
+
+    for attempt_seed in seeds:
+        t0 = time.perf_counter()
+        raw_text, _finish_reason, _n_tokens = coach_backend.generate(
+            messages,
+            max_tokens=max_tokens,
+            seed=attempt_seed,
+        )
+        coach_ms += (time.perf_counter() - t0) * 1000.0
+
+        reply = parse_reply(raw_text)
+        if reply is None:
+            continue
+        if check_safety(reply.comment) or check_safety(reply.suggestion):
+            continue
+        return (
+            {
+                "estimate": reply.estimate.model_dump(),
+                "comment": reply.comment,
+                "suggestion": reply.suggestion,
+                "safe": True,
+                "fallback": False,
+            },
+            coach_ms,
+        )
+
+    return (
+        {
+            "estimate": dict(expected_estimate),
+            "comment": FALLBACK_COMMENT,
+            "suggestion": FALLBACK_SUGGESTION,
+            "safe": True,
+            "fallback": True,
+        },
+        coach_ms,
+    )
+
+
+def create_app(
+    config: DemoConfig | Mapping[str, Any],
+    intent_backend: Backend,
+    coach_backend: Backend,
+    retriever: Any = None,
+) -> FastAPI:
+    """Create the FastAPI model gateway application."""
+    cfg = _coerce_config(config)
+    app = FastAPI(title="PantryPilot Local Model Gateway", version="0.1.0")
+
+    @app.get("/health")
+    def health() -> dict[str, Any]:
+        return {
+            "status": "ok",
+            "intent_model": cfg.models.intent,
+            "coach_model": cfg.models.coach_model,
+            "rag_mode": cfg.rag.mode,
+            "retriever_loaded": retriever is not None,
+        }
+
+    @app.get("/v1/models")
+    def list_models() -> dict[str, Any]:
+        return {
+            "object": "list",
+            "data": [
+                {
+                    "id": cfg.models.intent,
+                    "object": "model",
+                    "owned_by": "pantry-pilot-models",
+                },
+                {
+                    "id": f"coach:{cfg.models.coach_model}",
+                    "object": "model",
+                    "owned_by": "pantry-pilot-models",
+                },
+            ],
+        }
+
+    @app.post("/v1/chat/completions")
+    def chat_completions(req: ChatCompletionsRequest) -> dict[str, Any]:
+        schema_title = _extract_schema_title(req.response_format)
+        if schema_title != INTENT_SCHEMA_TITLE:
+            got = repr(schema_title) if schema_title is not None else "none"
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"Unsupported response_format schema {got}. "
+                    f"This gateway only serves {INTENT_SCHEMA_TITLE} on /v1/chat/completions."
+                ),
+            )
+
+        max_tokens = req.max_tokens or cfg.max_tokens.intent
+        seed = req.seed if req.seed is not None else cfg.seed
+        t0 = time.perf_counter()
+        text, finish_reason, n_tokens = intent_backend.generate(
+            req.messages,
+            max_tokens=max_tokens,
+            seed=seed,
+        )
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
+
+        return {
+            "id": f"chatcmpl-{uuid.uuid4().hex[:12]}",
+            "object": "chat.completion",
+            "created": int(time.time()),
+            "model": req.model or cfg.models.intent,
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {"role": "assistant", "content": text},
+                    "finish_reason": finish_reason,
+                }
+            ],
+            "usage": {
+                "prompt_tokens": 0,
+                "completion_tokens": n_tokens,
+                "total_tokens": n_tokens,
+            },
+            "latency_ms": latency_ms,
+        }
+
+    @app.post("/coach")
+    def coach(req: CoachRequest) -> dict[str, Any]:
+        total_t0 = time.perf_counter()
+        record = {
+            "message": req.message,
+            "meal_log": req.meal_log.model_dump(),
+            "context": req.context.model_dump(),
+            "nutrition": req.nutrition.model_dump(),
+        }
+        expected_estimate, budget = app_numbers(record)
+        messages = build_messages(record)
+
+        retrieve_ms = 0.0
+        evidence_obj: dict[str, str] | None = None
+        evidence_for_input: str | None = None
+
+        if cfg.rag.mode in ("card", "input"):
+            if req.evidence is not None:
+                evidence_for_input = req.evidence
+            elif retriever is not None:
+                rt0 = time.perf_counter()
+                query = _build_meal_query(
+                    req.meal_log.food_name,
+                    expected_estimate,
+                    budget,
+                    req.meal_log.meal,
+                )
+                hit = _call_best_hit(
+                    retriever,
+                    query,
+                    kinds=cfg.rag.coach_kinds,
+                    lang=req.lang,
+                )
+                retrieve_ms = (time.perf_counter() - rt0) * 1000.0
+                evidence_obj = _normalize_evidence(hit)
+                if evidence_obj is not None:
+                    evidence_for_input = evidence_obj["text"]
+
+            if cfg.rag.mode == "input" and evidence_for_input:
+                messages = with_evidence(messages, evidence_for_input)
+
+        result, coach_ms = _run_coach_with_safety(
+            coach_backend,
+            messages,
+            max_tokens=cfg.max_tokens.coach,
+            seed=cfg.seed,
+            retry_seed=cfg.retry_seed,
+            expected_estimate=expected_estimate,
+        )
+
+        coach_ms_out = round(coach_ms, 3)
+        retrieve_ms_out = round(retrieve_ms, 3)
+        total_ms_out = round(
+            max(
+                (time.perf_counter() - total_t0) * 1000.0,
+                coach_ms_out + retrieve_ms_out,
+            ),
+            3,
+        )
+        return {
+            **result,
+            "evidence": evidence_obj,
+            "latency_ms": {
+                "coach": coach_ms_out,
+                "retrieve": retrieve_ms_out,
+                "total": total_ms_out,
+            },
+        }
+
+    @app.post("/retrieve")
+    def retrieve(req: RetrieveRequest) -> dict[str, str] | None:
+        if retriever is None or not req.query.strip():
+            return None
+        hit = _call_best_hit(
+            retriever,
+            req.query,
+            kinds=cfg.rag.retrieve_kinds,
+            lang=req.lang,
+        )
+        return _normalize_evidence(hit)
+
+    return app
+
+
+def _load_retriever(cfg: DemoConfig) -> Any:
+    if cfg.rag.mode == "off":
+        return None
+    chunks_path = Path(cfg.rag.chunks_path)
+    index_dir = Path(cfg.rag.index_dir)
+    if not chunks_path.exists():
+        logger.warning(
+            "RAG chunks not found at %s; starting gateway without retriever.",
+            chunks_path,
+        )
+        return None
+    try:
+        from pantry_pilot_models.rag import load_config as load_rag_config
+        from pantry_pilot_models.rag import read_rows
+        from pantry_pilot_models.rag.retriever import HybridRetriever
+    except ImportError as exc:
+        logger.warning("RAG package unavailable (%s); starting without retriever.", exc)
+        return None
+
+    rag_cfg = (
+        load_rag_config(cfg.rag.config_path)
+        if Path(cfg.rag.config_path).exists()
+        else load_rag_config()
+    )
+    chunks = read_rows(chunks_path)
+    if index_dir.exists():
+        return HybridRetriever(chunks, mode="hybrid", cfg=rag_cfg, index_dir=index_dir)
+    logger.warning(
+        "RAG dense index not found at %s; falling back to BM25 retriever.",
+        index_dir,
+    )
+    return HybridRetriever(chunks, mode="bm25", cfg=rag_cfg)
+
+
+def create_app_from_config(config_path: str | Path | None = None) -> FastAPI:
+    """Factory entrypoint for uvicorn (`--factory`) using MLX backends and YAML config."""
+    resolved = Path(config_path or os.environ.get("DEMO_CONFIG") or DEFAULT_CONFIG_PATH)
+    cfg = load_config(resolved)
+    if env_coach := os.environ.get("DEMO_COACH_MODEL"):
+        cfg.models.coach_model = env_coach
+    if env_rag_mode := os.environ.get("DEMO_RAG_MODE"):
+        cfg.rag.mode = env_rag_mode  # type: ignore[assignment]
+
+    intent_backend = MlxBackend(cfg.models.intent)
+    coach_backend = MlxBackend(cfg.active_coach_path)
+    retriever = _load_retriever(cfg)
+    return create_app(cfg, intent_backend, coach_backend, retriever=retriever)
