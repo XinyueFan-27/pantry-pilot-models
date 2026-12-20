@@ -15,6 +15,9 @@ What it changes: `app/local_coach.py` (new) and two hooks in `app/chat.py`.
 - Patch 0004 (D-025) also sends the goal and a profile slice (diet style, allergens, excluded
   and disliked foods, liked proteins and foods, health flags, life stage, protein target and protein
   eaten today). Raw height, weight, age and sex are not sent.
+- Patch 0005 (D-026) also sends `app`: today's next unlogged plan meal, the swaps replace-meal
+  allows (with PantryPilot's taste score and whether it is the user's own recipe), pantry items and
+  foods logged this week. The gateway picks one dish for the suggestion.
 - Off unless `PANTRY_LOCAL_COACH=1`; any gateway error keeps PantryPilot's normal reply.
 
 ## Run the demo (Mac)

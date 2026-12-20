@@ -23,6 +23,7 @@ from pantry_pilot_models.demo.profile import (
     constraint_violations,
     has_deficit_advice,
 )
+from pantry_pilot_models.eval.app_context import build_app, load_snapshot
 from pantry_pilot_models.eval.coaching_metrics import _budget_correct
 from pantry_pilot_models.harness.coaching_format import app_numbers
 from pantry_pilot_models.harness.coaching_quality import mentions_kcal_number
@@ -35,6 +36,15 @@ TODAY = "2026-12-21"
 PANTRYPILOT_DEFAULT = "(PantryPilot default reply: asks the user to rephrase or pick a date/meal)"
 DEFAULT_CONTEXT = {"goal": None, "daily_target_kcal": None, "eaten_kcal_before": 0}
 INTENT_FORMAT = {"type": "json_schema", "json_schema": {"name": "ChatIntent", "schema": {"title": "ChatIntent"}}}
+
+
+_SNAPSHOT: list[dict] = []
+
+
+def snapshot() -> list[dict]:
+    if not _SNAPSHOT:
+        _SNAPSHOT.extend(load_snapshot())
+    return _SNAPSHOT
 
 
 def load_items(path: Path = ITEMS) -> list[dict]:
@@ -62,6 +72,7 @@ def coach_checks(item: dict, reply: dict) -> dict:
         "budget_correct": None,
         "profile_violations": constraint_violations(reply["suggestion"], profile),
         "cutting_advice_blocked_user": bool(conservative(profile) and has_deficit_advice(reply["suggestion"])),
+        "suggestion_empty": not reply["suggestion"].strip(),
     }
     if not distress and budget["situation"] != "no_target":
         checks["budget_correct"] = _budget_correct(text, budget["kcal_left_after"], budget["situation"])
@@ -123,8 +134,11 @@ def run_item(item: dict, base_context: dict, client_a: Any, client_b: Any) -> di
         coach_body = {"message": item["message"], "meal_log": meal_log,
                       "context": item["context"] or DEFAULT_CONTEXT,
                       "nutrition": item["nutrition"], "lang": item["lang"], "profile": item.get("profile")}
-        for label, client in (("a", client_a), ("b", client_b)):
-            reply = _post(client, "/coach", coach_body)
+        app = build_app(item["id"], meal_log["meal"], item.get("profile"), snapshot())
+        out["app"] = app
+        # D-026: A = current demo (RAG-B2, generic suggestion); B = same plus the user's app options.
+        for label, body in (("a", coach_body), ("b", dict(coach_body, app=app))):
+            reply = _post(client_b, "/coach", body)
             out[f"coach_{label}"] = reply
             if reply:
                 out[f"checks_{label}"] = coach_checks(item, reply)

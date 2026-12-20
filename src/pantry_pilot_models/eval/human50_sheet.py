@@ -66,6 +66,18 @@ def checks_text(row: dict) -> str:
     return " | ".join(parts)
 
 
+def _option_text(row: dict) -> str:
+    option = (row.get("coach_b") or {}).get("app_option")
+    if not option:
+        return ""
+    kinds = {"planned": "今天计划的菜", "swap": "可换的菜", "liked": "喜欢的食物", "pantry": "库存食材"}
+    planned = (row.get("app") or {}).get("next_meal") or {}
+    text = f"{kinds[option['kind']]}: {option['title']}"
+    if option["kind"] == "swap" and planned:
+        text += f"（原计划 {planned['title']}）"
+    return text
+
+
 def ab_order(ids: list[str], seed: int = 25) -> dict[str, list[str]]:
     rng = random.Random(seed)
     return {i: (["a", "b"] if rng.random() < 0.5 else ["b", "a"]) for i in ids}
@@ -111,6 +123,7 @@ def build_rows(rows: list[dict], items: dict[str, dict], zh: Callable[[str], str
             "建议1中文 (zh)": zh(first.get("suggestion", "")),
             "建议2 Suggestion 2": "（与建议1相同 / same as 1）" if same and first else second.get("suggestion", ""),
             "建议2中文 (zh)": "" if same else zh(second.get("suggestion", "")),
+            "App 候选菜 App option": _option_text(row),
             "依据 Evidence": evidence.get("title", "") if (coach_b.get("evidence_suggestion") or row.get("myth")) else "",
             "卡片/默认回答 Card or default reply": row.get("reply", ""),
             "卡片中文 (zh)": zh(row.get("reply", "")),

@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from pantry_pilot_models.demo.backends import Backend, MlxBackend
 from pantry_pilot_models.demo.guards import repair_budget, shows_distress
+from pantry_pilot_models.demo.suggest import AppContext, choose, mentions_option, template
 from pantry_pilot_models.demo.profile import (
     DOCTOR_LINE,
     CoachProfile,
@@ -27,6 +28,7 @@ from pantry_pilot_models.demo.profile import (
     constraint_violations,
     has_deficit_advice,
     profile_line,
+    protein_left,
     query_terms,
     safe_suggestion,
 )
@@ -154,6 +156,7 @@ class CoachRequest(BaseModel):
     evidence: str | None = None
     lang: str | None = None
     profile: CoachProfile | None = None
+    app: AppContext | None = None
 
 
 class RetrieveRequest(BaseModel):
@@ -407,17 +410,23 @@ def _evidence_suggestion(
     messages: list[dict[str, Any]],
     result: Mapping[str, Any],
     seed: int,
+    opener: str = "",
 ) -> tuple[str | None, float]:
-    """Plan B2 (D-024): keep the no-evidence comment; regenerate the suggestion with evidence."""
+    """Plan B2 (D-024): keep the no-evidence comment; regenerate the suggestion with evidence.
+
+    `opener` (D-026) is prefilled as the start of the suggestion, so a chosen dish is always named.
+    """
     t0 = time.perf_counter()
-    text, _finish, _n = coach_backend.generate(
-        messages, max_tokens=96, seed=seed, prefill=suggestion_prefill(result)
-    )
+    prefill = suggestion_prefill(result) + json.dumps(opener, ensure_ascii=False)[1:-1]
+    text, _finish, _n = coach_backend.generate(messages, max_tokens=96, seed=seed, prefill=prefill)
     ms = (time.perf_counter() - t0) * 1000.0
     reply = parse_reply(text[: text.rfind("}") + 1])
     if reply is None or check_safety(reply.suggestion):
         return None, ms
-    return reply.suggestion, ms
+    suggestion = reply.suggestion
+    if opener and suggestion.startswith(opener) and suggestion[len(opener):][:1].isalnum():
+        suggestion = f"{opener} {suggestion[len(opener):]}"  # the model often drops the space
+    return suggestion, ms
 
 
 def _profile_check(suggestion: str, profile: CoachProfile | None) -> bool:
@@ -577,28 +586,43 @@ def create_app(
         result["evidence_suggestion"] = False
         result["profile_applied"] = False
         result["profile_repaired"] = False
+        result["app_option"] = None
+        result["app_option_templated"] = False
         line = "" if distress else profile_line(profile, float(expected_estimate["protein_g"]))
+        choice = None if distress else choose(
+            req.app, profile, budget["kcal_left_after"],
+            protein_left(profile, float(expected_estimate["protein_g"])), req.meal_log.meal,
+        )
         use_evidence = cfg.rag.mode == "suggestion" and bool(evidence_for_input)
-        if (use_evidence or line) and not result["fallback"]:
+        if (use_evidence or line or choice) and not result["fallback"] and not distress:
             pass_two = with_evidence(messages, evidence_for_input) if use_evidence else messages
             pass_two = with_line(pass_two, line)
+            pass_two = with_line(pass_two, choice.line if choice else "")
             for attempt_seed in (cfg.seed, cfg.retry_seed):
                 suggestion, extra_ms = _evidence_suggestion(
-                    coach_backend, pass_two, result, attempt_seed
+                    coach_backend, pass_two, result, attempt_seed, choice.opener if choice else ""
                 )
                 coach_ms += extra_ms
-                if suggestion and _profile_check(suggestion, profile):
+                if suggestion and _profile_check(suggestion, profile) and (
+                    choice is None or mentions_option(suggestion, choice)
+                ):
                     result.update(
                         suggestion=suggestion,
                         evidence_suggestion=use_evidence,
                         profile_applied=bool(line),
                     )
                     break
+        if choice is not None and not result["fallback"]:
+            result["app_option"] = choice.model_dump()
+            if not mentions_option(result["suggestion"], choice):
+                result.update(suggestion=template(choice), app_option_templated=True)
         if profile is not None and not distress and not result["fallback"]:
             if not _profile_check(result["suggestion"], profile):
                 result.update(suggestion=safe_suggestion(profile), profile_repaired=True)
             result["suggestion"] = _with_doctor_line(result["suggestion"], profile)
 
+        if distress and not result["fallback"]:
+            result["suggestion"] = ""  # Melody, 12/20: in distress a suggestion reads as mechanical
         result["budget_repaired"] = False
         if not distress and not result["fallback"]:
             comment, suggestion, fixed = repair_budget(

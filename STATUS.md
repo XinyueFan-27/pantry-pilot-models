@@ -6,6 +6,17 @@ _Last updated: 2026-12-20 by Claude (final eval plan + profile-aware coaching, D
 
 `ChatIntent` schema, deterministic GRPO rewards, the generation plan, the validator, shared chat formatting, and the Colab intent SFT notebook/config are in place. All 1,000 intent examples (batches 01-10) are generated and pass validation; train/val/test splits are built (721/79/200). Intent SFT reached 94% action accuracy on the 79-row validation split. The GRPO rewards and exporter are ready for Colab.
 
+## Done (2026-12-20): personal suggestions (D-026)
+- `demo/suggest.py`: picks one option (planned next meal, allowed swap, liked food, pantry), re-ranked by
+  taste, user recipes and repeat foods; prefilled opener so the dish is named; template fallback.
+- Gateway: `app` field on `/coach`; distress replies have no suggestion.
+- PantryPilot patch 0005 (`app_options` in `local_coach.py`, test_local_coach.py; 452 PantryPilot tests pass).
+- `eval/app_context.py` + `data/eval/catalog_snapshot.json` (scripts/export_pantrypilot_catalog.py).
+- Rerun 59: 28/43 suggestions name an app dish (15 planned, 13 swaps), gates unchanged (h50_030
+  fallback, h50_044 numbers in distress). New rating sheet: A current vs B personal.
+- Pitfall: the model sometimes invents numbers in the reason ("180 kcal for 100 g"); add a numbers
+  check against the option in step 4.
+
 ## Done (2026-12-20): final eval plan + profile (D-025)
 
 - Merged the demo/RAG branch into the eval branch so the final evaluation runs on one tree.

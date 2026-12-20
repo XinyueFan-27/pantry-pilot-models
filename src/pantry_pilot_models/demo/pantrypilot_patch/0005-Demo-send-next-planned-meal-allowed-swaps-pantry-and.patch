@@ -1,0 +1,149 @@
+From 4874ab03b75aa64ba196f048ead428b0ae079099 Mon Sep 17 00:00:00 2001
+From: Melody Fan <Fanxy27@outlook.com>
+Date: Sun, 20 Dec 2026 18:14:25 -0500
+Subject: [PATCH] Demo: send next planned meal, allowed swaps, pantry and
+ recent foods to the local coach (pantry-pilot-models D-026)
+
+---
+ app/chat.py               |  2 +-
+ app/local_coach.py        | 49 ++++++++++++++++++++++++++++++++++++++-
+ tests/test_local_coach.py | 47 +++++++++++++++++++++++++++++++++++++
+ 3 files changed, 96 insertions(+), 2 deletions(-)
+ create mode 100644 tests/test_local_coach.py
+
+diff --git a/app/chat.py b/app/chat.py
+index 444ebcb..62535cd 100644
+--- a/app/chat.py
++++ b/app/chat.py
+@@ -139,7 +139,7 @@ def respond(store, catalog, model, payload, *, intent=None, preview_extra=None):
+     elif action == 'log_extra':
+         asked = (previous or {}).get('extra_questions', 0) if (previous or {}).get('last_action') == 'log_extra' else 0
+         action, text, extra = extra_reply(intent, date, today, payload.timezone or zone, preview_extra, asked)
+-        if extra and not extra.get('asking') and (coached := local_coach.coach_reply(store, payload.text, extra, intent.meal)):
++        if extra and not extra.get('asking') and (coached := local_coach.coach_reply(store, payload.text, extra, intent.meal, catalog)):
+             text = coached + '\n\n' + text
+     elif action == 'custom_dish':
+         action, text, custom = custom_reply(store, catalog, view, intent, date, today)
+diff --git a/app/local_coach.py b/app/local_coach.py
+index 3dc3a0d..4d72c77 100644
+--- a/app/local_coach.py
++++ b/app/local_coach.py
+@@ -68,7 +68,53 @@ def day_context(store, date):
+     return context, coach_profile
+ 
+ 
+-def coach_reply(store, message, draft, meal=None):
++NEXT_SLOT = {'breakfast': 'lunch', 'lunch': 'dinner', 'snack': 'dinner', None: 'dinner'}
++
++
++def app_options(store, catalog, date, meal):
++    """Raw facts for a concrete next-meal suggestion (pantry-pilot-models D-026), or None.
++
++    The next unlogged plan meal today, the swaps the replace-meal flow already allows (allergens, diet and
++    the day target checked here), with PantryPilot's own taste score; plus pantry and foods logged this
++    week. The gateway picks one and the model only phrases it.
++    """
++    from app.diet import taste_score
++    from app.replacements import replacement_options
++    from app.schemas import ReplaceOptionsInput
++
++    slot = NEXT_SLOT.get(meal)
++    day = calendar.parse_date(date)
++    snapshot = store.day_snapshot(date, calendar.monday(day).isoformat())
++    plan = snapshot['plan']
++    if not slot or not plan or any(r['meal'] == slot for r in snapshot['logs']):
++        return None
++    recipes = {r['id']: r for r in catalog['recipes']}
++    profile = Profile(**plan['profile'])
++    try:
++        options = replacement_options(store, catalog, ReplaceOptionsInput(
++            date=date, meal=slot, plan_version=plan['version']), limit=12)
++    except Exception:  # no such meal today, or the plan changed: no option, never an error in chat
++        return None
++
++    def option(row):
++        recipe = recipes.get(row['recipe_id'])
++        return {'title': row['title'], 'recipe_id': row['recipe_id'], 'meal': slot,
++                'kcal': row['kcal'], 'protein_g': row.get('protein_g') or 0,
++                'cuisine': (recipe or {}).get('cuisine', ''),
++                'taste': taste_score(recipe, profile, catalog) if recipe else 0,
++                'mine': bool(recipe and recipe.get('source') == 'user')}
++
++    swaps = [option(o) for o in options['options'] if o['status'] == 'fits' and not o['disliked']]
++    names = [r['extra']['name'].lower() for r in snapshot.get('week_logs', []) if r.get('extra')]
++    names += [recipes[r['recipe_id']]['title'].lower() for r in snapshot.get('week_logs', [])
++              if r.get('recipe_id') in recipes]
++    pantry = [catalog['ingredients'][p.ingredient_id]['name'].split(';')[0]
++              for p in profile.pantry if p.quantity > 0 and p.ingredient_id in catalog['ingredients']]
++    return {'next_meal': option(options['current']), 'swaps': swaps, 'pantry': pantry[:8],
++            'recent_foods': {n: names.count(n) for n in set(names)}}
++
++
++def coach_reply(store, message, draft, meal=None, catalog=None):
+     """Avo's comment and one suggestion for an off-plan food draft, or None."""
+     nutrition = draft.get('nutrition')
+     if not enabled() or not nutrition:
+@@ -81,6 +127,7 @@ def coach_reply(store, message, draft, meal=None):
+         'context': context,
+         'nutrition': {k: nutrition[k] for k in ('kcal', 'protein_g', 'carbs_g', 'fat_g')},
+         'profile': coach_profile,
++        'app': app_options(store, catalog, draft['date'], meal) if catalog else None,
+     })
+     if not data or data.get('fallback'):
+         return None
+diff --git a/tests/test_local_coach.py b/tests/test_local_coach.py
+new file mode 100644
+index 0000000..33eef01
+--- /dev/null
++++ b/tests/test_local_coach.py
+@@ -0,0 +1,47 @@
++"""App options for the local coaching gateway (pantry-pilot-models D-026). No network."""
++from copy import deepcopy
++from datetime import datetime, timezone
++
++import pytest
++from fastapi.testclient import TestClient
++
++from app import calendar, local_coach
++from app.main import create_app
++from app.presentation import english_catalog
++from app.store import Store
++from tests.test_change_meal import recipe
++
++
++@pytest.fixture
++def planned(tmp_path, catalog, profile, meals, monkeypatch):
++    monkeypatch.setattr(calendar, 'utc_now', lambda: datetime(2026, 12, 3, 17, tzinfo=timezone.utc))
++    catalog = deepcopy(catalog)
++    catalog['ingredients']['basil_fresh'] = {'name': 'Fresh basil', 'unit': 'g', 'price_per_unit': 0.001, 'allergens': []}
++    base = catalog['recipes'][0]
++    catalog['recipes'] += [
++        recipe(base, 'fit-a', 500, 30), recipe(base, 'fit-b', 480, 25), recipe(base, 'heavy', 3000, 100),
++        recipe(base, 'mine-dish', 520, 28, source='user'),
++        recipe(base, 'basil', 500, 30, rows=deepcopy(base['ingredients']) + [
++            {'ingredient_id': 'basil_fresh', 'quantity': 10, 'unit': 'g'}]),
++    ]
++    client = TestClient(create_app(catalog=catalog, db_path=tmp_path / 'state.db'))
++    data = {'profile': {**profile, 'dislikes': ['basil']}, 'meals': meals,
++            'week_start': '2026-11-30', 'timezone': 'America/New_York'}
++    p = client.post('/api/proposals/manual', json=data).json()
++    assert client.post('/api/proposals/' + p['id'] + '/approve', json={'confirm': True}).status_code == 200
++    return Store(tmp_path / 'state.db'), english_catalog(catalog)
++
++
++def test_app_options_lists_next_meal_and_allowed_swaps(planned):
++    store, catalog = planned
++    data = local_coach.app_options(store, catalog, '2026-12-03', 'lunch')
++    assert data['next_meal']['meal'] == 'dinner' and data['next_meal']['kcal'] > 0
++    ids = {s['recipe_id'] for s in data['swaps']}
++    assert {'fit-a', 'fit-b'} <= ids and not ids & {'heavy', 'basil'}   # over target, disliked
++    assert all(isinstance(s['taste'], (int, float)) for s in data['swaps'])
++    assert [s['recipe_id'] for s in data['swaps'] if s['mine']] == ['mine-dish']   # the user's own dish
++
++
++def test_app_options_none_after_dinner(planned):
++    store, catalog = planned
++    assert local_coach.app_options(store, catalog, '2026-12-03', 'dinner') is None
+-- 
+2.50.1 (Apple Git-155)
+

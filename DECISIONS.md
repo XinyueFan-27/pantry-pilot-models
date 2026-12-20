@@ -303,3 +303,21 @@ Melody accepted the evaluation plan (discussion doc, 12/20) and the profile desi
   protein left today) go only into the B2 suggestion pass, never the comment pass. Teens and users
   with a health flag get no calorie-cutting suggestions; health flags add a check-with-your-doctor line.
   Life stage and diet style are added to the retrieval query (DGA life-stage sections).
+
+## D-026 Personal suggestions from the user's app data (2026-12-20)
+Melody's human round (12/20): comments were fine, but suggestions were all "more protein and veg";
+on 20 A/B picks RAG won 7, no-RAG 6, same 7. She asked for suggestions that use the app's recipes and
+what the user eats, and noted the weekly plan itself is built from calories and the fridge, not tastes.
+- Code picks one concrete option, the model only phrases it (same idea as D-020). Candidates: today's
+  next unlogged plan meal, the swaps PantryPilot's replace-meal flow already allows (allergens, diet,
+  day target, dislikes checked there), liked foods and pantry. Re-ranked by taste: PantryPilot's own
+  `taste_score` (liked proteins and foods +2, dislikes -3), +2 for a recipe the user added themselves,
+  +1.5 for a food logged twice or more this week. The planned meal is kept unless a swap tastes
+  better by 2 or more; when over target only lighter swaps count.
+- The option goes into the B2 suggestion pass as one line, and its opening words are prefilled, so the
+  suggestion always names the dish; otherwise a template sentence. Profile checks (D-025) still apply.
+- Distress replies get no suggestion (Melody's note on h50_009), only the comment.
+- PantryPilot patch 0005 sends the raw facts (`app` on `/coach`); offline evaluation uses
+  `data/eval/catalog_snapshot.json` (63 public recipes) with a deterministic stand-in plan per item
+  and four items given stand-in user recipes. New metric: specificity (suggestion names an app option).
+- Human A/B now compares the current suggestion (A, RAG-B2) with the personal one (B).
