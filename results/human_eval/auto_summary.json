@@ -28,5 +28,12 @@
   "card_correct": 3,
   "cards_expected": 3
  },
- "myth_cards_correct_all": "8/8"
+ "myth_cards_correct_all": "8/8",
+ "human_ab": {
+  "rated": 20,
+  "rag_b": 7,
+  "no_rag_a": 6,
+  "same": 7,
+  "note_h50_009": "distress: suggestion too mechanical, drop it"
+ }
 }
