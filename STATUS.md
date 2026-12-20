@@ -16,7 +16,7 @@ _Last updated: 2026-12-20 by Claude (demo + RAG, D-023/D-024)_
   by Melody 12/20, no changes). 393 chunks. Retrieval eval (95 queries, `results/rag_eval/`): Qwen3-Embedding
   dense wins (meal MRR 0.98 vs BGE hybrid 0.81). Dense-only abstain at 0.49: 10/10 off-topic
   hidden, 33/35 myth questions answered. Gold for meal queries is rule-drafted
-  (`scripts/label_meal_gold.py`); Melody's spot-check is still to do.
+  (`scripts/label_meal_gold.py`); Melody spot-checked 15 queries / 79 labels on 12/20 and accepted all.
 - Plan B (evidence in the coaching input, 50 val): JSON/safety/budget 100%, contradictions 1/30,
   but humor fell (Haiku blind: base 16, evidence 6, tie 8). Plan B2 keeps the no-evidence comment
   and regenerates only the suggestion with evidence: 0/30 contradictions, 20/30 closer to the
@@ -29,7 +29,6 @@ _Last updated: 2026-12-20 by Claude (demo + RAG, D-023/D-024)_
 
 ## Not done / next
 
-- Melody: spot-check ~15 meal gold labels.
 - Demo video; latency table vs hosted GLM for the report.
 
 ## Pitfalls

@@ -257,4 +257,5 @@ Replaces the Gradio demo in PLAN. Melody asked to reuse the team project's inter
   line in the input and the first pass's JSON prefilled up to `"suggestion"`. On the same 30 items:
   0 contradictions, 20/30 closer to the evidence, +1.0 s only when evidence is found.
 - Retrieval chosen on the 95-query eval: Qwen3-Embedding-0.6B dense for en and zh (meal MRR 0.98
-  vs 0.81 for BGE hybrid); abstain on dense score < 0.49 only.
+  vs 0.81 for BGE hybrid); abstain on dense score < 0.49 only. Meal gold labels are rule-drafted;
+  Melody spot-checked 15 queries (79 labels) and accepted all, 12/20.
