@@ -515,8 +515,14 @@ def _load_retriever(cfg: DemoConfig) -> Any:
         else load_rag_config()
     )
     chunks = read_rows(chunks_path)
+    choice = rag_cfg.get("retrieval", {})
+    mode = choice.get("mode", "hybrid")
+    model = choice.get("model")
+    models = {"en": model, "zh": model} if model else None
     if index_dir.exists():
-        return HybridRetriever(chunks, mode="hybrid", cfg=rag_cfg, index_dir=index_dir)
+        return HybridRetriever(
+            chunks, mode=mode, cfg=rag_cfg, models=models, index_dir=index_dir
+        )
     logger.warning(
         "RAG dense index not found at %s; falling back to BM25 retriever.",
         index_dir,
