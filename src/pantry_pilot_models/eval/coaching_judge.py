@@ -33,6 +33,14 @@ def load_env_key(name: str, env_path: Path = Path(".env")) -> str:
     raise RuntimeError(f"Missing {name} in environment or .env")
 
 
+def _zhipu_key() -> str:
+    """Melody's .env uses ZHIPUAI_API_KEY (the zhipuai SDK name); accept either spelling."""
+    try:
+        return load_env_key("ZHIPU_API_KEY")
+    except RuntimeError:
+        return load_env_key("ZHIPUAI_API_KEY")
+
+
 class GLMJudge:
     """Rate-limit all attempts, including up to four retries per request."""
 
@@ -44,7 +52,7 @@ class GLMJudge:
 
     def __call__(self, messages: list[dict]) -> str:
         if self.key is None:
-            self.key = load_env_key("ZHIPU_API_KEY")
+            self.key = _zhipu_key()
         request = urllib.request.Request(
             ENDPOINT,
             data=json.dumps({

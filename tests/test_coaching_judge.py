@@ -137,3 +137,11 @@ def test_stats():
     assert result["bootstrap_ci"] == [-0.5, 1.0]
     rating = stats.rating_summary([dict.fromkeys(prompts.DIMENSIONS, 4)])
     assert rating["humor"] == {"mean": 4, "bootstrap_ci": [4, 4]}
+
+
+def test_zhipu_key_accepts_sdk_spelling(tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("ZHIPU_API_KEY", raising=False)
+    monkeypatch.delenv("ZHIPUAI_API_KEY", raising=False)
+    Path(".env").write_text("ZHIPUAI_API_KEY=fake2\n")
+    assert cli._zhipu_key() == "fake2"
