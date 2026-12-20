@@ -1,12 +1,23 @@
 # Status
 
-_Last updated: 2026-12-19 by agy (coaching DPO pairs builder and Colab DPO notebook)_
+_Last updated: 2026-12-20 by agy (Colab stage 4 coaching eval notebook and config)_
 
 ## Current phase
 
 `ChatIntent` schema, deterministic GRPO rewards, the generation plan, the validator, shared chat formatting, and the Colab intent SFT notebook/config are in place. All 1,000 intent examples (batches 01-10) are generated and pass validation; train/val/test splits are built (721/79/200). Intent SFT reached 94% action accuracy on the 79-row validation split. The GRPO rewards and exporter are ready for Colab.
 
 ## Done
+
+- agy added `configs/eval_coaching.yaml` and `notebooks/coaching_eval.ipynb` for stage 4 final
+  coaching evaluation on Drive `data/coaching/test.jsonl` (Part 1: greedy batch-1 generation for
+  `base`, merged `sft` v2, and merged `dpo` v3 with latency/token stats, deterministic D-020 metrics,
+  markdown table, and 10 side-by-side examples; Part 2: resumable, flag-controlled open-model judge
+  using `Llama-3.1-8B-Instruct` with `OLMo-2-1124-7B-Instruct` fallback for both-order pairwise
+  comparisons, 1–5 ratings, and HaHackathon calibration). Notebook JSON valid and all code cells
+  compile.
+- codex implemented stage 4 coaching judge prompts, resumable GLM pairwise and rating
+  evaluation, judge statistics, and HaHackathon calibration. All 326 tests passed and
+  pairwise, rating, and calibration dry runs passed on three records without a key.
 
 - Implemented the D-016 coaching schema, safety filter, chat formatter, USDA enrichment and cache, validator, stratified splits, SFT export, and offline metrics. Added 20 handwritten fixtures. All 239 tests passed.
 - Added `data_gen/coaching_generate.py` (with `google-genai` in the `datagen` dependency group, deterministic `plan_batches`, resumable `inputs` and `replies` CLI, `--dry-run`, RPM throttle, backoff retries, and safety/word-limit retry-then-drop) plus 12 unit tests (`tests/test_coaching_generate.py`), `configs/sft_coaching.yaml`, and `notebooks/coaching_sft.ipynb` (Qwen3-4B-Instruct-2507 LoRA SFT, val SFT vs base eval + 8 side-by-side examples, optional DPO candidate sampling). All 251 tests passed (agy).
@@ -93,12 +104,13 @@ _Last updated: 2026-12-19 by agy (coaching DPO pairs builder and Colab DPO noteb
 
 ## Next
 
-1. Coaching: re-export the SFT splits with the D-020 formatter, then upload `data/coaching/sft/{train,val,test}.jsonl` to Drive
-   `MyDrive/pantry-pilot-models/data/coaching/sft/` (and the raw splits
-   `data/coaching/{train,val,test}.jsonl` to `.../data/coaching/` for DPO sampling).
-2. Run `notebooks/coaching_sft.ipynb` on an L4 (with DPO candidate sampling), build pairs via
-   `coaching_dpo_pairs`, upload `pairs{,_val}.jsonl` to Drive, then run `notebooks/coaching_dpo.ipynb`.
-3. Intent: GRPO stays a preliminary experiment (SFT is the main result); optional test eval.
+1. Coaching eval (local, needs no GPU): `judge_calibration sample` -> upload
+   `results/judge_calibration/sample.jsonl` to Drive; `judge_calibration run --judge glm`.
+2. Colab L4: run `notebooks/coaching_eval.ipynb` (generation for base/sft/dpo, then the open judge
+   and calibration). Accept the Llama-3.1-8B-Instruct licence on Hugging Face first (gated model).
+3. Copy `test_predictions_*.jsonl` from Drive to `results/coaching_eval/`, run `coaching_judge
+   pairwise` (sft vs dpo, base vs dpo) and `rate` with GLM, then compare judges and pick the demo model.
+4. Intent: GRPO stays a preliminary experiment (SFT is the main result); optional test eval.
 
 ## Pitfalls
 - Coaching DPO run 2 (5e-5, 3 ep) overfit: chosen log-prob dropped (likelihood displacement), replies stopped before the closing "}" (JSON 0%) and got longer/more templated. Run 3: 2e-5, 2 ep, rpo_alpha 1.0 -> runs/coaching_dpo_v3/.
