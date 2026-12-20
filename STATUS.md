@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-20 by agy (Colab stage 4 coaching eval notebook and config)_
+_Last updated: 2026-12-20 by claude (coaching eval judges done, D-022)_
 
 ## Current phase
 
@@ -75,6 +75,16 @@ _Last updated: 2026-12-20 by agy (Colab stage 4 coaching eval notebook and confi
 
 - None.
 
+## Done (2026-12-20)
+
+- Coaching test eval (200 rows, merged adapters, L4): base / SFT v2 / DPO v3 predictions and hard
+  metrics in `results/coaching_eval/`. Judges (D-022): Claude Haiku 5.5 (main), Llama-3.1-8B and
+  glm-4-flash ratings (secondary). Calibration in `results/judge_calibration/report.json`.
+- Haiku verdict: fine-tuning makes replies kinder (pairwise and ratings) but less funny and a bit
+  less helpful than base; overall votes tie. DPO v3 vs SFT v2: no significant humor gain, slightly
+  kinder. Hard metrics: SFT/DPO fix safety and cliches, budget correct when over 0.71 vs base 1.00.
+- Judge parser repairs unescaped quotes inside `reason`. 330 tests pass.
+
 ## Done (2026-12-19)
 
 - agy added `data_gen/coaching_dpo_pairs.py` (deterministic hard-reject filter, batched both-order
@@ -104,12 +114,9 @@ _Last updated: 2026-12-20 by agy (Colab stage 4 coaching eval notebook and confi
 
 ## Next
 
-1. Coaching eval (local, needs no GPU): `judge_calibration sample` -> upload
-   `results/judge_calibration/sample.jsonl` to Drive; `judge_calibration run --judge glm`.
-2. Colab L4: run `notebooks/coaching_eval.ipynb` (generation for base/sft/dpo, then the open judge
-   and calibration). Accept the Llama-3.1-8B-Instruct licence on Hugging Face first (gated model).
-3. Copy `test_predictions_*.jsonl` from Drive to `results/coaching_eval/`, run `coaching_judge
-   pairwise` (sft vs dpo, base vs dpo) and `rate` with GLM, then compare judges and pick the demo model.
+1. Merge the eval branch (notebook now clones `main` again).
+2. Pick the demo model (SFT v2 or DPO v3; they tie) and wire it into the demo with USDA + RAG.
+3. Report: coaching eval tables (hard metrics + Haiku pairwise/ratings + judge calibration).
 4. Intent: GRPO stays a preliminary experiment (SFT is the main result); optional test eval.
 
 ## Pitfalls

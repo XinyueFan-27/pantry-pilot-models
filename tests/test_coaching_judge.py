@@ -187,3 +187,15 @@ def test_claude_judge_splits_system_and_handles_refusal(monkeypatch) -> None:
     assert sent[0]["model"] == "claude-haiku-5-5" and "temperature" not in sent[0]
     assert sent[0]["thinking"] == {"type": "disabled"}
     assert judge(messages) == ""
+
+
+
+
+def test_parsers_repair_unescaped_quotes_in_reason() -> None:
+    raw = '{"humor": "A", "kindness": "tie", "helpfulness": "B", "overall": "A", "reason": "A says "pizza night" with a wink"}'
+    parsed = prompts.parse_pairwise(raw)
+    assert parsed is not None
+    assert (parsed["humor"], parsed["kindness"], parsed["overall"]) == ("A", "tie", "A")
+    assert parsed["reason"] == "A says 'pizza night' with a wink"
+    fenced = '```json\n{"humor": 4, "kindness": 5, "helpfulness": 3, "reason": "calls it "a salad""}\n```'
+    assert prompts.parse_rating(fenced)["humor"] == 4

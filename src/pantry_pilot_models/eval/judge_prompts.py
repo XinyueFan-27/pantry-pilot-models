@@ -1,6 +1,7 @@
 """Backend-independent coaching and humor judge prompts and parsers."""
 
 import json
+import re
 
 from pantry_pilot_models.harness.coaching_format import app_numbers
 from pantry_pilot_models.harness.coaching_schema import parse_reply
@@ -82,7 +83,29 @@ def humor_calibration_prompt(text: str) -> list[dict]:
     )
 
 
+_REASON_TAIL = re.compile(r'("reason"\s*:\s*")(.*)("\s*}\s*(?:```)?\s*)$', re.DOTALL)
+
+
+def _repair_reason(raw: str) -> str:
+    """Swap unescaped double quotes inside a trailing "reason" string for single quotes.
+
+    Claude Haiku sometimes quotes the user verbatim without escaping; verdict fields are untouched.
+    """
+    match = _REASON_TAIL.search(raw)
+    if not match:
+        return raw
+    inner = re.sub(r'(?<!\\)"', "'", match.group(2))
+    return raw[: match.start()] + match.group(1) + inner + match.group(3)
+
+
 def _extract(raw: str) -> dict:
+    value = _decode_first(raw)
+    if not value:
+        value = _decode_first(_repair_reason(raw))
+    return value
+
+
+def _decode_first(raw: str) -> dict:
     decoder = json.JSONDecoder()
     for index, char in enumerate(raw):
         if char == "{":

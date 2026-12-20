@@ -10,5 +10,11 @@
     "unparsed": 0,
     "humor_spearman": 0.42229732579141893,
     "offense_spearman": 0.7866106697894352
+  },
+  "results/judge_calibration/open.jsonl": {
+    "n": 299,
+    "unparsed": 0,
+    "humor_spearman": 0.5596454585397564,
+    "offense_spearman": 0.6504043893026054
   }
 }
