@@ -20,7 +20,7 @@ _Last updated: 2026-12-20 by Claude (demo + RAG, D-023/D-024)_
 - Plan B (evidence in the coaching input, 50 val): JSON/safety/budget 100%, contradictions 1/30,
   but humor fell (Haiku blind: base 16, evidence 6, tie 8). Plan B2 keeps the no-evidence comment
   and regenerates only the suggestion with evidence: 0/30 contradictions, 20/30 closer to the
-  evidence, +1.0 s. Gateway default is B2 (`rag.mode: suggestion`) pending Melody's choice.
+  evidence, +1.0 s. Melody chose B2 (12/20); gateway default `rag.mode: suggestion`.
 - Gateway guards: no evidence when the message shows distress; wrong budget sentences are removed
   and one right one added when over target; myth answers are explain + tip only (no label/source).
 - PantryPilot patch (3 commits, local branch `demo/small-models`, never pushed to the team repo):
@@ -29,7 +29,7 @@ _Last updated: 2026-12-20 by Claude (demo + RAG, D-023/D-024)_
 
 ## Not done / next
 
-- Melody: pick B2 / B / card tip; review the 30 cards; spot-check ~15 meal gold labels.
+- Melody: review the 30 cards; spot-check ~15 meal gold labels.
 - Demo video; latency table vs hosted GLM for the report.
 
 ## Pitfalls

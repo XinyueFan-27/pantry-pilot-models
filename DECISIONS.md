@@ -250,5 +250,11 @@ Replaces the Gradio demo in PLAN. Melody asked to reuse the team project's inter
 - UI rule (Melody, 12/20): users never see a "Myth" label, a verdict or source links. Meal logs show
   no separate evidence card; evidence only shapes the suggestion. Sources stay in backend logs for
   evaluation and the report. No card is used below the threshold or when the user shows distress (D-017).
-- RAG adds no training data; D-016/D-020 formats are unchanged except the optional evidence field
-  tried in plan B (recorded here if adopted).
+- RAG adds no training data; D-016/D-020 formats are unchanged.
+- Plan B2 adopted (Melody, 12/20): plan B (evidence in the input) kept JSON/safety/budget at 100%
+  but lowered humor (Haiku blind, 30 items: no-evidence 16, evidence 6, tie 8). B2 generates the
+  reply without evidence, keeps its comment, and regenerates only the suggestion with the evidence
+  line in the input and the first pass's JSON prefilled up to `"suggestion"`. On the same 30 items:
+  0 contradictions, 20/30 closer to the evidence, +1.0 s only when evidence is found.
+- Retrieval chosen on the 95-query eval: Qwen3-Embedding-0.6B dense for en and zh (meal MRR 0.98
+  vs 0.81 for BGE hybrid); abstain on dense score < 0.49 only.
