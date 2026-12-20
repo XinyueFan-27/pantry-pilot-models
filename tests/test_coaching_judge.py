@@ -145,3 +145,13 @@ def test_zhipu_key_accepts_sdk_spelling(tmp_path, monkeypatch) -> None:
     monkeypatch.delenv("ZHIPUAI_API_KEY", raising=False)
     Path(".env").write_text("ZHIPUAI_API_KEY=fake2\n")
     assert cli._zhipu_key() == "fake2"
+
+
+def test_parsers_accept_small_model_spellings() -> None:
+    raw = 'Sure: {"Humor": "a", "kindness": "Reply B", "helpfulness": "Tie", "overall": "A."}'
+    assert prompts.parse_pairwise(raw) == {
+        "humor": "A", "kindness": "B", "helpfulness": "tie", "overall": "A", "reason": "",
+    }
+    assert prompts.parse_rating('{"humor": "4", "kindness": 5.0, "helpfulness": 3}')["humor"] == 4
+    assert prompts.parse_rating('{"humor": 6, "kindness": 5, "helpfulness": 3}') is None
+    assert prompts.parse_pairwise('{"humor": "C", "kindness": "A", "helpfulness": "A", "overall": "A"}') is None

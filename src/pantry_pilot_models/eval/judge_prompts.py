@@ -99,19 +99,45 @@ def _has_reason(value: dict) -> bool:
     return isinstance(reason, str) and bool(reason.strip())
 
 
+def _verdict(value: object) -> str | None:
+    """Normalize small-model spellings: "a", "Reply B", "Tie", "equal"."""
+    if not isinstance(value, str):
+        return None
+    text = value.strip().strip(".").lower().removeprefix("reply ").removeprefix("response ")
+    if text in ("a", "b"):
+        return text.upper()
+    if text in ("tie", "equal", "draw", "both", "none"):
+        return "tie"
+    return None
+
+
+def _score(value: object) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    if isinstance(value, str) and value.strip().isdigit():
+        value = int(value.strip())
+    return value if isinstance(value, int) and 1 <= value <= 5 else None
+
+
+def _reason(value: dict) -> str:
+    return value["reason"].strip() if _has_reason(value) else ""
+
+
 def parse_pairwise(raw: str) -> dict | None:
-    value = _extract(raw)
-    if _has_reason(value) and all(value.get(key) in ("A", "B", "tie") for key in CRITERIA):
-        return {key: value[key] for key in (*CRITERIA, "reason")}
+    value = {str(key).lower(): val for key, val in _extract(raw).items()}
+    verdicts = {key: _verdict(value.get(key)) for key in CRITERIA}
+    if all(verdicts.values()):
+        return {**verdicts, "reason": _reason(value)}
     return None
 
 
 def parse_rating(raw: str) -> dict | None:
-    value = _extract(raw)
-    if _has_reason(value) and all(
-        type(value.get(key)) is int and 1 <= value[key] <= 5 for key in DIMENSIONS
-    ):
-        return {key: value[key] for key in (*DIMENSIONS, "reason")}
+    value = {str(key).lower(): val for key, val in _extract(raw).items()}
+    scores = {key: _score(value.get(key)) for key in DIMENSIONS}
+    if all(scores.values()):
+        return {**scores, "reason": _reason(value)}
     return None
 
 
