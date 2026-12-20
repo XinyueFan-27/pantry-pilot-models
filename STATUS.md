@@ -29,7 +29,10 @@ _Last updated: 2026-12-20 by Claude (demo + RAG, D-023/D-024)_
 
 ## Not done / next
 
-- Demo video; latency table vs hosted GLM for the report.
+- Demo video (Melody).
+- Latency vs hosted GLM (20 items each, `results/demo/latency_compare.json`): intent p50 1.3 s local
+  vs 1.6 s GLM (action acc 95% vs 100%); coaching incl. RAG + B2 p50 3.3 s local vs 6.5 s GLM
+  (p90 3.7 vs 12.6 s), all replies valid.
 
 ## Pitfalls
 
