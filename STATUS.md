@@ -101,6 +101,7 @@ _Last updated: 2026-12-19 by agy (coaching DPO pairs builder and Colab DPO noteb
 3. Intent: GRPO stays a preliminary experiment (SFT is the main result); optional test eval.
 
 ## Pitfalls
+- Coaching DPO run 1 (lr 5e-6, 2 epochs) learned nothing (held-out reward acc 0.50, loss ~0.69). LoRA DPO needs ~5e-5; run 2 uses 5e-5 x 3 epochs -> runs/coaching_dpo_v2/.
 - DPO candidate check (D-021): bare "your body" flagged supportive distress replies; now only with a size/shape judgment.
 - Coaching SFT v2 (D-020 longer inputs) hit CUDA OOM on L4 with batch 8 (fp32 logits over a 151k vocab). Now batch 4 x grad accumulation 4 (same effective 16).
 
