@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from pantry_pilot_models.demo.backends import Backend, MlxBackend
 from pantry_pilot_models.demo.guards import repair_budget, shows_distress
-from pantry_pilot_models.demo.suggest import AppContext, choose, mentions_option, template
+from pantry_pilot_models.demo.suggest import AppContext, choose, with_dish
 from pantry_pilot_models.demo.profile import (
     DOCTOR_LINE,
     CoachProfile,
@@ -587,25 +587,21 @@ def create_app(
         result["profile_applied"] = False
         result["profile_repaired"] = False
         result["app_option"] = None
-        result["app_option_templated"] = False
         line = "" if distress else profile_line(profile, float(expected_estimate["protein_g"]))
         choice = None if distress else choose(
             req.app, profile, budget["kcal_left_after"],
             protein_left(profile, float(expected_estimate["protein_g"])), req.meal_log.meal,
         )
         use_evidence = cfg.rag.mode == "suggestion" and bool(evidence_for_input)
-        if (use_evidence or line or choice) and not result["fallback"] and not distress:
+        if (use_evidence or line) and not result["fallback"] and not distress:
             pass_two = with_evidence(messages, evidence_for_input) if use_evidence else messages
             pass_two = with_line(pass_two, line)
-            pass_two = with_line(pass_two, choice.line if choice else "")
             for attempt_seed in (cfg.seed, cfg.retry_seed):
                 suggestion, extra_ms = _evidence_suggestion(
-                    coach_backend, pass_two, result, attempt_seed, choice.opener if choice else ""
+                    coach_backend, pass_two, result, attempt_seed
                 )
                 coach_ms += extra_ms
-                if suggestion and _profile_check(suggestion, profile) and (
-                    choice is None or mentions_option(suggestion, choice)
-                ):
+                if suggestion and _profile_check(suggestion, profile):
                     result.update(
                         suggestion=suggestion,
                         evidence_suggestion=use_evidence,
@@ -614,8 +610,8 @@ def create_app(
                     break
         if choice is not None and not result["fallback"]:
             result["app_option"] = choice.model_dump()
-            if not mentions_option(result["suggestion"], choice):
-                result.update(suggestion=template(choice), app_option_templated=True)
+            # Melody, 12/20: keep the model's own suggestion and add one sentence naming the dish.
+            result["suggestion"] = with_dish(result["suggestion"], choice)
         if profile is not None and not distress and not result["fallback"]:
             if not _profile_check(result["suggestion"], profile):
                 result.update(suggestion=safe_suggestion(profile), profile_repaired=True)

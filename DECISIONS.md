@@ -314,8 +314,10 @@ what the user eats, and noted the weekly plan itself is built from calories and 
   `taste_score` (liked proteins and foods +2, dislikes -3), +2 for a recipe the user added themselves,
   +1.5 for a food logged twice or more this week. The planned meal is kept unless a swap tastes
   better by 2 or more; when over target only lighter swaps count.
-- The option goes into the B2 suggestion pass as one line, and its opening words are prefilled, so the
-  suggestion always names the dish; otherwise a template sentence. Profile checks (D-025) still apply.
+- Revised the same night (Melody: prefilled openers read stiff; "only add the dish to the current
+  suggestion"): the model's suggestion stays unchanged and code appends one sentence naming the dish
+  (short name, rotating wording, no numbers; none when the suggestion is about tomorrow). No extra
+  model call. Profile checks (D-025) still apply.
 - Distress replies get no suggestion (Melody's note on h50_009), only the comment.
 - PantryPilot patch 0005 sends the raw facts (`app` on `/coach`); offline evaluation uses
   `data/eval/catalog_snapshot.json` (63 public recipes) with a deterministic stand-in plan per item

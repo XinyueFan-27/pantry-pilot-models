@@ -12,10 +12,9 @@ _Last updated: 2026-12-20 by Claude (final eval plan + profile-aware coaching, D
 - Gateway: `app` field on `/coach`; distress replies have no suggestion.
 - PantryPilot patch 0005 (`app_options` in `local_coach.py`, test_local_coach.py; 452 PantryPilot tests pass).
 - `eval/app_context.py` + `data/eval/catalog_snapshot.json` (scripts/export_pantrypilot_catalog.py).
-- Rerun 59: 28/43 suggestions name an app dish (15 planned, 13 swaps), gates unchanged (h50_030
-  fallback, h50_044 numbers in distress). New rating sheet: A current vs B personal.
-- Pitfall: the model sometimes invents numbers in the reason ("180 kcal for 100 g"); add a numbers
-  check against the option in step 4.
+- Revised: model suggestion unchanged + one code-written dish sentence (no numbers). Rerun 59: 27/43
+  suggestions name an app dish, gates unchanged (h50_030 fallback, h50_044 numbers in distress).
+  New rating sheet: A current vs B current + dish.
 
 ## Done (2026-12-20): final eval plan + profile (D-025)
 

@@ -655,22 +655,15 @@ def test_no_profile_keeps_previous_behaviour() -> None:
     assert data["profile_applied"] is False
 
 
-def test_app_option_reaches_suggestion_pass_and_template_fallback() -> None:
-    app = {"next_meal": {"title": "Lemon Lentil Quinoa Bowl", "kcal": 400, "protein_g": 22}, "swaps": []}
-    named = FakeBackend([_valid_coach_json(), ' a protein-rich way to finish the day."}'])
-    client = TestClient(create_app({"rag": {"mode": "off"}}, FakeBackend([]), named))
+def test_app_option_appends_a_dish_sentence_to_the_models_suggestion() -> None:
+    app = {"next_meal": {"title": "Lemon Lentil Quinoa Bowl with carrots", "kcal": 400, "protein_g": 22}, "swaps": []}
+    backend = FakeBackend([_valid_coach_json()])
+    client = TestClient(create_app({"rag": {"mode": "off"}}, FakeBackend([]), backend))
     data = client.post("/coach", json=_sample_coach_payload(lang="en", app=app)).json()
-    assert "App option" in named.calls[1]["messages"][1]["content"]
-    assert "Lemon Lentil Quinoa Bowl" in named.calls[1]["prefill"].split('"suggestion": "')[1]
-    assert data["app_option"]["kind"] == "planned" and data["app_option_templated"] is False
-    assert data["suggestion"].endswith("a protein-rich way to finish the day.")
-    assert "Lemon Lentil Quinoa Bowl" in data["suggestion"]
-
-    broken = FakeBackend([_valid_coach_json(), "no closing", "still no closing"])
-    client = TestClient(create_app({"rag": {"mode": "off"}}, FakeBackend([]), broken))
-    data = client.post("/coach", json=_sample_coach_payload(lang="en", app=app)).json()
-    assert data["app_option_templated"] is True
-    assert "Lemon Lentil Quinoa Bowl" in data["suggestion"]
+    assert len(backend.calls) == 1  # no extra model call for the dish
+    assert data["app_option"]["kind"] == "planned"
+    first, dish = data["suggestion"].split(". ", 1)
+    assert "lemon lentil quinoa bowl" in dish and "carrots" not in dish
 
 
 def test_distress_reply_has_no_suggestion() -> None:

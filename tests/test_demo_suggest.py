@@ -1,7 +1,16 @@
 """Personal suggestion options from app data (D-026)."""
 
 from pantry_pilot_models.demo.profile import CoachProfile
-from pantry_pilot_models.demo.suggest import AppContext, MealOption, choose, mentions_option, taste, template
+from pantry_pilot_models.demo.suggest import (
+    AppContext,
+    MealOption,
+    choose,
+    mentions_option,
+    short_name,
+    taste,
+    template,
+    with_dish,
+)
 
 PLANNED = MealOption(title="Lemon Lentil Quinoa Bowl", kcal=480, protein_g=22, protein_tags=["tofu_beans"])
 SALMON = MealOption(title="Oven-Baked Salmon", kcal=420, protein_g=35, protein_tags=["fish"])
@@ -67,3 +76,13 @@ def test_users_own_recipe_wins_ties() -> None:
     app = AppContext(next_meal=PLANNED, swaps=[CHILI, mine])
     choice = choose(app, None, kcal_left=700, protein_left=None, logged_meal="lunch")
     assert choice.title == "Grandma's Tomato Egg Noodles" and "added to the app themselves" in choice.line
+
+
+def test_dish_sentence_follows_the_suggestion() -> None:
+    choice = choose(AppContext(next_meal=PLANNED), None, 700, 30, "lunch")
+    out = with_dish("A lighter dinner with lean protein keeps things balanced", choice)
+    assert out.startswith("A lighter dinner with lean protein keeps things balanced. ")
+    assert "lemon lentil quinoa bowl" in out and not any(c.isdigit() for c in out)
+    assert with_dish("Plan a lighter dinner tomorrow.", choice) == "Plan a lighter dinner tomorrow."
+    assert short_name("Salmon with mashed parsnips and potatoes") == "salmon"
+    assert short_name("西葫芦炒蛋饭 / Zucchini egg rice") == "zucchini egg rice"

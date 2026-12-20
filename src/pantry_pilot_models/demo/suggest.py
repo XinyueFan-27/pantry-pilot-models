@@ -53,8 +53,10 @@ class Choice(BaseModel):
     kind: Literal["planned", "swap", "liked", "pantry"]
     title: str
     line: str
-    opener: str = ""  # prefilled start of the suggestion, so the dish is always named
+    opener: str = ""  # unused since Melody's 12/20 note: the dish now follows the model's suggestion
     planned_title: str | None = None
+    slot: str | None = None
+    why: Literal["mine", "liked", "protein", "lighter", ""] = ""
 
 
 def _words(text: str) -> set[str]:
@@ -120,20 +122,22 @@ def choose(
         if planned_ok and planned_taste is not None and planned_taste >= 0 and (
             best_swap is None or taste(best_swap, profile, app.recent_foods) < planned_taste + 2
         ):
-            return Choice(kind="planned", title=planned.title,
+            return Choice(kind="planned", title=planned.title, slot=slot,
+                          why=_why(planned, profile, protein_left, False),
                           line=_planned_line(planned, slot, profile, protein_left),
                           opener=_pick(PLANNED_OPENERS, planned.title, kcal_left).format(slot=slot, title=planned.title))
         if best_swap is not None:
             opener = (_pick(SWAP_OPENERS, best_swap.title, kcal_left) if planned
                       else "For {slot}, try {title}").format(slot=slot, title=best_swap.title)
             return Choice(kind="swap", title=best_swap.title, planned_title=planned.title if planned else None,
+                          slot=slot, why=_why(best_swap, profile, protein_left, over),
                           line=_swap_line(best_swap, planned, slot, profile, app, kcal_left), opener=opener)
     foods = [f for f in (profile.liked_foods if profile else []) if not constraint_violations(f, profile)]
     pantry = [f for f in app.pantry if not constraint_violations(f, profile)]
     if (protein_left or 0) > 15 and (foods or pantry):
         kind, food = ("liked", foods[0]) if foods else ("pantry", pantry[0])
         where = "a food they like" if kind == "liked" else "already in their kitchen"
-        return Choice(kind=kind, title=food, opener=f"Add some {food}",
+        return Choice(kind=kind, title=food, opener=f"Add some {food}", why="protein",
                       line=f"App option (the suggestion starts with it; finish with why it helps): {food}, {where}; about {protein_left} g protein still needed today.")
     return None
 
@@ -189,6 +193,72 @@ def _swap_line(swap: MealOption, planned: MealOption | None, slot: str, profile:
     why += _reasons(swap, profile, None)
     return (f"App option ({_FINISH}; the app can swap it in): {swap.title} for {slot} "
             f"({round(swap.kcal)} kcal); reasons: " + "; ".join(why) + ".")
+
+
+def _why(option: MealOption, profile: CoachProfile | None, protein_left: int | None, over: bool) -> str:
+    if over:
+        return "lighter"
+    if option.mine:
+        return "mine"
+    if profile and set(profile.liked_proteins) & set(option.protein_tags):
+        return "liked"
+    if (protein_left or 0) > 0 and option.protein_g >= 20:
+        return "protein"
+    return ""
+
+
+def short_name(title: str) -> str:
+    """A dish name that reads well mid-sentence: English part, before "with" or a comma, lower case."""
+    name = title.split(" / ")[-1]
+    name = re.split(r",|\s+with\s+|\s+&\s+", name)[0].strip()
+    words = name.split()
+    if len(words) > 5:
+        name = " ".join(words[:4])
+    return name.lower()
+
+
+PLANNED_SENTENCES = [
+    "The {name} already on your {slot} plan fits that nicely{tail}.",
+    "Your planned {slot}, {name}, works well for this{tail}.",
+    "Sticking with the {name} planned for {slot} keeps you on track{tail}.",
+]
+SWAP_SENTENCES = [
+    "If you fancy a change, {name} is an easy {slot} swap in the app{tail}.",
+    "One idea: switch {slot} to {name}{tail}.",
+    "{Name} would make a good {slot} swap{tail}.",
+]
+TAILS = {"liked": ", and it has a protein you like", "protein": ", with plenty of protein",
+         "mine": "", "lighter": "", "": ""}
+
+
+def dish_sentence(choice: Choice) -> str:
+    """One sentence that names the chosen dish, appended after the model's own suggestion (D-026).
+
+    Deterministic, no numbers, so it adds no facts the model could get wrong.
+    """
+    name, slot = short_name(choice.title), choice.slot or "your next meal"
+    tail = TAILS[choice.why]
+    if choice.kind == "planned":
+        text = _pick(PLANNED_SENTENCES, choice.title, None)
+    elif choice.kind == "swap" and choice.why == "mine":
+        text = "Your own {name} recipe would be a great pick for {slot}{tail}."
+    elif choice.kind == "swap" and choice.why == "lighter":
+        text = "For {slot}, swapping to the lighter {name} in the app helps balance the day."
+    elif choice.kind == "swap":
+        text = _pick(SWAP_SENTENCES, choice.title, None)
+    else:
+        text = "Some {name} would be an easy way to add protein."
+    return text.format(name=name, Name=name[:1].upper() + name[1:], slot=slot, tail=tail)
+
+
+def with_dish(suggestion: str, choice: Choice) -> str:
+    """The model's suggestion, unchanged, plus the dish sentence (none when it talks about tomorrow)."""
+    base = suggestion.strip()
+    if re.search(r"\btomorrow\b", base, re.I):
+        return base
+    if base and base[-1] not in ".!?":
+        base += "."
+    return f"{base} {dish_sentence(choice)}".strip()
 
 
 def mentions_option(suggestion: str, choice: Choice) -> bool:
