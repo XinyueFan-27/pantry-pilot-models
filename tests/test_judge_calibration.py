@@ -53,5 +53,5 @@ def test_run_resume_and_report(tmp_path, monkeypatch, capsys):
     calibration.main(["report", "--sample", str(sample), "--ratings", str(output),
                       "--out", str(report)])
     assert json.loads(report.read_text())[str(output)] == {
-        "n": 3, "humor_spearman": 1, "offense_spearman": 1
+        "n": 3, "unparsed": 0, "humor_spearman": 1, "offense_spearman": 1
     }

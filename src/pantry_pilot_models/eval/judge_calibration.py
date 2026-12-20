@@ -6,7 +6,7 @@ import json
 import random
 from pathlib import Path
 
-from .coaching_judge import GLMJudge, add_run_options, append_row, pending_rows, read_jsonl
+from .coaching_judge import add_run_options, make_judge, append_row, pending_rows, read_jsonl
 from .judge_prompts import humor_calibration_prompt, parse_calibration
 from .judge_stats import spearman
 
@@ -48,7 +48,7 @@ def sample_rows(path: Path) -> list[dict]:
 
 def _run(args: argparse.Namespace) -> None:
     rows = read_jsonl(args.out) if args.out.exists() else []
-    judge = GLMJudge(args.model, args.rpm)
+    judge = make_judge(args.judge, args.model, args.rpm)
     for sample in pending_rows(read_jsonl(args.sample), rows, args.limit):
         prompt = humor_calibration_prompt(sample["text"])
         if args.dry_run:
@@ -57,7 +57,9 @@ def _run(args: argparse.Namespace) -> None:
         raw = judge(prompt)
         rating = parse_calibration(raw)
         if rating is None:
-            raise RuntimeError(f"Unparseable GLM verdict for {sample['id']}; rerun to resume")
+            # Judges may refuse offensive jokes; keep the row so the report counts it, not crash.
+            append_row(args.out, {"id": sample["id"], "humor": None, "offense": None, "raw": raw})
+            continue
         append_row(args.out, {"id": sample["id"], **rating, "raw": raw})
     if args.dry_run:
         print("No pending calibration item to judge.")
@@ -69,9 +71,13 @@ def calibration_report(sample: list[dict], paths: list[Path]) -> dict:
     report = {}
     for path in paths:
         ratings = {str(row["id"]): row for row in read_jsonl(path)}
-        pairs = [(humans[key], row) for key, row in ratings.items() if key in humans]
+        pairs = [
+            (humans[key], row) for key, row in ratings.items()
+            if key in humans and row.get("humor") is not None and row.get("offense") is not None
+        ]
         report[str(path)] = {
             "n": len(pairs),
+            "unparsed": sum(1 for row in ratings.values() if row.get("humor") is None),
             "humor_spearman": spearman(
                 [human["humor_rating"] for human, _ in pairs], [row["humor"] for _, row in pairs],
             ),
@@ -90,9 +96,8 @@ def main(argv: list[str] | None = None) -> None:
     sample.add_argument("--csv", type=Path)
     sample.add_argument("--out", type=Path, default=OUTPUT / "sample.jsonl")
     run = commands.add_parser("run")
-    run.add_argument("--judge", choices=["glm"], default="glm")
     run.add_argument("--sample", type=Path, default=OUTPUT / "sample.jsonl")
-    run.add_argument("--out", type=Path, default=OUTPUT / "glm.jsonl")
+    run.add_argument("--out", type=Path, help="Default: results/judge_calibration/<judge>.jsonl")
     add_run_options(run)
     report = commands.add_parser("report")
     report.add_argument("--sample", type=Path, default=OUTPUT / "sample.jsonl")
@@ -100,6 +105,7 @@ def main(argv: list[str] | None = None) -> None:
     report.add_argument("--out", type=Path, default=OUTPUT / "report.json")
     args = parser.parse_args(argv)
     if args.command == "run":
+        args.out = args.out or OUTPUT / f"{args.judge}.jsonl"
         _run(args)
         return
     if args.command == "sample":

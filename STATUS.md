@@ -113,6 +113,7 @@ _Last updated: 2026-12-20 by agy (Colab stage 4 coaching eval notebook and confi
 4. Intent: GRPO stays a preliminary experiment (SFT is the main result); optional test eval.
 
 ## Pitfalls
+- Coaching judges: glm-4-flash and Llama-3.1-8B pick position A in >90% of pairwise items (unusable for pairwise; ratings OK). glm-4.7-flash is overloaded (429/1305). Claude Haiku 5.5 judge added (`--judge claude`, needs ANTHROPIC_API_KEY, `uv sync --group eval`).
 - Coaching DPO run 2 (5e-5, 3 ep) overfit: chosen log-prob dropped (likelihood displacement), replies stopped before the closing "}" (JSON 0%) and got longer/more templated. Run 3: 2e-5, 2 ep, rpo_alpha 1.0 -> runs/coaching_dpo_v3/.
 - Coaching DPO run 1 (lr 5e-6, 2 epochs) learned nothing (held-out reward acc 0.50, loss ~0.69). LoRA DPO needs ~5e-5; run 2 uses 5e-5 x 3 epochs -> runs/coaching_dpo_v2/.
 - DPO candidate check (D-021): bare "your body" flagged supportive distress replies; now only with a size/shape judgment.

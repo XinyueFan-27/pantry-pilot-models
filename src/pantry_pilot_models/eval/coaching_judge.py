@@ -1,4 +1,4 @@
-"""Run a resumable GLM evaluation of coaching predictions."""
+"""Run a resumable judge evaluation (GLM or Claude) of coaching predictions."""
 
 import argparse
 import json
@@ -16,6 +16,7 @@ from .judge_prompts import (
 
 ENDPOINT = "https://open.bigmodel.cn/api/paas/v4/chat/completions"
 DEFAULT_MODEL = "glm-4.7-flash"
+DEFAULT_MODELS = {"glm": DEFAULT_MODEL, "claude": "claude-haiku-5-5"}
 
 
 def load_env_key(name: str, env_path: Path = Path(".env")) -> str:
@@ -78,6 +79,51 @@ class GLMJudge:
         raise AssertionError("Unreachable retry state")
 
 
+class ClaudeJudge:
+    """Claude judge via the official SDK (optional `eval` dependency group).
+
+    Thinking is disabled (allowed on Claude Haiku 5.5 at effort high or below) to keep cost and
+    latency low; temperature is not sent because current models reject non-default sampling.
+    A refusal returns "" so the caller records an unparseable verdict instead of crashing.
+    """
+
+    def __init__(self, model: str, rpm: int):
+        self.model = model
+        self.interval = 60 / rpm
+        self.next_request = 0.0
+        self.client = None
+
+    def __call__(self, messages: list[dict]) -> str:
+        if self.client is None:
+            import anthropic  # noqa: PLC0415  (optional dependency, only needed for this judge)
+
+            self.client = anthropic.Anthropic(
+                api_key=load_env_key("ANTHROPIC_API_KEY"), max_retries=6,
+            )
+        delay = self.next_request - time.monotonic()
+        if delay > 0:
+            time.sleep(delay)
+        self.next_request = time.monotonic() + self.interval
+        system = "\n".join(m["content"] for m in messages if m["role"] == "system")
+        turns = [m for m in messages if m["role"] != "system"]
+        response = self.client.messages.create(
+            model=self.model,
+            max_tokens=400,
+            thinking={"type": "disabled"},
+            system=system,
+            messages=turns,
+        )
+        if response.stop_reason == "refusal":
+            return ""
+        return "".join(block.text for block in response.content if block.type == "text")
+
+
+def make_judge(name: str, model: str | None, rpm: int):
+    """Build the judge callable named on the command line."""
+    model = model or DEFAULT_MODELS[name]
+    return ClaudeJudge(model, rpm) if name == "claude" else GLMJudge(model, rpm)
+
+
 def read_jsonl(path: Path) -> list[dict]:
     with path.open(encoding="utf-8") as source:
         return [json.loads(line) for line in source if line.strip()]
@@ -120,11 +166,11 @@ def resolve_pairwise(
 def _verdict(raw: str, parser, item_id: str) -> dict:
     verdict = parser(raw)
     if verdict is None:
-        raise RuntimeError(f"Unparseable GLM verdict for {item_id}; rerun to resume")
+        raise RuntimeError(f"Unparseable judge verdict for {item_id}; rerun to resume")
     return verdict
 
 
-def _pairwise(record: dict, a: dict | None, b: dict | None, args, judge: GLMJudge) -> dict:
+def _pairwise(record: dict, a: dict | None, b: dict | None, args, judge) -> dict:
     if a is None or b is None:
         winner = "tie"
         if a is not None:
@@ -154,7 +200,8 @@ def _positive(value: str) -> int:
 
 
 def add_run_options(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--judge", choices=sorted(DEFAULT_MODELS), default="glm")
+    parser.add_argument("--model", default=None, help="Defaults per judge: " + str(DEFAULT_MODELS))
     parser.add_argument("--rpm", type=_positive, default=20)
     parser.add_argument("--limit", type=_positive)
     parser.add_argument("--dry-run", action="store_true")
@@ -185,7 +232,7 @@ def main(argv: list[str] | None = None) -> None:
     first = _predictions(args.a if compare else args.preds)
     second = _predictions(args.b) if compare else {}
     rows = read_jsonl(args.out) if args.out.exists() else []
-    judge = GLMJudge(args.model, args.rpm)
+    judge = make_judge(args.judge, args.model, args.rpm)
     for record in pending_rows(read_jsonl(args.records), rows, args.limit):
         item_id = str(record["id"])
         a, b = first.get(item_id), second.get(item_id)

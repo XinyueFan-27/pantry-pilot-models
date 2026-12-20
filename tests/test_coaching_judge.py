@@ -155,3 +155,35 @@ def test_parsers_accept_small_model_spellings() -> None:
     assert prompts.parse_rating('{"humor": "4", "kindness": 5.0, "helpfulness": 3}')["humor"] == 4
     assert prompts.parse_rating('{"humor": 6, "kindness": 5, "helpfulness": 3}') is None
     assert prompts.parse_pairwise('{"humor": "C", "kindness": "A", "helpfulness": "A", "overall": "A"}') is None
+
+
+class _Block:
+    def __init__(self, text):
+        self.type, self.text = "text", text
+
+
+class _Response:
+    def __init__(self, text, stop_reason="end_turn"):
+        self.content, self.stop_reason = [_Block(text)], stop_reason
+
+
+def test_claude_judge_splits_system_and_handles_refusal(monkeypatch) -> None:
+    sent = []
+
+    class FakeMessages:
+        def create(self, **kwargs):
+            sent.append(kwargs)
+            return _Response("{}", "refusal") if len(sent) > 1 else _Response('{"humor": "A"}')
+
+    class FakeClient:
+        messages = FakeMessages()
+
+    judge = cli.make_judge("claude", None, 600)
+    judge.client = FakeClient()
+    monkeypatch.setattr(cli.time, "sleep", lambda _: None)
+    messages = [{"role": "system", "content": "rules"}, {"role": "user", "content": "data"}]
+    assert judge(messages) == '{"humor": "A"}'
+    assert sent[0]["system"] == "rules" and sent[0]["messages"] == messages[1:]
+    assert sent[0]["model"] == "claude-haiku-5-5" and "temperature" not in sent[0]
+    assert sent[0]["thinking"] == {"type": "disabled"}
+    assert judge(messages) == ""
