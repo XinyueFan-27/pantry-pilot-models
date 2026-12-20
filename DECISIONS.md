@@ -215,3 +215,33 @@ the right tool for exact numbers. So the app computes them and the model writes 
   remaining-kcal number ("this 162 kcal side ... leaving 338 kcal remaining").
 - Effect on DPO candidates: body_shaming flags 9 -> 0; prompts with >= 2 distinct valid
   replies 562 -> 569 of 600.
+
+## D-022 Demo reuses the PantryPilot mobile UI (2026-12-20)
+Replaces the Gradio demo in PLAN. Melody asked to reuse the team project's interface.
+- The demo runs PantryPilot itself (FastAPI + `static/mobile`) from Melody's local clone, on a
+  local branch `demo/small-models` that is not pushed to the team repository. The patch is kept in
+  this repository under `src/pantry_pilot_models/demo/pantrypilot_patch/` so the demo can be rebuilt (D-001).
+- Intent: PantryPilot's existing `MODEL_PROVIDER=local` + `MODEL_BASE_URL` sends its (unchanged,
+  D-013) intent prompt to an OpenAI-compatible model gateway in this repo, which serves the intent
+  SFT model. Coaching: the patch calls the gateway's `/coach` after a `log_extra` preview, with the
+  USDA numbers PantryPilot already looks up (the D-020 inputs).
+- Models run on the Mac with MLX (merged weights, 4-bit); the coaching model is a config switch
+  (`sft_v2` | `dpo_v3`) set after the stage 4 evaluation.
+
+## D-023 Nutrition knowledge base (RAG): retrieve first, then generate (2026-12-20)
+- Corpus: Dietary Guidelines for Americans 2025–2030 (public domain), five ISSN position stands
+  (protein 2017, nutrient timing 2017, diets and body composition 2017, meal frequency 2011,
+  caffeine 2021; CC BY), and 30 bilingual myth cards written by Claude from those sources and
+  reviewed by Melody (`data/rag/myth_cards.yaml`). Raw PDFs/XML are gitignored.
+- Retrieval: hybrid BM25 + dense (`bge-small-en-v1.5`; Chinese cards via `bge-small-zh-v1.5`,
+  routed by input language) fused with RRF; a score threshold hides weak matches. Card
+  paraphrases (`questions_en/zh`) are indexed with each card. No LLM query rewriting.
+- Order (Melody, 12/20): the query is built by code from facts known before generation (food,
+  USDA nutrition, budget verdict, nutrition flags), never from the model's reply. Plan B first:
+  put the retrieved card's key point into the coaching input without retraining, checked on 50 val
+  items (JSON validity, safety, `budget_correct`, suggestion/evidence consistency by NLI, humor).
+  If B fails, decide with Melody (options: card tip as the suggestion; small evidence-conditioned SFT).
+  When a suggestion contradicts its evidence, the evidence stays and the suggestion is replaced.
+- `clarify` questions that match a myth card above the threshold are answered with the card.
+- RAG adds no training data; D-016/D-020 formats are unchanged except the optional evidence field
+  tried in plan B (recorded here if adopted).

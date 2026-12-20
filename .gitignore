@@ -63,3 +63,7 @@ data/external/
 data/intent/
 # Full coaching dataset (samples live in data/samples/)
 data/coaching/
+
+# RAG raw sources and indexes
+data/rag/raw/
+data/rag/index/
