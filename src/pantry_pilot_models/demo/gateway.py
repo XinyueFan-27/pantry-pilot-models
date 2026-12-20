@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import inspect
+import json
 import logging
 import os
 import time
@@ -51,7 +52,7 @@ class MaxTokensConfig(BaseModel):
 
 
 class RagConfig(BaseModel):
-    mode: Literal["off", "card", "input"] = "input"
+    mode: Literal["off", "card", "input", "suggestion"] = "suggestion"
     config_path: str = "configs/rag.yaml"
     chunks_path: str = "data/rag/chunks.jsonl"
     index_dir: str = "data/rag/index"
@@ -340,6 +341,32 @@ def _run_coach_with_safety(
     )
 
 
+def suggestion_prefill(result: Mapping[str, Any]) -> str:
+    """The first pass's JSON up to the suggestion value, so pass two writes only the suggestion."""
+    head = json.dumps(
+        {"estimate": result["estimate"], "comment": result["comment"]}, ensure_ascii=False
+    )
+    return head[:-1] + ', "suggestion": "'
+
+
+def _evidence_suggestion(
+    coach_backend: Backend,
+    messages: list[dict[str, Any]],
+    result: Mapping[str, Any],
+    seed: int,
+) -> tuple[str | None, float]:
+    """Plan B2 (D-024): keep the no-evidence comment; regenerate the suggestion with evidence."""
+    t0 = time.perf_counter()
+    text, _finish, _n = coach_backend.generate(
+        messages, max_tokens=96, seed=seed, prefill=suggestion_prefill(result)
+    )
+    ms = (time.perf_counter() - t0) * 1000.0
+    reply = parse_reply(text[: text.rfind("}") + 1])
+    if reply is None or check_safety(reply.suggestion):
+        return None, ms
+    return reply.suggestion, ms
+
+
 def create_app(
     config: DemoConfig | Mapping[str, Any],
     intent_backend: Backend,
@@ -438,7 +465,7 @@ def create_app(
         evidence_for_input: str | None = None
 
         distress = shows_distress(req.message)
-        if cfg.rag.mode in ("card", "input") and not distress:
+        if cfg.rag.mode in ("card", "input", "suggestion") and not distress:
             if req.evidence is not None:
                 evidence_for_input = req.evidence
             elif retriever is not None:
@@ -471,6 +498,15 @@ def create_app(
             retry_seed=cfg.retry_seed,
             expected_estimate=expected_estimate,
         )
+
+        result["evidence_suggestion"] = False
+        if cfg.rag.mode == "suggestion" and evidence_for_input and not result["fallback"]:
+            suggestion, extra_ms = _evidence_suggestion(
+                coach_backend, with_evidence(messages, evidence_for_input), result, cfg.seed
+            )
+            coach_ms += extra_ms
+            if suggestion:
+                result.update(suggestion=suggestion, evidence_suggestion=True)
 
         result["budget_repaired"] = False
         if not distress and not result["fallback"]:

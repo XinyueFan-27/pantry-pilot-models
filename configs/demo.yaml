@@ -20,7 +20,7 @@ retry_seed: 29
 
 rag:
   # off | card | input (D-024 plan B injects evidence into the coaching user prompt)
-  mode: "input"
+  mode: "suggestion"
   config_path: "configs/rag.yaml"
   chunks_path: "data/rag/chunks.jsonl"
   index_dir: "data/rag/index"

@@ -140,7 +140,7 @@ def test_load_demo_config() -> None:
     assert cfg.models.intent == "models/mlx/intent-sft-4bit"
     assert cfg.models.coach_model == "dpo_v3"
     assert cfg.active_coach_path == cfg.models.coach["dpo_v3"]
-    assert cfg.rag.mode in {"off", "card", "input"}
+    assert cfg.rag.mode == "suggestion"
 
 
 def test_health_and_models_endpoints() -> None:
@@ -560,3 +560,20 @@ def test_retrieve_returns_plain_card_reply() -> None:
     data = client.post("/retrieve", json={"query": "does eating late make you fat", "lang": "en"}).json()
     assert data["reply"] == "Fat loss follows a calorie deficit. Timing matters less.\n\nPlan a snack inside your budget."
     assert "Myth" not in data["reply"] and "http" not in data["reply"]
+
+
+def test_suggestion_mode_keeps_comment_and_regenerates_suggestion() -> None:
+    retriever = FakeRetriever(_sample_card_hit())
+    retriever.cards = CARDS
+    coach_backend = FakeBackend([_valid_coach_json(), 'Plan a protein-rich snack tonight."}'])
+    client = TestClient(
+        create_app({"rag": {"mode": "suggestion"}}, FakeBackend([]), coach_backend, retriever=retriever)
+    )
+    data = client.post("/coach", json=_sample_coach_payload(lang="en")).json()
+    first, second = coach_backend.calls
+    assert "Evidence" not in first["messages"][1]["content"]  # comment pass has no evidence
+    assert "Evidence" in second["messages"][1]["content"]
+    assert second["prefill"].endswith('"suggestion": "')
+    assert json.loads(_valid_coach_json())["comment"] == data["comment"]
+    assert data["suggestion"] == "Plan a protein-rich snack tonight."
+    assert data["evidence_suggestion"] is True

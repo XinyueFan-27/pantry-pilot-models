@@ -24,6 +24,7 @@ class Backend(Protocol):
         messages: list[Message],
         max_tokens: int,
         seed: int | None = None,
+        prefill: str = "",
     ) -> GenerateResult:
         """Return (text, finish_reason, n_tokens) for a chat message list."""
         ...
@@ -74,6 +75,7 @@ class MlxBackend:
         messages: list[Message],
         max_tokens: int,
         seed: int | None = None,
+        prefill: str = "",
     ) -> GenerateResult:
         """Run greedy chat generation and record per-call latency in milliseconds."""
         import mlx.core as mx
@@ -85,7 +87,7 @@ class MlxBackend:
             t0 = time.perf_counter()
             if seed is not None:
                 mx.random.seed(seed)
-            prompt = self._format_prompt(messages)
+            prompt = self._format_prompt(messages) + prefill
             sampler = make_sampler(temp=self.temperature)
             chunks: list[str] = []
             finish_reason = "stop"
@@ -105,7 +107,7 @@ class MlxBackend:
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
             self.last_latency_ms = elapsed_ms
             self.latencies_ms.append(elapsed_ms)
-            return "".join(chunks), finish_reason, n_tokens
+            return prefill + "".join(chunks), finish_reason, n_tokens
 
 
 class FakeBackend:
@@ -132,6 +134,7 @@ class FakeBackend:
         messages: list[Message],
         max_tokens: int,
         seed: int | None = None,
+        prefill: str = "",
     ) -> GenerateResult:
         """Return the next queued response and record call inputs and latency."""
         t0 = time.perf_counter()
@@ -158,7 +161,8 @@ class FakeBackend:
                 "messages": [dict(m) for m in messages],
                 "max_tokens": max_tokens,
                 "seed": seed,
+                "prefill": prefill,
                 "latency_ms": elapsed_ms,
             }
         )
-        return text, finish_reason, int(n_tokens)
+        return prefill + text, finish_reason, int(n_tokens)
