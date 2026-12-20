@@ -372,6 +372,8 @@ def test_coach_rag_modes_off_card_input(mode: str) -> None:
         assert retriever.calls[0]["kinds"] == ["card", "guideline"]
         assert retriever.calls[0]["lang"] == "en"
         assert data["evidence"] == {
+            "point": _sample_card_hit()["chunk"]["text"],
+            "reply": None,
             "card_id": "myth_001",
             "title": "Eating after 8 pm makes you gain weight",
             "text": _sample_card_hit()["chunk"]["text"],
@@ -521,3 +523,40 @@ def test_mlx_backend_lazy_load_chat_template_and_greedy(monkeypatch: pytest.Monk
     assert stream_calls[0]["max_tokens"] == 64
     assert backend.last_latency_ms >= 0.0
     assert len(backend.latencies_ms) == 1
+
+
+CARDS = {
+    "myth_001": {
+        "explain_en": "Fat loss follows a calorie deficit. Timing matters less.",
+        "tip_en": "Plan a snack inside your budget.",
+    }
+}
+
+
+def test_coach_uses_card_point_and_skips_evidence_on_distress() -> None:
+    retriever = FakeRetriever(_sample_card_hit())
+    retriever.cards = CARDS
+    coach_backend = FakeBackend([_valid_coach_json(), _valid_coach_json()])
+    client = TestClient(
+        create_app({"rag": {"mode": "input"}}, FakeBackend([]), coach_backend, retriever=retriever)
+    )
+    data = client.post("/coach", json=_sample_coach_payload(lang="en")).json()
+    prompt = coach_backend.calls[0]["messages"][1]["content"]
+    assert "Fat loss follows a calorie deficit. Plan a snack inside your budget." in prompt
+    assert "Myth" not in prompt.split("Evidence")[1]
+    assert data["evidence"]["reply"].startswith("Fat loss follows")
+
+    payload = _sample_coach_payload(lang="en")
+    payload["message"] = "ugh I feel so fat, I hate myself"
+    data = client.post("/coach", json=payload).json()
+    assert data["evidence"] is None
+    assert "Evidence" not in coach_backend.calls[1]["messages"][1]["content"]
+
+
+def test_retrieve_returns_plain_card_reply() -> None:
+    retriever = FakeRetriever(_sample_card_hit())
+    retriever.cards = CARDS
+    client = TestClient(create_app({}, FakeBackend([]), FakeBackend([]), retriever=retriever))
+    data = client.post("/retrieve", json={"query": "does eating late make you fat", "lang": "en"}).json()
+    assert data["reply"] == "Fat loss follows a calorie deficit. Timing matters less.\n\nPlan a snack inside your budget."
+    assert "Myth" not in data["reply"] and "http" not in data["reply"]

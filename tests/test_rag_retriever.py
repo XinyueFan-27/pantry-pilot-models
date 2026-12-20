@@ -190,3 +190,14 @@ def test_build_and_reload_bilingual_index(tmp_path, monkeypatch):
     assert r.search("碳水")[0]["chunk"]["id"] == "zh"
     assert r.search("carb")[0]["chunk"]["id"] == "0"
     assert len(seen) == 2 and all(q.startswith("Instruct:") for q in seen)
+
+
+def test_evidence_point_card_and_guideline():
+    from pantry_pilot_models.rag.retriever import evidence_point
+
+    card = {"explain_en": "Fat loss follows a calorie deficit. Timing matters less.", "tip_en": "Plan a snack."}
+    chunk = {"lang": "en", "card_id": "myth_001", "text": "Myth: Eating late makes you fat."}
+    out = evidence_point(chunk, {"myth_001": card})
+    assert out == "Fat loss follows a calorie deficit. Plan a snack." and "Myth" not in out
+    long = {"lang": "en", "text": "One two three. " + "word " * 80}
+    assert evidence_point(long, max_words=10) == "One two three."

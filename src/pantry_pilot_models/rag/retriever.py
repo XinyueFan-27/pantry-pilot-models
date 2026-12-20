@@ -315,3 +315,23 @@ def meal_query(
     if "protein" in name and re.search(r"\b(powder|shake|bar)s?\b", name):
         parts.append("protein supplement")
     return " ".join(parts)
+
+
+def evidence_point(chunk: dict, cards: dict[str, dict] | None = None, max_words: int = 45) -> str:
+    """One short evidence line for the coaching input (plan B, D-024).
+
+    Cards give their tip and the first sentence of their explanation (never the myth claim);
+    guideline and position-stand chunks give their first sentences, cut to ``max_words``.
+    """
+    lang = chunk.get("lang", "en")
+    card = (cards or {}).get(chunk.get("card_id") or "")
+    if card:
+        explain = card[f"explain_{lang}"]
+        first = re.split(r"(?<=[.!?。！？])\s*", explain.strip())[0]
+        return f"{first} {card[f'tip_{lang}']}".strip()
+    words: list[str] = []
+    for sentence in re.split(r"(?<=[.!?])\s+", " ".join(chunk["text"].split())):
+        if words and len(words) + len(sentence.split()) > max_words:
+            break
+        words.extend(sentence.split())
+    return " ".join(words[:max_words])

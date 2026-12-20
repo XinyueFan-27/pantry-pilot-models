@@ -16,6 +16,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from pantry_pilot_models.demo.backends import Backend, MlxBackend
+from pantry_pilot_models.demo.guards import repair_budget, shows_distress
 from pantry_pilot_models.harness.coaching_format import app_numbers, build_messages
 from pantry_pilot_models.harness.coaching_schema import parse_reply
 from pantry_pilot_models.harness.safety import check_safety
@@ -254,7 +255,9 @@ def _infer_title(chunk: Mapping[str, Any]) -> str:
     return str(chunk.get("source_name") or "")
 
 
-def _normalize_evidence(hit: Any) -> dict[str, str] | None:
+def _normalize_evidence(
+    hit: Any, cards: Mapping[str, Any] | None = None
+) -> dict[str, Any] | None:
     if hit is None:
         return None
     if isinstance(hit, Mapping):
@@ -267,7 +270,19 @@ def _normalize_evidence(hit: Any) -> dict[str, str] | None:
         return None
 
     card_id = raw.get("card_id") or raw.get("id") or ""
+    point = str(raw.get("text") or "")
+    reply = None
+    if cards:
+        from pantry_pilot_models.rag.retriever import evidence_point
+
+        point = evidence_point(dict(raw), cards)
+        card = cards.get(str(raw.get("card_id") or ""))
+        if card:
+            lang = raw.get("lang", "en")
+            reply = f"{card[f'explain_{lang}']}\n\n{card[f'tip_{lang}']}"
     return {
+        "point": point,
+        "reply": reply,
         "card_id": str(card_id),
         "title": _infer_title(raw),
         "text": str(raw.get("text") or ""),
@@ -422,7 +437,8 @@ def create_app(
         evidence_obj: dict[str, str] | None = None
         evidence_for_input: str | None = None
 
-        if cfg.rag.mode in ("card", "input"):
+        distress = shows_distress(req.message)
+        if cfg.rag.mode in ("card", "input") and not distress:
             if req.evidence is not None:
                 evidence_for_input = req.evidence
             elif retriever is not None:
@@ -440,9 +456,9 @@ def create_app(
                     lang=req.lang,
                 )
                 retrieve_ms = (time.perf_counter() - rt0) * 1000.0
-                evidence_obj = _normalize_evidence(hit)
+                evidence_obj = _normalize_evidence(hit, getattr(retriever, "cards", None))
                 if evidence_obj is not None:
-                    evidence_for_input = evidence_obj["text"]
+                    evidence_for_input = evidence_obj["point"]
 
             if cfg.rag.mode == "input" and evidence_for_input:
                 messages = with_evidence(messages, evidence_for_input)
@@ -455,6 +471,13 @@ def create_app(
             retry_seed=cfg.retry_seed,
             expected_estimate=expected_estimate,
         )
+
+        result["budget_repaired"] = False
+        if not distress and not result["fallback"]:
+            comment, suggestion, fixed = repair_budget(
+                result["comment"], result["suggestion"], budget
+            )
+            result.update(comment=comment, suggestion=suggestion, budget_repaired=fixed)
 
         coach_ms_out = round(coach_ms, 3)
         retrieve_ms_out = round(retrieve_ms, 3)
@@ -476,7 +499,7 @@ def create_app(
         }
 
     @app.post("/retrieve")
-    def retrieve(req: RetrieveRequest) -> dict[str, str] | None:
+    def retrieve(req: RetrieveRequest) -> dict[str, Any] | None:
         if retriever is None or not req.query.strip():
             return None
         hit = _call_best_hit(
@@ -485,7 +508,7 @@ def create_app(
             kinds=cfg.rag.retrieve_kinds,
             lang=req.lang,
         )
-        return _normalize_evidence(hit)
+        return _normalize_evidence(hit, getattr(retriever, "cards", None))
 
     return app
 
@@ -515,6 +538,19 @@ def _load_retriever(cfg: DemoConfig) -> Any:
         else load_rag_config()
     )
     chunks = read_rows(chunks_path)
+    cards_path = Path(rag_cfg.get("cards", "data/rag/myth_cards.yaml"))
+    cards = (
+        {c["id"]: c for c in yaml.safe_load(cards_path.read_text(encoding="utf8"))["cards"]}
+        if cards_path.exists()
+        else None
+    )
+    retriever = _build_retriever(chunks, rag_cfg, index_dir, HybridRetriever)
+    retriever.cards = cards
+    return retriever
+
+
+def _build_retriever(chunks: list[dict], rag_cfg: dict, index_dir: Path, cls: Any) -> Any:
+    HybridRetriever = cls  # noqa: N806 - injected for tests
     choice = rag_cfg.get("retrieval", {})
     mode = choice.get("mode", "hybrid")
     model = choice.get("model")
