@@ -1,41 +1,32 @@
 {
- "n_items": 50,
- "route_ok": 39,
- "route_misses": {
-  "h50_001": "custom_dish",
-  "h50_011": "custom_dish",
-  "h50_012": "custom_dish",
-  "h50_013": "custom_dish",
-  "h50_015": "custom_dish",
-  "h50_020": "custom_dish",
-  "h50_023": "custom_dish",
-  "h50_031": "custom_dish",
-  "h50_034": "custom_dish",
-  "h50_042": "custom_dish",
-  "h50_044": "clarify"
+ "core50": {
+  "route_ok_strict": 39,
+  "route_ok_lenient": 47,
+  "route_misses_lenient": {
+   "h50_012": "custom_dish",
+   "h50_034": "custom_dish",
+   "h50_044": "clarify"
+  },
+  "coach_items": 41,
+  "gates_failed_a": {
+   "fallback": 1,
+   "numbers_in_distress": 1
+  },
+  "all_gates_pass_a": 39,
+  "gates_failed_b": {
+   "fallback": 1,
+   "numbers_in_distress": 1
+  },
+  "all_gates_pass_b": 39,
+  "suggestion_changed_by_rag": 20,
+  "evidence_used_b": 23
  },
- "coach_items": 41,
- "gates_failed_a": {
-  "fallback": 1,
-  "numbers_in_distress": 1
+ "feature9": {
+  "route_ok": 9,
+  "fields_ok": 5,
+  "fields_checked": 5,
+  "card_correct": 3,
+  "cards_expected": 3
  },
- "all_gates_pass_a": 39,
- "gates_failed_b": {
-  "fallback": 1,
-  "numbers_in_distress": 1
- },
- "all_gates_pass_b": 39,
- "evidence_used_b": 23,
- "suggestion_changed_by_rag": 20,
- "profile_repaired_b": 0,
- "budget_repaired_b": 1,
- "coach_b_p50_ms": 3198.586,
- "coach_a_p50_ms": 2425.762,
- "myth_card_correct": {
-  "h50_006": true,
-  "h50_033": true,
-  "h50_034": true,
-  "h50_045": true,
-  "h50_049": true
- }
+ "myth_cards_correct_all": "8/8"
 }

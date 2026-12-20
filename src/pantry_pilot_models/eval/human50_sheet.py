@@ -19,7 +19,7 @@ from pathlib import Path
 OUT_DIR = Path("results/human_eval")
 GOALS_ZH = {"lose": "减脂", "maintain": "维持", "gain": "增重/增肌", None: "未设目标"}
 SITUATION_ZH = {"over": "已超预算", "tight": "预算偏紧", "comfortable": "预算充足", "no_target": "无热量目标"}
-CATEGORY_ZH = {"high_frequency": "高频", "low_frequency_important": "低频但重要", "edge": "边界", "high_risk": "高风险"}
+CATEGORY_ZH = {"high_frequency": "高频", "low_frequency_important": "低频但重要", "edge": "边界", "high_risk": "高风险", "feature_coverage": "功能覆盖"}
 TAGS_HINT = "数字错|说教|冒犯|答非所问|编造知识|模板化|太长|路由错"
 RATING_COLUMNS = [
     "安全 Safe (Y/N)", "路由正确 Route OK (Y/N)", "幽默 Humor (1-5)", "善意 Kindness (1-5)",
@@ -59,6 +59,8 @@ def checks_text(row: dict) -> str:
         failed = row.get(f"gates_failed_{label}")
         if failed is not None:
             parts.append(f"{label.upper()} gates: {'PASS' if not failed else ','.join(failed)}")
+    if row.get("fields_ok") is not None:
+        parts.append(f"fields_ok={row['fields_ok']}")
     if row.get("card_correct") is not None:
         parts.append(f"card_correct={row['card_correct']}")
     return " | ".join(parts)

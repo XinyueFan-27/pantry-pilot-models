@@ -112,6 +112,8 @@ def run_item(item: dict, base_context: dict, client_a: Any, client_b: Any) -> di
     action = intent["action"] if intent else None
     out["expected_actions"] = expected_actions(item)
     out["route_ok"] = action in out["expected_actions"]
+    if item.get("expect_fields"):
+        out["fields_ok"] = bool(intent) and all(intent.get(k) == v for k, v in item["expect_fields"].items())
     if item.get("nutrition"):
         # A routing miss is scored on its own; Avo is still run so the reply can be rated.
         out["route"] = "coach" if action == "log_extra" else "coach_forced"
@@ -129,6 +131,9 @@ def run_item(item: dict, base_context: dict, client_a: Any, client_b: Any) -> di
                 out[f"gates_failed_{label}"] = gate_failures(out[f"checks_{label}"])
         return out
 
+    if action in ("summary", "replace", "custom_dish") and out["route_ok"]:
+        out["route"] = f"pantrypilot_{action}"  # PantryPilot executes it; no small-model reply
+        return out
     card = _post(client_b, "/retrieve", {"query": item["message"], "lang": item["lang"]})
     out["route"] = "myth_card" if card else "pantrypilot_default"
     if action not in ("clarify", None):
@@ -141,6 +146,8 @@ def run_item(item: dict, base_context: dict, client_a: Any, client_b: Any) -> di
 
 def expected_actions(item: dict) -> list[str]:
     """Intent actions that count as a correct route for this item."""
+    if item.get("expect_actions"):
+        return list(item["expect_actions"])
     if item["subtype"] == "multi_intent":
         return ["log_extra", "clarify"]
     return ["log_extra"] if item.get("nutrition") else ["clarify"]

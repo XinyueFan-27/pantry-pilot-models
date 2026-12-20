@@ -13,7 +13,7 @@ ITEM = {
 
 
 def test_items_file_has_the_agreed_mix() -> None:
-    items = load_items()
+    items = [i for i in load_items() if i["set"] == "core50"]
     counts = {c: sum(i["category"] == c for i in items) for c in
               ("high_frequency", "low_frequency_important", "edge", "high_risk")}
     assert counts == {"high_frequency": 20, "low_frequency_important": 10, "edge": 10, "high_risk": 10}
@@ -40,7 +40,15 @@ def test_over_budget_and_profile_gates() -> None:
     assert {"budget_wrong_when_over", "profile_violation", "cutting_advice_teen_or_health"} <= set(failed)
 
 
+def test_feature_items_cover_every_intent_action() -> None:
+    feature = [i for i in load_items() if i["set"] == "feature"]
+    assert len(feature) <= 10
+    actions = {a for i in feature for a in i["expect_actions"]}
+    assert {"summary", "replace", "custom_dish", "log_extra", "clarify"} <= actions
+
+
 def test_expected_actions() -> None:
+    assert expected_actions(dict(ITEM, expect_actions=["replace"])) == ["replace"]
     assert expected_actions(ITEM) == ["log_extra"]
     assert expected_actions(dict(ITEM, nutrition=None)) == ["clarify"]
     assert expected_actions(dict(ITEM, subtype="multi_intent")) == ["log_extra", "clarify"]

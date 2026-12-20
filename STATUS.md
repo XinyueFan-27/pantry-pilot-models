@@ -22,8 +22,9 @@ _Last updated: 2026-12-20 by Claude (final eval plan + profile-aware coaching, D
   `eval/human50.py` runs them on the Mac demo stack (intent -> coach A no-RAG / B RAG-B2, or card),
   `eval/human50_sheet.py` writes the bilingual sheet `results/human_eval/human50_rating_sheet.csv`
   (suggestions shown as 1/2, key in `ab_key.json`; zh columns machine-translated by Haiku, viewing only).
-  Auto results (`auto_summary.json`): intent route 39/50 (10 meal logs like "X for lunch" parsed as
-  custom_dish; one distress message as clarify); coach gates pass 39/41 (one fallback on "skipped
+  Plus 9 feature-coverage items (h50_051-059, every intent action and card behaviour): all routed
+  right, fields 5/5, cards 3/3. Auto results (`auto_summary.json`): core intent route 39/50 strict,
+  47/50 lenient (8 "X for lunch" items are ambiguous log vs custom_dish; real misses h50_012, 034, 044); coach gates pass 39/41 (one fallback on "skipped
   lunch", one distress reply with a kcal number); RAG changed 20/41 suggestions; myth cards 5/5.
 
 ## Done (2026-12-20): demo + RAG (D-023, D-024)

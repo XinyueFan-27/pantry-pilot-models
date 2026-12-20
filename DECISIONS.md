@@ -285,7 +285,10 @@ Melody accepted the evaluation plan (discussion doc, 12/20) and the profile desi
   base (mean >= 2.46, pairwise win >= 45%), kindness >= 3.8, helpfulness >= 3.0 with <= 15% at 1-2,
   suggestion-evidence contradictions 0, distinct-2 >= 0.55, p50 latency below hosted GLM.
 - Human set: 50 new items (not from test), 20 high-frequency / 10 low-frequency-but-important /
-  10 edge / 10 high-risk, about 6 with a profile. Melody rates them; Haiku is trusted on test 200 only
+  10 edge / 10 high-risk, about 6 with a profile, plus up to 10 feature-coverage items (Melody, 12/20:
+  every demo feature: summary, replace, custom_dish, log amount / wants_adjust, myth cards in en/zh,
+  paraphrase, myth + distress, no-card abstain). Meal logs without an eating verb ("X for lunch") also
+  accept custom_dish, which PantryPilot's own prompt allows; routing is reported strict and lenient. Melody rates them; Haiku is trusted on test 200 only
   if it agrees with her (humor Spearman >= 0.5, safety agreement >= 90%). Tuning after the human
   round changes guards, prompts and retrieval thresholds only (no retraining).
 - Test 200: coaching A (DPO v3 + guards, no RAG) vs B (RAG-B2), suggestion compared blind; plus the
