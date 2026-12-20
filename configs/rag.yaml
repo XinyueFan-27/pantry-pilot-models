@@ -1,0 +1,62 @@
+cards: data/rag/myth_cards.yaml
+raw: data/rag/raw
+chunks: data/rag/chunks.jsonl
+index: data/rag/index
+queries: data/rag/eval_queries.jsonl
+pool: data/rag/eval_pool.jsonl
+metrics: results/rag_eval/metrics.json
+files:
+  DGA: dga_2025_2030.pdf
+  DGA_SERVINGS: dga_serving_sizes.pdf
+  ISSN_PROTEIN: issn_protein_2017.pdf
+  ISSN_TIMING: issn_timing_2017.xml
+  ISSN_DIETS: issn_diets_bodycomp_2017.xml
+  ISSN_MEALFREQ: issn_meal_frequency_2011.xml
+  ISSN_CAFFEINE: issn_caffeine_2021.xml
+chunking: {max_words: 300, overlap_words: 40, min_words: 25}
+headings:
+  - Message from the Secretaries
+  - Prioritize Protein Foods at Every Meal
+  - Consume Dairy
+  - Eat the Right Amount for You
+  - Gut Health
+  - Eat Vegetables & Fruits Throughout the Day
+  - Incorporate Healthy Fats
+  - Focus on Whole Grains
+  - Limit Highly Processed Foods, Added Sugars, & Refined Carbohydrates
+  - Added Sugars
+  - Sodium
+  - Limit Alcoholic Beverages
+  - Infancy & Early Childhood (Birth–4 Years)
+  - Introducing Food to Infants & Toddlers
+  - Middle Childhood (5–10 Years)
+  - Adolescence (11–18 Years)
+  - Young Adulthood
+  - Pregnant Women
+  - Lactating Women
+  - Older Adults
+  - Individuals with Chronic Disease
+  - Vegetarians & Vegans
+synonyms:
+  carb: carbohydrate
+  late night: night
+  midnight: night
+  soda: sugar sweetened beverage
+  soft drink: sugar sweetened beverage
+  keto: ketogenic
+  sugar drinks: sugar sweetened beverage
+  supper: dinner
+models:
+  bge-small-en:
+    name: BAAI/bge-small-en-v1.5
+    prefixes: {en: "Represent this sentence for searching relevant passages: "}
+  bge-small-zh:
+    name: BAAI/bge-small-zh-v1.5
+    prefixes: {zh: "为这个句子生成表示以用于检索相关文章："}
+  qwen3-0.6b:
+    name: Qwen/Qwen3-Embedding-0.6B
+    prefixes:
+      en: &instruction "Instruct: Given a nutrition question or meal, retrieve relevant evidence and dietary guidance\nQuery: "
+      zh: *instruction
+thresholds: {min_dense_score: 0.55, min_bm25_score: 5.0}
+meal: {protein_g: 10, kcal: 200, carbs_share: 0.60, fat_share: 0.45}
