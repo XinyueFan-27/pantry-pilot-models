@@ -24,3 +24,12 @@ def test_correct_reply_untouched():
     c, s, fixed = repair_budget("Nice. You still have 900 kcal left.", "Enjoy dinner.", OK)
     assert not fixed and c == "Nice. You still have 900 kcal left."
     assert repair_budget("Tasty.", "Eat greens.", OK)[2] is False  # no claim needed under target
+
+
+def test_wrong_claim_in_suggestion_removed_when_comment_is_right():
+    c, s, fixed = repair_budget(
+        "Cheesecake shows up, putting you 101 kcal over your target.",
+        "Enjoy a light dinner. You still have 100 kcal remaining.",
+        {"situation": "over", "kcal_left_after": -101},
+    )
+    assert fixed and s == "Enjoy a light dinner." and "101 kcal over" in c

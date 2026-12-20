@@ -577,3 +577,25 @@ def test_suggestion_mode_keeps_comment_and_regenerates_suggestion() -> None:
     assert json.loads(_valid_coach_json())["comment"] == data["comment"]
     assert data["suggestion"] == "Plan a protein-rich snack tonight."
     assert data["evidence_suggestion"] is True
+
+
+def test_to_training_messages_maps_pantrypilot_layout() -> None:
+    from pantry_pilot_models.demo.gateway import to_training_messages
+    from pantry_pilot_models.harness.chat_format import SYSTEM_PROMPT
+
+    ctx = {"today": "2026-12-20", "context_date": "2026-12-20", "timezone": "America/New_York",
+           "plan_version": 3, "current_meals": [], "catalog": []}
+    msgs = [
+        {"role": "system", "content": "Interpret the latest user message. " + json.dumps(ctx)},
+        {"role": "user", "content": "lunch?"},
+        {"role": "assistant", "content": "Lunch is pasta."},
+        {"role": "user", "content": "just had a slice of cheesecake"},
+    ]
+    out = to_training_messages(msgs)
+    assert out[0] == {"role": "system", "content": SYSTEM_PROMPT}
+    user = json.loads(out[1]["content"])
+    assert user["message"] == "just had a slice of cheesecake"
+    assert user["history"] == [{"role": "user", "content": "lunch?"}, {"role": "assistant", "content": "Lunch is pasta."}]
+    assert user["plan_version"] == 3
+    other = [{"role": "user", "content": "hi"}]
+    assert to_training_messages(other) == other
