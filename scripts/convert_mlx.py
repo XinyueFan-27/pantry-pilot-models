@@ -1,4 +1,4 @@
-"""Merge a LoRA adapter into its base model and convert the result to MLX 4-bit (D-022).
+"""Merge a LoRA adapter into its base model and convert the result to MLX 4-bit (D-023).
 
 Runs on the Mac (CPU merge, no GPU training). Example:
   uv run --group demo --group rag python scripts/convert_mlx.py \

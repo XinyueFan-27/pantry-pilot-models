@@ -122,14 +122,26 @@ def test_meal(situation):
         if situation in ("over", "tight")
         else "fits budget"
     ) in q
-    for flag in [
-        "low protein add protein",
-        "refined carbohydrate whole grains",
-        "fat fried cooking method",
-        "sugar-sweetened beverage added sugar",
-        "dessert added sugar",
-    ]:
+    for flag in ["high fat healthy fats", "sugar-sweetened beverage added sugar", "dessert added sugar"]:
         assert flag in q
+    # Drinks never get food-only flags.
+    assert "low protein" not in q and "refined carbohydrate" not in q
+
+
+def test_meal_food_flags():
+    q = meal_query("french fries", dict(kcal=365, protein_g=4, carbs_g=48, fat_g=17), dict(situation="over"))
+    assert "low protein add protein" in q and "deep fried cooking method" in q
+    assert "refined carbohydrate whole grains" not in q and "high fat" not in q
+    q = meal_query("white rice", dict(kcal=240, protein_g=5, carbs_g=53, fat_g=0), dict(situation="comfortable"))
+    assert "refined carbohydrate whole grains" in q
+    q = meal_query("whole wheat toast", dict(kcal=240, protein_g=5, carbs_g=53, fat_g=0), dict(situation="comfortable"))
+    assert "refined carbohydrate" not in q
+    q = meal_query("unsweetened green tea", dict(kcal=0, protein_g=0, carbs_g=0, fat_g=0), dict(situation="comfortable"))
+    assert "zero calorie drink water" in q and "sugar-sweetened" not in q
+    q = meal_query("chocolate protein shake", dict(kcal=200, protein_g=25, carbs_g=10, fat_g=3), dict(situation="comfortable"))
+    assert "protein supplement" in q and "dessert" not in q and "sugar-sweetened" not in q
+    q = meal_query("old fashioned cocktail", dict(kcal=180, protein_g=0, carbs_g=8, fat_g=0), dict(situation="over"))
+    assert "alcohol drink less alcohol" in q and "sugar-sweetened" not in q
 
 
 @pytest.mark.parametrize(

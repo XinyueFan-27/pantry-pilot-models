@@ -1,4 +1,4 @@
-"""Inference backends for the local PantryPilot demo gateway (D-022)."""
+"""Inference backends for the local PantryPilot demo gateway (D-023)."""
 
 from __future__ import annotations
 

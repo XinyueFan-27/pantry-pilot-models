@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-20 by Codex (D-023 retrieval)_
+_Last updated: 2026-12-20 by Codex (D-024 retrieval)_
 
 ## Current phase
 
@@ -8,7 +8,7 @@ _Last updated: 2026-12-20 by Codex (D-023 retrieval)_
 
 ## Done (2026-12-20)
 
-- D-023 corpus, meal queries, BM25/dense/RRF search, pooling and evaluation CLIs.
+- D-024 corpus, meal queries, BM25/dense/RRF search, pooling and evaluation CLIs.
   Built 395 chunks (365 English, 30 Chinese). All 335 tests passed offline.
 - Next for RAG is to build real indexes, label pooled results and tune abstention.
   BM25 5.0 and cosine 0.55 are provisional. No models downloaded or quality results yet.

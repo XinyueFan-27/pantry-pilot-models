@@ -268,7 +268,10 @@ def build_corpus(cfg: dict) -> list[dict]:
             else pdf_sections(path, key, cfg["headings"])
         )
         serial = 0
+        excluded = set(cfg.get("exclude_sections", []))
         for title, page, paragraphs in sections:
+            if title in excluded:
+                continue
             for text in chunk_text(paragraphs, **cfg["chunking"]):
                 serial += 1
                 chunks.append(

@@ -1,4 +1,4 @@
-# Local model gateway configuration for the PantryPilot demo (D-022, D-023).
+# Local model gateway configuration for the PantryPilot demo (D-023, D-024).
 # PantryPilot's default MODEL_BASE_URL is http://127.0.0.1:8081/v1.
 
 host: "127.0.0.1"
@@ -19,7 +19,7 @@ seed: 13
 retry_seed: 29
 
 rag:
-  # off | card | input (D-023 plan B injects evidence into the coaching user prompt)
+  # off | card | input (D-024 plan B injects evidence into the coaching user prompt)
   mode: "input"
   config_path: "configs/rag.yaml"
   chunks_path: "data/rag/chunks.jsonl"

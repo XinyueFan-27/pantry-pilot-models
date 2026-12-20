@@ -1,4 +1,4 @@
-"""Compare MLX 4-bit coaching outputs with the Colab bf16 test predictions (D-022 quantization check).
+"""Compare MLX 4-bit coaching outputs with the Colab bf16 test predictions (D-023 quantization check).
 
   uv run --group demo python scripts/check_mlx.py --model models/mlx/coach-dpo-v3-4bit \
       --records data/coaching/test.jsonl --colab results/coaching_eval/test_predictions_dpo.jsonl --n 20

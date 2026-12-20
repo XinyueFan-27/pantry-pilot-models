@@ -1,4 +1,4 @@
-"""Unit tests for the local PantryPilot model gateway (D-022, D-023)."""
+"""Unit tests for the local PantryPilot model gateway (D-023, D-024)."""
 
 from __future__ import annotations
 

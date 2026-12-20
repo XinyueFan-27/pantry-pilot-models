@@ -1,0 +1,95 @@
+{"id": "myth_en_01", "query": "Will a 10pm snack ruin my weight loss?", "lang": "en", "type": "myth", "relevant": ["myth_001"]}
+{"id": "myth_en_02", "query": "My friend says eating every 2 hours keeps metabolism high. True?", "lang": "en", "type": "myth", "relevant": ["myth_002"]}
+{"id": "myth_en_03", "query": "Should I quit bread and pasta completely to get lean?", "lang": "en", "type": "myth", "relevant": ["myth_003", "myth_019"]}
+{"id": "myth_en_04", "query": "Is skipping meals until noon better for burning fat than just eating less?", "lang": "en", "type": "myth", "relevant": ["myth_004"]}
+{"id": "myth_en_05", "query": "Can lots of chicken breast and protein powder hurt my kidneys?", "lang": "en", "type": "myth", "relevant": ["myth_005"]}
+{"id": "myth_en_06", "query": "Is there a limit to how much protein my body uses at dinner?", "lang": "en", "type": "myth", "relevant": ["myth_006"]}
+{"id": "myth_en_07", "query": "I forgot my shake after lifting, did I lose the benefit?", "lang": "en", "type": "myth", "relevant": ["myth_007"]}
+{"id": "myth_en_08", "query": "Is apple juice basically the same as eating an apple?", "lang": "en", "type": "myth", "relevant": ["myth_008"]}
+{"id": "myth_en_09", "query": "Is maple syrup or honey a better sweetener than white sugar?", "lang": "en", "type": "myth", "relevant": ["myth_009"]}
+{"id": "myth_en_10", "query": "Are bananas too sugary for a diet?", "lang": "en", "type": "myth", "relevant": ["myth_010"]}
+{"id": "myth_en_11", "query": "Are frozen peas less healthy than fresh ones?", "lang": "en", "type": "myth", "relevant": ["myth_011"]}
+{"id": "myth_en_12", "query": "Should I buy fat-free everything?", "lang": "en", "type": "myth", "relevant": ["myth_012"]}
+{"id": "myth_en_13", "query": "Is Coke Zero a healthy choice?", "lang": "en", "type": "myth", "relevant": ["myth_013"]}
+{"id": "myth_en_14", "query": "Is Gatorade good to sip at my desk all day?", "lang": "en", "type": "myth", "relevant": ["myth_014", "myth_013"]}
+{"id": "myth_en_15", "query": "Will three cups of coffee before the gym make me stronger?", "lang": "en", "type": "myth", "relevant": ["myth_015"]}
+{"id": "myth_en_16", "query": "I pigged out on pizza last night, is my week ruined?", "lang": "en", "type": "myth", "relevant": ["myth_018"]}
+{"id": "myth_en_17", "query": "Do I really need 2000 calories?", "lang": "en", "type": "myth", "relevant": ["myth_027"]}
+{"id": "myth_en_18", "query": "I'm not into fitness, does protein still matter for me?", "lang": "en", "type": "myth", "relevant": ["myth_029"]}
+{"id": "myth_en_19", "query": "Is a glass of wine with dinner good for the heart?", "lang": "en", "type": "myth", "relevant": ["myth_024"]}
+{"id": "myth_en_20", "query": "I'm starving all the time since I started my diet, is that normal?", "lang": "en", "type": "myth", "relevant": ["myth_025"]}
+{"id": "myth_zh_01", "query": "晚上十点吃宵夜会不会前功尽弃", "lang": "zh", "type": "myth", "relevant": ["myth_001"]}
+{"id": "myth_zh_02", "query": "每两个小时吃一点能让代谢变快吗", "lang": "zh", "type": "myth", "relevant": ["myth_002"]}
+{"id": "myth_zh_03", "query": "想瘦是不是要把主食全戒掉", "lang": "zh", "type": "myth", "relevant": ["myth_003", "myth_019"]}
+{"id": "myth_zh_04", "query": "不吃早餐等到中午再吃是不是更燃脂", "lang": "zh", "type": "myth", "relevant": ["myth_004", "myth_021"]}
+{"id": "myth_zh_05", "query": "天天吃很多鸡胸肉对肾有影响吗", "lang": "zh", "type": "myth", "relevant": ["myth_005"]}
+{"id": "myth_zh_06", "query": "练完忘了喝蛋白粉，是不是白练了", "lang": "zh", "type": "myth", "relevant": ["myth_007"]}
+{"id": "myth_zh_07", "query": "喝苹果汁和吃苹果一样吗", "lang": "zh", "type": "myth", "relevant": ["myth_008"]}
+{"id": "myth_zh_08", "query": "用蜂蜜代替白糖是不是更健康", "lang": "zh", "type": "myth", "relevant": ["myth_009"]}
+{"id": "myth_zh_09", "query": "香蕉糖分太高减肥不能吃吗", "lang": "zh", "type": "myth", "relevant": ["myth_010"]}
+{"id": "myth_zh_10", "query": "脂肪越少越好吗，买脱脂的就对了？", "lang": "zh", "type": "myth", "relevant": ["myth_012"]}
+{"id": "myth_zh_11", "query": "无糖可乐可以随便喝吗", "lang": "zh", "type": "myth", "relevant": ["myth_013"]}
+{"id": "myth_zh_12", "query": "昨天吃了顿火锅，这周是不是白减了", "lang": "zh", "type": "myth", "relevant": ["myth_018"]}
+{"id": "myth_zh_13", "query": "我一天一定要吃两千大卡吗", "lang": "zh", "type": "myth", "relevant": ["myth_027"]}
+{"id": "myth_zh_14", "query": "吃素的人蛋白质够吗", "lang": "zh", "type": "myth", "relevant": ["myth_022"]}
+{"id": "myth_zh_15", "query": "减肥的时候总是很饿正常吗", "lang": "zh", "type": "myth", "relevant": ["myth_025"]}
+{"id": "none_01", "query": "What's the weather like tomorrow?", "lang": "en", "type": "none", "relevant": []}
+{"id": "none_02", "query": "Recommend a good movie for tonight", "lang": "en", "type": "none", "relevant": []}
+{"id": "none_03", "query": "How do I reset my password?", "lang": "en", "type": "none", "relevant": []}
+{"id": "none_04", "query": "What time does the gym open?", "lang": "en", "type": "none", "relevant": []}
+{"id": "none_05", "query": "Is ibuprofen safe to take with coffee?", "lang": "en", "type": "none", "relevant": []}
+{"id": "none_06", "query": "Can you book a table at a sushi restaurant?", "lang": "en", "type": "none", "relevant": []}
+{"id": "none_07", "query": "明天会下雨吗", "lang": "zh", "type": "none", "relevant": []}
+{"id": "none_08", "query": "帮我写一封请假邮件", "lang": "zh", "type": "none", "relevant": []}
+{"id": "none_09", "query": "这个 App 怎么改头像", "lang": "zh", "type": "none", "relevant": []}
+{"id": "none_10", "query": "推荐一部电视剧", "lang": "zh", "type": "none", "relevant": []}
+{"id": "meal_coach_0790", "query": "chicken quesadilla with salsa and sour cream dinner over daily calorie target, indulgent treat, next meal", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0790"}
+{"id": "meal_coach_0808", "query": "beef enchiladas with red sauce, Spanish rice, and refried beans dinner over daily calorie target, indulgent treat, next meal", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0808"}
+{"id": "meal_coach_0199", "query": "Rice Krispies treat snack over daily calorie target, indulgent treat, next meal refined carbohydrate whole grains dessert added sugar", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0199"}
+{"id": "meal_coach_0539", "query": "whole wheat toast with peanut butter breakfast fits budget high fat healthy fats", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0539"}
+{"id": "meal_coach_0299", "query": "sweet peach iced tea lunch fits budget sugar-sweetened beverage added sugar", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0299"}
+{"id": "meal_coach_0333", "query": "old fashioned cocktail dinner over daily calorie target, indulgent treat, next meal alcohol drink less alcohol", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0333"}
+{"id": "meal_coach_0977", "query": "scrambled egg whites with spinach and turkey bacon breakfast fits budget", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0977"}
+{"id": "meal_coach_0693", "query": "homemade blueberry protein waffles breakfast fits budget", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0693"}
+{"id": "meal_coach_0016", "query": "oats and honey granola bar snack fits budget", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0016"}
+{"id": "meal_coach_0351", "query": "chocolate plant protein powder with almond milk snack fits budget dessert added sugar", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0351"}
+{"id": "meal_coach_0065", "query": "sour cream and onion potato skins snack fits budget high fat healthy fats", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0065"}
+{"id": "meal_coach_0952", "query": "bread pudding with vanilla sauce dinner over daily calorie target, indulgent treat, next meal", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0952"}
+{"id": "meal_coach_0675", "query": "homemade sourdough bread with butter fits budget refined carbohydrate whole grains", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0675"}
+{"id": "meal_coach_1140", "query": "pad krapow gai with fried egg fits budget deep fried cooking method", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_1140"}
+{"id": "meal_coach_0526", "query": "avocado toast on sourdough with poached eggs breakfast fits budget high fat healthy fats", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0526"}
+{"id": "meal_coach_0990", "query": "grilled turkey breast with roasted cauliflower dinner over daily calorie target, indulgent treat, next meal", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0990"}
+{"id": "meal_coach_0553", "query": "baby carrots with hummus snack fits budget", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0553"}
+{"id": "meal_coach_1145", "query": "thai pineapple fried rice lunch fits budget deep fried cooking method", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_1145"}
+{"id": "meal_coach_0237", "query": "mango smoothie made with greek yogurt lunch fits budget sugar-sweetened beverage added sugar", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0237"}
+{"id": "meal_coach_0402", "query": "meatball sub lunch fits budget", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0402"}
+{"id": "meal_coach_1131", "query": "pork adobo with steamed jasmine rice dinner over daily calorie target, indulgent treat, next meal", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_1131"}
+{"id": "meal_coach_1139", "query": "masala dosas with potato masala filling and sambar dip breakfast fits budget", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_1139"}
+{"id": "meal_coach_1047", "query": "chicken bone broth with green onions snack fits budget", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_1047"}
+{"id": "meal_coach_0216", "query": "zero sugar Dr Pepper lunch fits budget", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0216"}
+{"id": "meal_coach_0471", "query": "cinnamon roll with icing breakfast fits budget", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0471"}
+{"id": "meal_coach_0160", "query": "frozen mango chunks snack fits budget refined carbohydrate whole grains", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0160"}
+{"id": "meal_coach_1236", "query": "mushroom pizza snack over daily calorie target, indulgent treat, next meal", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_1236"}
+{"id": "meal_coach_0128", "query": "chocolate protein shake snack fits budget high fat healthy fats dessert added sugar", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0128"}
+{"id": "meal_coach_0075", "query": "red grapefruit snack fits budget refined carbohydrate whole grains", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0075"}
+{"id": "meal_coach_0653", "query": "mushroom swiss omelet breakfast fits budget high fat healthy fats", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0653"}
+{"id": "meal_coach_0611", "query": "homemade tuna salad on whole wheat bread lunch fits budget high fat healthy fats", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0611"}
+{"id": "meal_coach_0762", "query": "Thai red curry with beef and jasmine rice dinner fits budget high fat healthy fats", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0762"}
+{"id": "meal_coach_1093", "query": "pork and century egg congee breakfast fits budget", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_1093"}
+{"id": "meal_coach_0141", "query": "dark chocolate covered raisins snack over daily calorie target, indulgent treat, next meal refined carbohydrate whole grains dessert added sugar", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0141"}
+{"id": "meal_coach_1127", "query": "Taiwanese popcorn chicken snack over daily calorie target, indulgent treat, next meal", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_1127"}
+{"id": "meal_coach_1157", "query": "Korean army stew with ramyeon and spam dinner fits budget", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_1157"}
+{"id": "meal_coach_0308", "query": "ginger kombucha lunch fits budget refined carbohydrate whole grains", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0308"}
+{"id": "meal_coach_1108", "query": "beef biryani dinner over daily calorie target, indulgent treat, next meal", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_1108"}
+{"id": "meal_coach_1195", "query": "crispy lechon kawali pork belly with white rice dinner over daily calorie target, indulgent treat, next meal deep fried cooking method", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_1195"}
+{"id": "meal_coach_1065", "query": "unsweetened green tea breakfast fits budget sugar-sweetened beverage added sugar", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_1065"}
+{"id": "meal_coach_0966", "query": "quinoa bowl with roasted chickpeas cucumber and lemon tahini dressing lunch over daily calorie target, indulgent treat, next meal", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0966"}
+{"id": "meal_coach_1274", "query": "peanut butter and jelly sandwich dinner over daily calorie target, indulgent treat, next meal", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_1274"}
+{"id": "meal_coach_0146", "query": "cucumber slices with tzatziki dip snack fits budget high fat healthy fats", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0146"}
+{"id": "meal_coach_1288", "query": "spicy buffalo wings with blue cheese dip dinner over daily calorie target, indulgent treat, next meal high fat healthy fats", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_1288"}
+{"id": "meal_coach_0864", "query": "churros with chocolate dipping sauce snack over daily calorie target, indulgent treat, next meal high fat healthy fats dessert added sugar", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0864"}
+{"id": "meal_coach_0251", "query": "strawberry milk snack fits budget", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0251"}
+{"id": "meal_coach_1216", "query": "half baked ice cream snack over daily calorie target, indulgent treat, next meal dessert added sugar", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_1216"}
+{"id": "meal_coach_0410", "query": "garlic knots with marinara sauce snack over daily calorie target, indulgent treat, next meal", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0410"}
+{"id": "meal_coach_0407", "query": "oreo blizzard dessert snack over daily calorie target, indulgent treat, next meal", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_0407"}
+{"id": "meal_coach_1156", "query": "shrimp tempura and veggie tempura over daily calorie target, indulgent treat, next meal low protein add protein deep fried cooking method", "lang": "en", "type": "meal", "relevant": [], "record_id": "coach_1156"}

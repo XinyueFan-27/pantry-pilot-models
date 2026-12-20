@@ -37,6 +37,9 @@ headings:
   - Older Adults
   - Individuals with Chronic Disease
   - Vegetarians & Vegans
+# Political preamble, not dietary guidance: kept as a heading for splitting, never indexed.
+exclude_sections:
+  - Message from the Secretaries
 synonyms:
   carb: carbohydrate
   late night: night

@@ -261,6 +261,16 @@ class HybridRetriever:
         return hits[0] if hits else None
 
 
+_DRINK = r"\b(tea|latte|soda|juice|coffee|boba|smoothie|frappuccino|lemonade|milkshake|cola|kombucha|pepper|milk|shake)s?$|\b(soda|juice|boba|smoothie|lemonade|milkshake|cola|kombucha)\b"
+_ALCOHOL = r"\b(beer|wine|cocktail|margarita|sake|whiskey|vodka|old fashioned|mojito|sangria|ale)s?\b"
+_UNSWEETENED = r"\b(unsweetened|zero sugar|sugar[- ]free|diet|black coffee|sparkling water)\b"
+_FRIED = r"\b(fried|fries|deep[- ]fried|tempura|nuggets?|chips|crispy|popcorn chicken|wings|churros?|kawali)\b"
+_REFINED = r"\b(white bread|white rice|jasmine rice|rice krispies|pasta|noodles?|ramen|ramyeon|crackers?|bagels?|pizza|tortillas?|waffles?|pancakes?|cereal|knots|biryani|congee|dosas?|sourdough|bun|roll|croissant|sub|quesadilla|enchiladas?|spanish rice|fried rice)\b"
+_WHOLE = r"\b(whole[- ]wheat|whole[- ]grain|oats?|oatmeal|quinoa|brown rice|granola)\b"
+_FRUIT_VEG = r"\b(fruit|mango|grapefruit|berr(y|ies)|apple|banana|orange|grapes|carrots?|cucumber|spinach|broccoli|cauliflower|salad|vegetables?|veggies?|kale|peppers?)\b"
+_DESSERT = r"\b(cake|cookie|ice[ -]cream|donut|doughnut|chocolate|candy|pie|brownie|cheesecake|krispies? treat|cupcake|pastry|blizzard|churros?|pudding|cinnamon roll|jelly)s?\b"
+
+
 def meal_query(
     food_name: str,
     nutrition: dict,
@@ -277,19 +287,31 @@ def meal_query(
     elif budget["situation"] in ("comfortable", "no_target"):
         parts.append("fits budget")
     kcal = nutrition["kcal"]
-    if nutrition["protein_g"] < thresholds["protein_g"]:
-        if kcal >= thresholds["kcal"]:
+    name = food_name.lower()
+    drink = bool(re.search(_DRINK, name))
+    alcohol = bool(re.search(_ALCOHOL, name))
+    unsweetened = bool(re.search(_UNSWEETENED, name))
+    if nutrition["protein_g"] < thresholds["protein_g"] and kcal >= thresholds["kcal"]:
+        if not (drink or alcohol):
             parts.append("low protein add protein")
-        if kcal > 0 and 4 * nutrition["carbs_g"] >= thresholds["carbs_share"] * kcal:
-            parts.append("refined carbohydrate whole grains")
-    if kcal > 0 and 9 * nutrition["fat_g"] >= thresholds["fat_share"] * kcal:
-        parts.append("fat fried cooking method")
-    if re.search(r"\b(tea|latte|soda|juice|coffee|boba|smoothie)s?\b", food_name, re.I):
+    if re.search(_REFINED, name) and not re.search(_WHOLE, name):
+        parts.append("refined carbohydrate whole grains")
+    if re.search(_FRUIT_VEG, name) and not drink:
+        parts.append("vegetables fruits")
+    if re.search(_FRIED, name):
+        parts.append("deep fried cooking method")
+    elif kcal > 0 and 9 * nutrition["fat_g"] >= thresholds["fat_share"] * kcal:
+        parts.append("high fat healthy fats")
+    if alcohol:
+        parts.append("alcohol drink less alcohol")
+    elif unsweetened:
+        parts.append("zero calorie drink water")
+    elif drink and "protein" not in name:
         parts.append("sugar-sweetened beverage added sugar")
-    if re.search(
-        r"\b(cake|cookie|ice[ -]cream|donut|chocolate|candy|pie|brownie)s?\b",
-        food_name,
-        re.I,
-    ):
+    if re.search(_DESSERT, name) and "protein" not in name:
         parts.append("dessert added sugar")
+    if re.search(r"\b(granola bars?|flavou?red yogurt|cereal bars?)\b", name):
+        parts.append("added sugar food label")
+    if "protein" in name and re.search(r"\b(powder|shake|bar)s?\b", name):
+        parts.append("protein supplement")
     return " ".join(parts)

@@ -1,4 +1,4 @@
-"""Nutrition evidence for the coaching demo (D-023)."""
+"""Nutrition evidence for the coaching demo (D-024)."""
 
 import json
 from pathlib import Path

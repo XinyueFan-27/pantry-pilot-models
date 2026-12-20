@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Launch the local PantryPilot model gateway (D-022) and print the PantryPilot start command.
+# Launch the local PantryPilot model gateway (D-023) and print the PantryPilot start command.
 # Does not start PantryPilot itself.
 set -euo pipefail
 

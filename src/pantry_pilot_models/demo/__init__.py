@@ -1,4 +1,4 @@
-"""Local demo model gateway package (D-022, D-023)."""
+"""Local demo model gateway package (D-023, D-024)."""
 
 from .backends import Backend, FakeBackend, MlxBackend
 

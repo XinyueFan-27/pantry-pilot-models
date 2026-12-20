@@ -69,6 +69,7 @@ data/rag/raw/
 data/rag/index/
 
 # Local merged/MLX models (D-022)
-models/
+models
 data/rag/chunks.jsonl
 data/rag/eval_pool.jsonl
+data/rag/eval_pool*.jsonl

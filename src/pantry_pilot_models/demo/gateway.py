@@ -1,4 +1,4 @@
-"""FastAPI model gateway serving PantryPilot intent and coaching models (D-022, D-023)."""
+"""FastAPI model gateway serving PantryPilot intent and coaching models (D-023, D-024)."""
 
 from __future__ import annotations
 
