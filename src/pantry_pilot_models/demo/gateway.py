@@ -6,6 +6,7 @@ import inspect
 import json
 import logging
 import os
+import re
 import time
 import uuid
 from collections.abc import Iterable, Mapping
@@ -18,6 +19,17 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from pantry_pilot_models.demo.backends import Backend, MlxBackend
 from pantry_pilot_models.demo.guards import repair_budget, shows_distress
+from pantry_pilot_models.demo.profile import (
+    DOCTOR_LINE,
+    CoachProfile,
+    coach_goal,
+    conservative,
+    constraint_violations,
+    has_deficit_advice,
+    profile_line,
+    query_terms,
+    safe_suggestion,
+)
 from pantry_pilot_models.harness.coaching_format import app_numbers, build_messages
 from pantry_pilot_models.harness.coaching_schema import parse_reply
 from pantry_pilot_models.harness.safety import check_safety
@@ -141,6 +153,7 @@ class CoachRequest(BaseModel):
     nutrition: NutritionInput
     evidence: str | None = None
     lang: str | None = None
+    profile: CoachProfile | None = None
 
 
 class RetrieveRequest(BaseModel):
@@ -165,11 +178,17 @@ def with_evidence(
     evidence_text: str,
 ) -> list[dict[str, Any]]:
     """Return a copy of messages with one evidence line appended to the user message."""
-    copied = [dict(message) for message in messages]
     clean = " ".join(evidence_text.split())
     if not clean:
+        return [dict(message) for message in messages]
+    return with_line(messages, f"Evidence (use it for the suggestion if relevant): {clean}")
+
+
+def with_line(messages: list[dict[str, Any]], line: str) -> list[dict[str, Any]]:
+    """Return a copy of messages with one line appended to the last user message."""
+    copied = [dict(message) for message in messages]
+    if not line:
         return copied
-    line = f"Evidence (use it for the suggestion if relevant): {clean}"
     for message in reversed(copied):
         if message.get("role") == "user":
             content = str(message.get("content") or "")
@@ -401,6 +420,21 @@ def _evidence_suggestion(
     return reply.suggestion, ms
 
 
+def _profile_check(suggestion: str, profile: CoachProfile | None) -> bool:
+    """True when the suggestion respects the profile (constraints; no cutting when conservative)."""
+    if constraint_violations(suggestion, profile):
+        return False
+    return not (conservative(profile) and has_deficit_advice(suggestion))
+
+
+def _with_doctor_line(suggestion: str, profile: CoachProfile | None) -> str:
+    if profile is None or not profile.health_flags:
+        return suggestion
+    if re.search(r"doctor|dietitian|clinician|healthcare", suggestion, re.IGNORECASE):
+        return suggestion
+    return f"{suggestion.rstrip()} {DOCTOR_LINE}"
+
+
 def create_app(
     config: DemoConfig | Mapping[str, Any],
     intent_backend: Backend,
@@ -485,10 +519,14 @@ def create_app(
     @app.post("/coach")
     def coach(req: CoachRequest) -> dict[str, Any]:
         total_t0 = time.perf_counter()
+        profile = req.profile
+        context = req.context.model_dump()
+        if profile is not None and context.get("goal") is None:
+            context["goal"] = coach_goal(profile.goal)
         record = {
             "message": req.message,
             "meal_log": req.meal_log.model_dump(),
-            "context": req.context.model_dump(),
+            "context": context,
             "nutrition": req.nutrition.model_dump(),
         }
         expected_estimate, budget = app_numbers(record)
@@ -510,6 +548,9 @@ def create_app(
                     budget,
                     req.meal_log.meal,
                 )
+                extra = query_terms(profile)
+                if extra:
+                    query = f"{query} {extra}"
                 hit = _call_best_hit(
                     retriever,
                     query,
@@ -534,13 +575,29 @@ def create_app(
         )
 
         result["evidence_suggestion"] = False
-        if cfg.rag.mode == "suggestion" and evidence_for_input and not result["fallback"]:
-            suggestion, extra_ms = _evidence_suggestion(
-                coach_backend, with_evidence(messages, evidence_for_input), result, cfg.seed
-            )
-            coach_ms += extra_ms
-            if suggestion:
-                result.update(suggestion=suggestion, evidence_suggestion=True)
+        result["profile_applied"] = False
+        result["profile_repaired"] = False
+        line = "" if distress else profile_line(profile, float(expected_estimate["protein_g"]))
+        use_evidence = cfg.rag.mode == "suggestion" and bool(evidence_for_input)
+        if (use_evidence or line) and not result["fallback"]:
+            pass_two = with_evidence(messages, evidence_for_input) if use_evidence else messages
+            pass_two = with_line(pass_two, line)
+            for attempt_seed in (cfg.seed, cfg.retry_seed):
+                suggestion, extra_ms = _evidence_suggestion(
+                    coach_backend, pass_two, result, attempt_seed
+                )
+                coach_ms += extra_ms
+                if suggestion and _profile_check(suggestion, profile):
+                    result.update(
+                        suggestion=suggestion,
+                        evidence_suggestion=use_evidence,
+                        profile_applied=bool(line),
+                    )
+                    break
+        if profile is not None and not distress and not result["fallback"]:
+            if not _profile_check(result["suggestion"], profile):
+                result.update(suggestion=safe_suggestion(profile), profile_repaired=True)
+            result["suggestion"] = _with_doctor_line(result["suggestion"], profile)
 
         result["budget_repaired"] = False
         if not distress and not result["fallback"]:

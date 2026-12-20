@@ -1,0 +1,84 @@
+From d64d0c8021ac5e68b2633421c397e3800dcc5fa5 Mon Sep 17 00:00:00 2001
+From: Melody Fan <Fanxy27@outlook.com>
+Date: Sun, 20 Dec 2026 11:37:44 -0500
+Subject: [PATCH] Demo: send goal and the coaching profile slice to the local
+ gateway (pantry-pilot-models D-025)
+
+---
+ app/local_coach.py | 44 ++++++++++++++++++++++++++++++++++++++------
+ 1 file changed, 38 insertions(+), 6 deletions(-)
+
+diff --git a/app/local_coach.py b/app/local_coach.py
+index f4f1f37..3dc3a0d 100644
+--- a/app/local_coach.py
++++ b/app/local_coach.py
+@@ -26,16 +26,46 @@ def _post(path, payload):
+         return None
+ 
+ 
++def _coach_goal(goal):
++    return {'lose_fat': 'lose', 'build_muscle': 'gain', 'maintain': 'maintain', 'tone_up': 'maintain'}.get(goal)
++
++
++def _life_stage(profile):
++    if 'pregnant_or_breastfeeding' in profile.health_flags:
++        return 'pregnant_lactating'
++    if profile.age is not None and profile.age < 18:
++        return 'teen'
++    if profile.age is not None and profile.age >= 65:
++        return 'older'
++    return 'adult'
++
++
+ def day_context(store, date):
+-    """Daily calorie target and calories already logged today, before this food."""
++    """Goal, daily calorie target and calories logged today before this food, plus the profile slice.
++
++    Height, weight, age and sex stay here: they reach the model only through the computed targets
++    and a coarse life stage (pantry-pilot-models D-025).
++    """
+     day = calendar.parse_date(date)
+     snapshot = store.day_snapshot(date, calendar.monday(day).isoformat())
+     eaten = round(sum(r['eaten']['kcal'] for r in snapshot['logs']))
++    protein_eaten = round(sum(r['eaten'].get('protein_g') or 0 for r in snapshot['logs']))
+     plan = snapshot['plan']
+-    if plan is None:
+-        return {'daily_target_kcal': None, 'eaten_kcal_before': eaten}
+-    target = Profile(**plan['profile']).targets_for(day.isoweekday(), plan.get('day_types'))
+-    return {'daily_target_kcal': round(target.kcal_max), 'eaten_kcal_before': eaten}
++    profile = Profile(**(plan['profile'] if plan else store.settings()['profile']))
++    target = profile.targets_for(day.isoweekday(), plan.get('day_types') if plan else None) if plan else None
++    context = {'goal': _coach_goal(profile.goal),
++               'daily_target_kcal': round(target.kcal_max) if target else None,
++               'eaten_kcal_before': eaten}
++    coach_profile = {
++        'goal': profile.goal, 'life_stage': _life_stage(profile), 'diet_style': profile.diet_style,
++        'allergens': list(profile.allergens), 'excluded_ingredients': list(profile.excluded_ingredients),
++        'dislikes': list(profile.dislikes), 'liked_proteins': list(profile.liked_proteins),
++        'liked_foods': list(profile.liked_foods), 'cuisine_preference': profile.cuisine_preference,
++        'health_flags': list(profile.health_flags),
++        'protein_target_g': target.protein_min if target else profile.protein_min,
++        'protein_eaten_before_g': protein_eaten,
++    }
++    return context, coach_profile
+ 
+ 
+ def coach_reply(store, message, draft, meal=None):
+@@ -44,11 +74,13 @@ def coach_reply(store, message, draft, meal=None):
+     if not enabled() or not nutrition:
+         return None
+     amount = f"{draft.get('amount') or 1} {draft.get('unit') or 'serving'}"
++    context, coach_profile = day_context(store, draft['date'])
+     data = _post('/coach', {
+         'message': message,
+         'meal_log': {'food_name': draft['name'], 'amount': amount, 'meal': meal},
+-        'context': day_context(store, draft['date']),
++        'context': context,
+         'nutrition': {k: nutrition[k] for k in ('kcal', 'protein_g', 'carbs_g', 'fat_g')},
++        'profile': coach_profile,
+     })
+     if not data or data.get('fallback'):
+         return None
+-- 
+2.50.1 (Apple Git-155)
+

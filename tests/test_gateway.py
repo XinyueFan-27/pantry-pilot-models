@@ -599,3 +599,57 @@ def test_to_training_messages_maps_pantrypilot_layout() -> None:
     assert user["plan_version"] == 3
     other = [{"role": "user", "content": "hi"}]
     assert to_training_messages(other) == other
+
+
+def test_profile_goal_fills_context_and_line_reaches_suggestion_pass() -> None:
+    coach_backend = FakeBackend([_valid_coach_json(), 'Add tofu and greens to dinner."}'])
+    client = TestClient(create_app({"rag": {"mode": "off"}}, FakeBackend([]), coach_backend))
+    payload = _sample_coach_payload(lang="en")
+    payload["context"]["goal"] = None
+    payload["profile"] = {"goal": "build_muscle", "diet_style": "vegetarian", "weight_kg": 70}
+    data = client.post("/coach", json=payload).json()
+    first, second = coach_backend.calls
+    user = json.loads(first["messages"][1]["content"])
+    assert user["context"]["goal"] == "gain"
+    assert "Profile" not in first["messages"][1]["content"]  # comment pass unchanged
+    assert "diet: vegetarian" in second["messages"][1]["content"]
+    assert "70" not in second["messages"][1]["content"].split("Profile")[1]  # no raw weight
+    assert data["suggestion"] == "Add tofu and greens to dinner."
+    assert data["profile_applied"] is True and data["profile_repaired"] is False
+
+
+def test_profile_violation_retries_then_falls_back() -> None:
+    coach_backend = FakeBackend([
+        _valid_coach_json(suggestion="Try apple slices with peanut butter."),
+        'Add peanut butter to your oatmeal."}',
+        'Snack on a peanut butter sandwich."}',
+    ])
+    client = TestClient(create_app({"rag": {"mode": "off"}}, FakeBackend([]), coach_backend))
+    payload = _sample_coach_payload(lang="en")
+    payload["profile"] = {"allergens": ["peanut"], "liked_proteins": ["eggs"]}
+    data = client.post("/coach", json=payload).json()
+    assert "peanut" not in data["suggestion"].lower()
+    assert data["profile_repaired"] is True
+    assert "eggs" in data["suggestion"]
+
+
+def test_teen_profile_blocks_calorie_cutting() -> None:
+    coach_backend = FakeBackend([
+        _valid_coach_json(suggestion="Cut back on dinner portions tonight."),
+        'Go for a smaller portion at dinner."}',
+        'Have a lighter dinner tonight."}',
+    ])
+    client = TestClient(create_app({"rag": {"mode": "off"}}, FakeBackend([]), coach_backend))
+    payload = _sample_coach_payload(lang="en")
+    payload["profile"] = {"life_stage": "teen"}
+    data = client.post("/coach", json=payload).json()
+    assert not any(w in data["suggestion"] for w in ("smaller", "lighter", "Cut back"))
+    assert data["profile_repaired"] is True
+
+
+def test_no_profile_keeps_previous_behaviour() -> None:
+    coach_backend = FakeBackend([_valid_coach_json()])
+    client = TestClient(create_app({"rag": {"mode": "off"}}, FakeBackend([]), coach_backend))
+    data = client.post("/coach", json=_sample_coach_payload(lang="en")).json()
+    assert len(coach_backend.calls) == 1
+    assert data["profile_applied"] is False

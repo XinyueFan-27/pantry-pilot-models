@@ -1,10 +1,24 @@
 # Status
 
-_Last updated: 2026-12-20 by Claude (demo + RAG, D-023/D-024)_
+_Last updated: 2026-12-20 by Claude (final eval plan + profile-aware coaching, D-025)_
 
 ## Current phase
 
 `ChatIntent` schema, deterministic GRPO rewards, the generation plan, the validator, shared chat formatting, and the Colab intent SFT notebook/config are in place. All 1,000 intent examples (batches 01-10) are generated and pass validation; train/val/test splits are built (721/79/200). Intent SFT reached 94% action accuracy on the 79-row validation split. The GRPO rewards and exporter are ready for Colab.
+
+## Done (2026-12-20): final eval plan + profile (D-025)
+
+- Merged the demo/RAG branch into the eval branch so the final evaluation runs on one tree.
+- Evaluation plan agreed with Melody (D-025): hard gates by code on the end-to-end gateway output,
+  experience targets by Haiku calibrated on 50 human-rated items, RAG A/B on coaching test 200,
+  intent test 200. Discussion doc: https://claude.ai/artifact/WRuZgpRt8zjppwhyCUGKjq
+- Profile-aware coaching: `demo/profile.py` (goal mapping, life stage, profile line for the B2
+  suggestion pass, allergen/diet/excluded/dislike checks with negation, no calorie cutting for teens
+  and health flags, safe fallback, retrieval terms). Gateway `/coach` accepts `profile`.
+  PantryPilot patch 0004 sends goal + profile slice (the demo had sent no goal before).
+  Smoke test on MLX (4 profiles): suggestions follow diet and protein left; teen and pregnant queries
+  retrieve the DGA life-stage sections.
+- 10 sample human-eval items in `data/eval/human50_samples.jsonl` for Melody's review.
 
 ## Done (2026-12-20): demo + RAG (D-023, D-024)
 
@@ -152,10 +166,13 @@ _Last updated: 2026-12-20 by Claude (demo + RAG, D-023/D-024)_
 
 ## Next
 
-1. Merge the eval branch (notebook now clones `main` again).
-2. Pick the demo model (SFT v2 or DPO v3; they tie) and wire it into the demo with USDA + RAG.
-3. Report: coaching eval tables (hard metrics + Haiku pairwise/ratings + judge calibration).
-4. Intent: GRPO stays a preliminary experiment (SFT is the main result); optional test eval.
+1. Melody reviews the 10 sample items; then write all 50 (20/10/10/10, ~6 with a profile), run them
+   end to end on the Mac and export a bilingual rating sheet (D-025).
+2. Melody rates the 50; tune guards / prompts / thresholds only; rerun the 50.
+3. Test 200: coaching A (no RAG) vs B (RAG-B2) with guards, intent test 200, Haiku judge,
+   Haiku-vs-human agreement. Results in `results/final_eval/`.
+4. Report: coaching eval tables (hard metrics + Haiku pairwise/ratings + judge calibration).
+5. Intent: GRPO stays a preliminary experiment (SFT is the main result).
 
 ## Pitfalls
 - Coaching judges: glm-4-flash and Llama-3.1-8B pick position A in >90% of pairwise items (unusable for pairwise; ratings OK). glm-4.7-flash is overloaded (429/1305). Claude Haiku 5.5 judge added (`--judge claude`, needs ANTHROPIC_API_KEY, `uv sync --group eval`).

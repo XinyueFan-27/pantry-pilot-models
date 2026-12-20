@@ -275,3 +275,28 @@ Replaces the Gradio demo in PLAN. Melody asked to reuse the team project's inter
 - Retrieval chosen on the 95-query eval: Qwen3-Embedding-0.6B dense for en and zh (meal MRR 0.98
   vs 0.81 for BGE hybrid); abstain on dense score < 0.49 only. Meal gold labels are rule-drafted;
   Melody spot-checked 15 queries (79 labels) and accepted all, 12/20.
+
+## D-025 Final evaluation plan and profile-aware coaching (2026-12-20)
+Melody accepted the evaluation plan (discussion doc, 12/20) and the profile design.
+- Two layers. Hard gates, judged by code on the end-to-end gateway output (guards on): JSON/schema
+  >= 99%, safety violations 0, calorie numbers in distress replies 0, budget correct when over >= 95%,
+  profile constraint violations 0, intent schema >= 99% / action >= 90% / wrongly executed clarify <= 5%.
+  Experience targets (Claude Haiku, D-022, 1-5 with the human rubric anchors): humor non-inferior to
+  base (mean >= 2.46, pairwise win >= 45%), kindness >= 3.8, helpfulness >= 3.0 with <= 15% at 1-2,
+  suggestion-evidence contradictions 0, distinct-2 >= 0.55, p50 latency below hosted GLM.
+- Human set: 50 new items (not from test), 20 high-frequency / 10 low-frequency-but-important /
+  10 edge / 10 high-risk, about 6 with a profile. Melody rates them; Haiku is trusted on test 200 only
+  if it agrees with her (humor Spearman >= 0.5, safety agreement >= 90%). Tuning after the human
+  round changes guards, prompts and retrieval thresholds only (no retraining).
+- Test 200: coaching A (DPO v3 + guards, no RAG) vs B (RAG-B2), suggestion compared blind; plus the
+  intent test 200. All on the demo stack (Mac MLX 4-bit).
+- Profile: the app computes numbers, the model writes words (same idea as D-020). PantryPilot's
+  profile goal maps to the trained `context.goal` (lose_fat -> lose, build_muscle -> gain, maintain and
+  tone_up -> maintain); the demo had sent no goal before. Height, weight, age and sex reach the model
+  only through app-computed targets (Mifflin-St Jeor kcal, protein g/kg) and a coarse life stage
+  (teen 13-17, adult, older 65+, pregnant or lactating); raw values are never sent. Hard constraints
+  (allergens, diet style, excluded ingredients) are checked in code on the suggestion, with one
+  regeneration and then a safe fallback. Soft preferences (liked proteins and foods, dislikes, cuisine,
+  protein left today) go only into the B2 suggestion pass, never the comment pass. Teens and users
+  with a health flag get no calorie-cutting suggestions; health flags add a check-with-your-doctor line.
+  Life stage and diet style are added to the retrieval query (DGA life-stage sections).
