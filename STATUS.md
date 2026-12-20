@@ -18,7 +18,13 @@ _Last updated: 2026-12-20 by Claude (final eval plan + profile-aware coaching, D
   PantryPilot patch 0004 sends goal + profile slice (the demo had sent no goal before).
   Smoke test on MLX (4 profiles): suggestions follow diet and protein left; teen and pregnant queries
   retrieve the DGA life-stage sections.
-- 10 sample human-eval items in `data/eval/human50_samples.jsonl` for Melody's review.
+- Human set (D-025): 50 items in `data/eval/human50.jsonl` (Melody approved the 10 samples).
+  `eval/human50.py` runs them on the Mac demo stack (intent -> coach A no-RAG / B RAG-B2, or card),
+  `eval/human50_sheet.py` writes the bilingual sheet `results/human_eval/human50_rating_sheet.csv`
+  (suggestions shown as 1/2, key in `ab_key.json`; zh columns machine-translated by Haiku, viewing only).
+  Auto results (`auto_summary.json`): intent route 39/50 (10 meal logs like "X for lunch" parsed as
+  custom_dish; one distress message as clarify); coach gates pass 39/41 (one fallback on "skipped
+  lunch", one distress reply with a kcal number); RAG changed 20/41 suggestions; myth cards 5/5.
 
 ## Done (2026-12-20): demo + RAG (D-023, D-024)
 
@@ -49,6 +55,8 @@ _Last updated: 2026-12-20 by Claude (final eval plan + profile-aware coaching, D
   (p90 3.7 vs 12.6 s), all replies valid.
 
 ## Pitfalls
+
+- Distress replies: the gateway skips budget repair but does not strip kcal numbers (h50_044). Comment pass sees no profile, so it can make health claims (h50_048: mango smoothie "safe for diabetics").
 
 - PantryPilot puts the intent context inside its system prompt; the gateway maps it to the
   training layout (`to_training_messages`). Without it every intent was invalid.
@@ -166,9 +174,7 @@ _Last updated: 2026-12-20 by Claude (final eval plan + profile-aware coaching, D
 
 ## Next
 
-1. Melody reviews the 10 sample items; then write all 50 (20/10/10/10, ~6 with a profile), run them
-   end to end on the Mac and export a bilingual rating sheet (D-025).
-2. Melody rates the 50; tune guards / prompts / thresholds only; rerun the 50.
+1. Melody rates the 50 (sheet above); tune guards / prompts / thresholds only; rerun the 50.
 3. Test 200: coaching A (no RAG) vs B (RAG-B2) with guards, intent test 200, Haiku judge,
    Haiku-vs-human agreement. Results in `results/final_eval/`.
 4. Report: coaching eval tables (hard metrics + Haiku pairwise/ratings + judge calibration).
