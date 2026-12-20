@@ -12,8 +12,8 @@ _Last updated: 2026-12-20 by Claude (demo + RAG, D-023/D-024)_
   DPO v3 (Melody, 12/20). Merge note: the DPO adapter goes on top of merged SFT v2, not the base.
 - Quantization check (20 test items, `results/demo/mlx_check_*.jsonl`): JSON, safety, budget and
   estimate all 100% for SFT v2 and DPO v3; 2.3-2.5 s per reply on the Mac (L4 bf16: ~3.8 s).
-- RAG corpus: DGA 2025-2030 (preamble excluded), 5 ISSN stands, 30 bilingual cards (Melody's
-  review pending). 393 chunks. Retrieval eval (95 queries, `results/rag_eval/`): Qwen3-Embedding
+- RAG corpus: DGA 2025-2030 (preamble excluded), 5 ISSN stands, 30 bilingual cards (reviewed
+  by Melody 12/20, no changes). 393 chunks. Retrieval eval (95 queries, `results/rag_eval/`): Qwen3-Embedding
   dense wins (meal MRR 0.98 vs BGE hybrid 0.81). Dense-only abstain at 0.49: 10/10 off-topic
   hidden, 33/35 myth questions answered. Gold for meal queries is rule-drafted
   (`scripts/label_meal_gold.py`); Melody's spot-check is still to do.
@@ -29,7 +29,7 @@ _Last updated: 2026-12-20 by Claude (demo + RAG, D-023/D-024)_
 
 ## Not done / next
 
-- Melody: review the 30 cards; spot-check ~15 meal gold labels.
+- Melody: spot-check ~15 meal gold labels.
 - Demo video; latency table vs hosted GLM for the report.
 
 ## Pitfalls

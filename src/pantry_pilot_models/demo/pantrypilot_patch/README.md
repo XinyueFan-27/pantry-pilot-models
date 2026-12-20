@@ -19,8 +19,9 @@ What it changes: `app/local_coach.py` (new) and two hooks in `app/chat.py`.
     # 1. Model gateway (this repo; needs models/mlx/* and data/rag/index/*)
     bash scripts/run_demo.sh
     # 2. PantryPilot (its folder, patch applied)
-    MODEL_PROVIDER=local PANTRY_LOCAL_COACH=1 \
+    DEMO_DB=state/demo.db MODEL_PROVIDER=local PANTRY_LOCAL_COACH=1 \
     PANTRY_USDA_FALLBACK=/path/to/pantry-pilot-models/data/coaching/usda_cache.json \
     python -m uvicorn app.main:create_app --factory --port 8000
 
-`PANTRY_USDA_FALLBACK` is only needed while the USDA API is unreachable.
+Open http://127.0.0.1:8000/mobile (the green avocado app; `/` is the older desktop page) and
+switch to Demo data in Me. `PANTRY_USDA_FALLBACK` is only needed while the USDA API is unreachable.
