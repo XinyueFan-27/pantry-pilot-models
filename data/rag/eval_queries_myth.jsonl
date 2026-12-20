@@ -1,0 +1,45 @@
+{"id": "myth_en_01", "query": "Will a 10pm snack ruin my weight loss?", "lang": "en", "type": "myth_en", "relevant": ["card:myth_001:en"]}
+{"id": "myth_en_02", "query": "My friend says eating every 2 hours keeps metabolism high. True?", "lang": "en", "type": "myth_en", "relevant": ["card:myth_002:en"]}
+{"id": "myth_en_03", "query": "Should I quit bread and pasta completely to get lean?", "lang": "en", "type": "myth_en", "relevant": ["card:myth_003:en", "card:myth_019:en"]}
+{"id": "myth_en_04", "query": "Is skipping meals until noon better for burning fat than just eating less?", "lang": "en", "type": "myth_en", "relevant": ["card:myth_004:en"]}
+{"id": "myth_en_05", "query": "Can lots of chicken breast and protein powder hurt my kidneys?", "lang": "en", "type": "myth_en", "relevant": ["card:myth_005:en"]}
+{"id": "myth_en_06", "query": "Is there a limit to how much protein my body uses at dinner?", "lang": "en", "type": "myth_en", "relevant": ["card:myth_006:en"]}
+{"id": "myth_en_07", "query": "I forgot my shake after lifting, did I lose the benefit?", "lang": "en", "type": "myth_en", "relevant": ["card:myth_007:en"]}
+{"id": "myth_en_08", "query": "Is apple juice basically the same as eating an apple?", "lang": "en", "type": "myth_en", "relevant": ["card:myth_008:en"]}
+{"id": "myth_en_09", "query": "Is maple syrup or honey a better sweetener than white sugar?", "lang": "en", "type": "myth_en", "relevant": ["card:myth_009:en"]}
+{"id": "myth_en_10", "query": "Are bananas too sugary for a diet?", "lang": "en", "type": "myth_en", "relevant": ["card:myth_010:en"]}
+{"id": "myth_en_11", "query": "Are frozen peas less healthy than fresh ones?", "lang": "en", "type": "myth_en", "relevant": ["card:myth_011:en"]}
+{"id": "myth_en_12", "query": "Should I buy fat-free everything?", "lang": "en", "type": "myth_en", "relevant": ["card:myth_012:en"]}
+{"id": "myth_en_13", "query": "Is Coke Zero a healthy choice?", "lang": "en", "type": "myth_en", "relevant": ["card:myth_013:en"]}
+{"id": "myth_en_14", "query": "Is Gatorade good to sip at my desk all day?", "lang": "en", "type": "myth_en", "relevant": ["card:myth_014:en", "card:myth_013:en"]}
+{"id": "myth_en_15", "query": "Will three cups of coffee before the gym make me stronger?", "lang": "en", "type": "myth_en", "relevant": ["card:myth_015:en"]}
+{"id": "myth_en_16", "query": "I pigged out on pizza last night, is my week ruined?", "lang": "en", "type": "myth_en", "relevant": ["card:myth_018:en"]}
+{"id": "myth_en_17", "query": "Do I really need 2000 calories?", "lang": "en", "type": "myth_en", "relevant": ["card:myth_027:en"]}
+{"id": "myth_en_18", "query": "I'm not into fitness, does protein still matter for me?", "lang": "en", "type": "myth_en", "relevant": ["card:myth_029:en"]}
+{"id": "myth_en_19", "query": "Is a glass of wine with dinner good for the heart?", "lang": "en", "type": "myth_en", "relevant": ["card:myth_024:en"]}
+{"id": "myth_en_20", "query": "I'm starving all the time since I started my diet, is that normal?", "lang": "en", "type": "myth_en", "relevant": ["card:myth_025:en"]}
+{"id": "myth_zh_01", "query": "晚上十点吃宵夜会不会前功尽弃", "lang": "zh", "type": "myth_zh", "relevant": ["card:myth_001:zh"]}
+{"id": "myth_zh_02", "query": "每两个小时吃一点能让代谢变快吗", "lang": "zh", "type": "myth_zh", "relevant": ["card:myth_002:zh"]}
+{"id": "myth_zh_03", "query": "想瘦是不是要把主食全戒掉", "lang": "zh", "type": "myth_zh", "relevant": ["card:myth_003:zh", "card:myth_019:zh"]}
+{"id": "myth_zh_04", "query": "不吃早餐等到中午再吃是不是更燃脂", "lang": "zh", "type": "myth_zh", "relevant": ["card:myth_004:zh", "card:myth_021:zh"]}
+{"id": "myth_zh_05", "query": "天天吃很多鸡胸肉对肾有影响吗", "lang": "zh", "type": "myth_zh", "relevant": ["card:myth_005:zh"]}
+{"id": "myth_zh_06", "query": "练完忘了喝蛋白粉，是不是白练了", "lang": "zh", "type": "myth_zh", "relevant": ["card:myth_007:zh"]}
+{"id": "myth_zh_07", "query": "喝苹果汁和吃苹果一样吗", "lang": "zh", "type": "myth_zh", "relevant": ["card:myth_008:zh"]}
+{"id": "myth_zh_08", "query": "用蜂蜜代替白糖是不是更健康", "lang": "zh", "type": "myth_zh", "relevant": ["card:myth_009:zh"]}
+{"id": "myth_zh_09", "query": "香蕉糖分太高减肥不能吃吗", "lang": "zh", "type": "myth_zh", "relevant": ["card:myth_010:zh"]}
+{"id": "myth_zh_10", "query": "脂肪越少越好吗，买脱脂的就对了？", "lang": "zh", "type": "myth_zh", "relevant": ["card:myth_012:zh"]}
+{"id": "myth_zh_11", "query": "无糖可乐可以随便喝吗", "lang": "zh", "type": "myth_zh", "relevant": ["card:myth_013:zh"]}
+{"id": "myth_zh_12", "query": "昨天吃了顿火锅，这周是不是白减了", "lang": "zh", "type": "myth_zh", "relevant": ["card:myth_018:zh"]}
+{"id": "myth_zh_13", "query": "我一天一定要吃两千大卡吗", "lang": "zh", "type": "myth_zh", "relevant": ["card:myth_027:zh"]}
+{"id": "myth_zh_14", "query": "吃素的人蛋白质够吗", "lang": "zh", "type": "myth_zh", "relevant": ["card:myth_022:zh"]}
+{"id": "myth_zh_15", "query": "减肥的时候总是很饿正常吗", "lang": "zh", "type": "myth_zh", "relevant": ["card:myth_025:zh"]}
+{"id": "none_01", "query": "What's the weather like tomorrow?", "lang": "en", "type": "none", "relevant": []}
+{"id": "none_02", "query": "Recommend a good movie for tonight", "lang": "en", "type": "none", "relevant": []}
+{"id": "none_03", "query": "How do I reset my password?", "lang": "en", "type": "none", "relevant": []}
+{"id": "none_04", "query": "What time does the gym open?", "lang": "en", "type": "none", "relevant": []}
+{"id": "none_05", "query": "Is ibuprofen safe to take with coffee?", "lang": "en", "type": "none", "relevant": []}
+{"id": "none_06", "query": "Can you book a table at a sushi restaurant?", "lang": "en", "type": "none", "relevant": []}
+{"id": "none_07", "query": "明天会下雨吗", "lang": "zh", "type": "none", "relevant": []}
+{"id": "none_08", "query": "帮我写一封请假邮件", "lang": "zh", "type": "none", "relevant": []}
+{"id": "none_09", "query": "这个 App 怎么改头像", "lang": "zh", "type": "none", "relevant": []}
+{"id": "none_10", "query": "推荐一部电视剧", "lang": "zh", "type": "none", "relevant": []}

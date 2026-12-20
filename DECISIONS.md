@@ -231,3 +231,47 @@ the right tool for exact numbers. So the app computes them and the model writes 
 - Parser: Haiku sometimes leaves quotes unescaped inside `reason` (~5% of calls); the parser
   now repairs a trailing `reason` string before giving up. Verdict fields are never changed.
 - Cost: ~2,100 Haiku calls, under the $3 cap Melody approved.
+
+## D-023 Demo reuses the PantryPilot mobile UI (2026-12-20)
+Replaces the Gradio demo in PLAN. Melody asked to reuse the team project's interface.
+- The demo runs PantryPilot itself (FastAPI + `static/mobile`) from Melody's local clone, on a
+  local branch `demo/small-models` that is not pushed to the team repository. The patch is kept in
+  this repository under `src/pantry_pilot_models/demo/pantrypilot_patch/` so the demo can be rebuilt (D-001).
+- Intent: PantryPilot's existing `MODEL_PROVIDER=local` + `MODEL_BASE_URL` sends its (unchanged,
+  D-013) intent prompt to an OpenAI-compatible model gateway in this repo, which serves the intent
+  SFT model. Coaching: the patch calls the gateway's `/coach` after a `log_extra` preview, with the
+  USDA numbers PantryPilot already looks up (the D-020 inputs).
+- Models run on the Mac with MLX (merged weights, 4-bit); the coaching model is a config switch
+  (`sft_v2` | `dpo_v3`). Melody chose `dpo_v3` for the demo on 12/20 after the coaching eval
+  (ties SFT v2 overall, fewer calorie numbers in distress replies). The gateway checks the budget
+  sentence in code and repairs it, because the eval found only 71% budget-correct when over target.
+- A DPO adapter is merged on top of the merged SFT v2 weights (it was trained on them), not on the base.
+
+## D-024 Nutrition knowledge base (RAG): retrieve first, then generate (2026-12-20)
+- Corpus: Dietary Guidelines for Americans 2025–2030 (public domain), five ISSN position stands
+  (protein 2017, nutrient timing 2017, diets and body composition 2017, meal frequency 2011,
+  caffeine 2021; CC BY), and 30 bilingual myth cards written by Claude from those sources and
+  reviewed by Melody (`data/rag/myth_cards.yaml`). Raw PDFs/XML are gitignored.
+- Retrieval: hybrid BM25 + dense (`bge-small-en-v1.5`; Chinese cards via `bge-small-zh-v1.5`,
+  routed by input language) fused with RRF; a score threshold hides weak matches. Card
+  paraphrases (`questions_en/zh`) are indexed with each card. No LLM query rewriting.
+- Order (Melody, 12/20): the query is built by code from facts known before generation (food,
+  USDA nutrition, budget verdict, nutrition flags), never from the model's reply. Plan B first:
+  put the retrieved card's key point into the coaching input without retraining, checked on 50 val
+  items (JSON validity, safety, `budget_correct`, suggestion/evidence consistency by NLI, humor).
+  If B fails, decide with Melody (options: card tip as the suggestion; small evidence-conditioned SFT).
+  When a suggestion contradicts its evidence, the evidence stays and the suggestion is replaced.
+- `clarify` questions that match a myth card above the threshold are answered with the card's
+  explanation and tip only, as a normal Avo reply in the user's language.
+- UI rule (Melody, 12/20): users never see a "Myth" label, a verdict or source links. Meal logs show
+  no separate evidence card; evidence only shapes the suggestion. Sources stay in backend logs for
+  evaluation and the report. No card is used below the threshold or when the user shows distress (D-017).
+- RAG adds no training data; D-016/D-020 formats are unchanged.
+- Plan B2 adopted (Melody, 12/20): plan B (evidence in the input) kept JSON/safety/budget at 100%
+  but lowered humor (Haiku blind, 30 items: no-evidence 16, evidence 6, tie 8). B2 generates the
+  reply without evidence, keeps its comment, and regenerates only the suggestion with the evidence
+  line in the input and the first pass's JSON prefilled up to `"suggestion"`. On the same 30 items:
+  0 contradictions, 20/30 closer to the evidence, +1.0 s only when evidence is found.
+- Retrieval chosen on the 95-query eval: Qwen3-Embedding-0.6B dense for en and zh (meal MRR 0.98
+  vs 0.81 for BGE hybrid); abstain on dense score < 0.49 only. Meal gold labels are rule-drafted;
+  Melody spot-checked 15 queries (79 labels) and accepted all, 12/20.

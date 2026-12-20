@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "numpy>=2.5.5",
     "pydantic>=2.14,<3",
     "pyyaml>=6.0.4",
 ]
@@ -23,9 +24,20 @@ build-backend = "uv_build"
 datagen = [
     "google-genai>=3.12.0",
 ]
+demo = [
+    "fastapi>=0.168.3",
+    "httpx>=0.29.0",
+    "mlx-lm>=0.32.2 ; sys_platform == 'darwin'",
+    "peft>=0.22.0",
+    "uvicorn>=0.58.0",
+]
 dev = [
     "pytest>=9.2.0",
 ]
 eval = [
     "anthropic>=2.23.0",
+]
+rag = [
+    "pymupdf>=2.3",
+    "sentence-transformers>=6.3.0",
 ]

@@ -1,10 +1,48 @@
 # Status
 
-_Last updated: 2026-12-20 by claude (coaching eval judges done, D-022)_
+_Last updated: 2026-12-20 by Claude (demo + RAG, D-023/D-024)_
 
 ## Current phase
 
 `ChatIntent` schema, deterministic GRPO rewards, the generation plan, the validator, shared chat formatting, and the Colab intent SFT notebook/config are in place. All 1,000 intent examples (batches 01-10) are generated and pass validation; train/val/test splits are built (721/79/200). Intent SFT reached 94% action accuracy on the 79-row validation split. The GRPO rewards and exporter are ready for Colab.
+
+## Done (2026-12-20): demo + RAG (D-023, D-024)
+
+- Demo runs PantryPilot's own UI against a local model gateway (MLX 4-bit, Mac). Coaching model is
+  DPO v3 (Melody, 12/20). Merge note: the DPO adapter goes on top of merged SFT v2, not the base.
+- Quantization check (20 test items, `results/demo/mlx_check_*.jsonl`): JSON, safety, budget and
+  estimate all 100% for SFT v2 and DPO v3; 2.3-2.5 s per reply on the Mac (L4 bf16: ~3.8 s).
+- RAG corpus: DGA 2025-2030 (preamble excluded), 5 ISSN stands, 30 bilingual cards (reviewed
+  by Melody 12/20, no changes). 393 chunks. Retrieval eval (95 queries, `results/rag_eval/`): Qwen3-Embedding
+  dense wins (meal MRR 0.98 vs BGE hybrid 0.81). Dense-only abstain at 0.49: 10/10 off-topic
+  hidden, 33/35 myth questions answered. Gold for meal queries is rule-drafted
+  (`scripts/label_meal_gold.py`); Melody spot-checked 15 queries / 79 labels on 12/20 and accepted all.
+- Plan B (evidence in the coaching input, 50 val): JSON/safety/budget 100%, contradictions 1/30,
+  but humor fell (Haiku blind: base 16, evidence 6, tie 8). Plan B2 keeps the no-evidence comment
+  and regenerates only the suggestion with evidence: 0/30 contradictions, 20/30 closer to the
+  evidence, +1.0 s. Melody chose B2 (12/20); gateway default `rag.mode: suggestion`.
+- Gateway guards: no evidence when the message shows distress; wrong budget sentences are removed
+  and one right one added when over target; myth answers are explain + tip only (no label/source).
+- PantryPilot patch (3 commits, local branch `demo/small-models`, never pushed to the team repo):
+  `src/pantry_pilot_models/demo/pantrypilot_patch/`. End-to-end: myth questions answered in
+  en/zh (~1 s); meal logs get comment + suggestion (3-4 s including intent).
+
+## Not done / next
+
+- Demo video (Melody).
+- Latency vs hosted GLM (20 items each, `results/demo/latency_compare.json`): intent p50 1.3 s local
+  vs 1.6 s GLM (action acc 95% vs 100%); coaching incl. RAG + B2 p50 3.3 s local vs 6.5 s GLM
+  (p90 3.7 vs 12.6 s), all replies valid.
+
+## Pitfalls
+
+- PantryPilot puts the intent context inside its system prompt; the gateway maps it to the
+  training layout (`to_training_messages`). Without it every intent was invalid.
+- The USDA FoodData Central API returned 400 for every request on 12/20 (even DEMO_KEY). The
+  patch falls back to `data/coaching/usda_cache.json` (`PANTRY_USDA_FALLBACK`).
+- Haiku 5.5 returns a thinking block first; judge scripts need a large `max_tokens` and must read
+  the text block.
+- Regenerate `data/rag/chunks.jsonl` and the indexes after any corpus change (ids follow order).
 
 ## Done
 

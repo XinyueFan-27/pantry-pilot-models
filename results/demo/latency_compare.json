@@ -1,0 +1,35 @@
+{
+  "intent": {
+    "local_mlx_sft": {
+      "p50_s": 1.32,
+      "p90_s": 1.39,
+      "mean_s": 1.41,
+      "accuracy_or_valid": 0.95,
+      "n": 20
+    },
+    "glm_4_7_flash": {
+      "p50_s": 1.57,
+      "p90_s": 2.12,
+      "mean_s": 1.94,
+      "accuracy_or_valid": 1.0,
+      "n": 20
+    }
+  },
+  "coaching": {
+    "local_mlx_dpo_v3_rag_b2": {
+      "p50_s": 3.3,
+      "p90_s": 3.73,
+      "mean_s": 2.9,
+      "accuracy_or_valid": 1.0,
+      "n": 20
+    },
+    "glm_4_7_flash": {
+      "p50_s": 6.45,
+      "p90_s": 12.59,
+      "mean_s": 6.35,
+      "accuracy_or_valid": 1.0,
+      "n": 20
+    }
+  },
+  "notes": "Local: MacBook, MLX 4-bit, gateway incl. retrieval + B2 second pass + guards. GLM: hosted API from the same machine, same prompts, thinking disabled. Intent score = action accuracy; coaching score = valid reply (local: no fallback; GLM: schema-valid JSON)."
+}

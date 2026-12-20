@@ -1,0 +1,402 @@
+# Bilingual myth cards for the PantryPilot coaching RAG knowledge base (draft v1, 2026-12-20).
+# Written by Claude Code from the sources listed per card, in our own words; reviewed by Melody before use.
+# Fields: id, topics, verdict (myth | oversimplified | partly_true), claim/explain/tip in en + zh,
+# questions_en / questions_zh (paraphrases indexed with the card), sources (name, url, where).
+sources:
+  DGA: {name: "Dietary Guidelines for Americans, 2025–2030", url: "https://www.realfood.gov/documents/DGA.pdf", license: "US government work (public domain)"}
+  ISSN_PROTEIN: {name: "ISSN Position Stand: protein and exercise (Jäger et al., 2017)", url: "https://doi.org/10.1186/s12970-017-0177-8", license: "CC BY 4.0"}
+  ISSN_TIMING: {name: "ISSN Position Stand: nutrient timing (Kerksick et al., 2017)", url: "https://doi.org/10.1186/s12970-017-0189-4", license: "CC BY 4.0"}
+  ISSN_DIETS: {name: "ISSN Position Stand: diets and body composition (Aragon et al., 2017)", url: "https://doi.org/10.1186/s12970-017-0174-y", license: "CC BY 4.0"}
+  ISSN_MEALFREQ: {name: "ISSN Position Stand: meal frequency (La Bounty et al., 2011)", url: "https://doi.org/10.1186/1550-2783-8-4", license: "CC BY 2.0"}
+  ISSN_CAFFEINE: {name: "ISSN Position Stand: caffeine and exercise performance (Guest et al., 2021)", url: "https://doi.org/10.1186/s12970-020-00383-4", license: "CC BY 4.0"}
+
+cards:
+  - id: myth_001
+    topics: [meal_timing, energy_balance]
+    verdict: myth
+    claim_en: "Eating after 8 pm makes you gain weight."
+    claim_zh: "晚上 8 点以后吃东西就会长胖。"
+    explain_en: "Fat loss is driven by a sustained calorie deficit over days and weeks, not by the clock. A late snack counts the same as an earlier one toward your daily total."
+    explain_zh: "减脂取决于几天、几周里持续的热量缺口，而不是几点吃。晚上的加餐和白天的一样，都只是计入当天的总热量。"
+    tip_en: "If you get hungry at night, plan a small protein-rich snack inside your daily budget."
+    tip_zh: "晚上容易饿的话，在当天预算内留一份富含蛋白质的小加餐。"
+    questions_en: ["Is eating late at night bad for weight loss?", "Do midnight snacks make you fat?", "Should I stop eating after dinner to lose weight?", "Does food eaten at night turn into fat?"]
+    questions_zh: ["晚上吃东西会胖吗", "吃夜宵是不是更容易长肉", "过了八点还能吃吗"]
+    sources: [{ref: ISSN_DIETS, where: "Position statement, point 3"}]
+
+  - id: myth_002
+    topics: [meal_frequency, metabolism]
+    verdict: myth
+    claim_en: "Eating many small meals speeds up your metabolism."
+    claim_zh: "少食多餐能提高新陈代谢。"
+    explain_en: "Eating more often does not meaningfully raise resting metabolic rate or total energy expenditure. What it can do is help some people control hunger."
+    explain_zh: "吃得更频繁并不会明显提高静息代谢或总消耗。它的作用主要是帮一部分人更好地控制饥饿感。"
+    tip_en: "Pick the meal pattern that keeps you least hungry; the daily total matters more than the count."
+    tip_zh: "选一个让你最不容易饿的进餐节奏，一天吃多少比吃几顿更重要。"
+    questions_en: ["Does eating 6 small meals a day boost metabolism?", "Is grazing all day better than three meals?", "Will eating more often help me burn more calories?"]
+    questions_zh: ["少吃多餐会提高代谢吗", "一天吃六顿比三顿更容易瘦吗"]
+    sources: [{ref: ISSN_MEALFREQ, where: "Position statement, points 1, 4 and 5"}]
+
+  - id: myth_003
+    topics: [carbohydrates, diet_types, energy_balance]
+    verdict: myth
+    claim_en: "Carbs make you fat, so you need a low-carb or keto diet to lose fat."
+    claim_zh: "碳水会让人发胖，减脂就必须低碳或生酮。"
+    explain_en: "A wide range of diets, from low-fat to low-carb or ketogenic, can improve body composition about equally when calories are matched. Quality matters: whole grains over refined carbs."
+    explain_zh: "在热量相同的情况下，从低脂到低碳、生酮，各种饮食对体成分的改善效果差不多。关键是碳水的质量：多选全谷物，少吃精制碳水。"
+    tip_en: "Keep carbs you enjoy, and swap some refined ones (white bread, crackers) for whole grains."
+    tip_zh: "保留你喜欢的碳水，把一部分精制的（白面包、饼干）换成全谷物。"
+    questions_en: ["Do I have to cut carbs to lose weight?", "Is keto better for fat loss?", "Are carbohydrates fattening?", "Is rice making me gain weight?"]
+    questions_zh: ["减肥一定要戒碳水吗", "生酮减脂效果更好吗", "吃米饭会胖吗"]
+    sources: [{ref: ISSN_DIETS, where: "Position statement, point 5"}, {ref: DGA, where: "Focus on Whole Grains"}]
+
+  - id: myth_004
+    topics: [intermittent_fasting, diet_types]
+    verdict: myth
+    claim_en: "Intermittent fasting burns more fat than an ordinary diet."
+    claim_zh: "间歇性断食比普通节食燃脂更多。"
+    explain_en: "Research so far shows no significant body-composition advantage of intermittent calorie restriction over daily calorie restriction. It is one option, not a shortcut."
+    explain_zh: "目前的研究显示，间歇性限制热量和每天限制热量相比，对体成分没有明显优势。它只是一种选择，不是捷径。"
+    tip_en: "Choose the eating schedule you can keep comfortably for months."
+    tip_zh: "选一个你能舒服地坚持几个月的进食安排。"
+    questions_en: ["Is intermittent fasting better for losing fat?", "Does 16:8 fasting burn more fat?", "Should I try fasting to lose weight faster?"]
+    questions_zh: ["168 断食比正常吃更减脂吗", "轻断食是不是更快瘦"]
+    sources: [{ref: ISSN_DIETS, where: "Position statement, point 7"}]
+
+  - id: myth_005
+    topics: [protein, safety]
+    verdict: myth
+    claim_en: "A high-protein diet damages healthy kidneys."
+    claim_zh: "高蛋白饮食会伤害健康人的肾脏。"
+    explain_en: "Concerns mostly come from people with kidney failure, who do benefit from protein restriction. Applying that to healthy, active people is not supported. If you have a kidney condition, follow your doctor's advice."
+    explain_zh: "这种担心主要来自肾衰竭患者，他们确实需要限制蛋白质。但把这一点套到健康、爱运动的人身上并没有依据。如果你有肾脏疾病，请听医生的建议。"
+    tip_en: "Spread protein across meals; people with kidney conditions should ask their doctor first."
+    tip_zh: "把蛋白质分散到各餐；有肾脏问题的人先咨询医生。"
+    questions_en: ["Is too much protein bad for your kidneys?", "Can protein shakes hurt my kidneys?", "Is a high-protein diet safe?"]
+    questions_zh: ["蛋白质吃多了伤肾吗", "喝蛋白粉对肾不好吗"]
+    sources: [{ref: ISSN_PROTEIN, where: "Protein safety"}]
+
+  - id: myth_006
+    topics: [protein, meal_timing]
+    verdict: oversimplified
+    claim_en: "Your body can only use 30 g of protein per meal; the rest is wasted."
+    claim_zh: "身体一顿只能吸收 30 克蛋白质，多的都浪费了。"
+    explain_en: "About 20–40 g of high-quality protein per meal maximally stimulates muscle building for most people, and spacing doses every 3–4 hours works well. Reaching your daily total matters most."
+    explain_zh: "对大多数人来说，一餐 20–40 克优质蛋白就能最大程度地刺激肌肉合成，每隔 3–4 小时吃一次效果较好。最重要的是一天的总量够。"
+    tip_en: "Aim for roughly 20–40 g of protein at each meal instead of one big serving."
+    tip_zh: "每餐大约吃 20–40 克蛋白质，而不是一顿集中吃完。"
+    questions_en: ["How much protein can I absorb in one meal?", "Is eating 60 g of protein at once a waste?", "Should I split my protein across meals?"]
+    questions_zh: ["一顿最多吸收多少蛋白质", "蛋白质要分开吃吗"]
+    sources: [{ref: ISSN_PROTEIN, where: "Abstract, per-dose recommendation"}, {ref: ISSN_TIMING, where: "Position statement, protein distribution"}]
+
+  - id: myth_007
+    topics: [protein, exercise, meal_timing]
+    verdict: oversimplified
+    claim_en: "You must drink a protein shake within 30 minutes after a workout or lose your gains."
+    claim_zh: "练完 30 分钟内不补蛋白，训练就白练了。"
+    explain_en: "Protein before or after training both help, and the muscle-building effect of exercise lasts at least 24 hours. Total daily protein matters more than a tight window."
+    explain_zh: "练前或练后补蛋白都有帮助，运动带来的合成效应至少持续 24 小时。一天的蛋白质总量比卡准时间窗口更重要。"
+    tip_en: "Have a protein-rich meal or snack within a few hours of training; no stopwatch needed."
+    tip_zh: "训练前后几小时内吃一顿富含蛋白质的饭或加餐就行，不用掐表。"
+    questions_en: ["Is the anabolic window real?", "Do I need protein right after the gym?", "Did I waste my workout by eating protein late?"]
+    questions_zh: ["练完一定要马上喝蛋白粉吗", "合成窗口期是真的吗"]
+    sources: [{ref: ISSN_PROTEIN, where: "Abstract, timing points"}]
+
+  - id: myth_008
+    topics: [fruit, juice, sugar]
+    verdict: myth
+    claim_en: "Fruit juice is just as healthy as whole fruit."
+    claim_zh: "果汁和吃整个水果一样健康。"
+    explain_en: "The guidelines favor whole fruits in their original form. Even 100% juice should be drunk in limited portions or diluted with water."
+    explain_zh: "膳食指南推荐吃完整的水果。即使是 100% 纯果汁，也应该少量喝或兑水喝。"
+    tip_en: "Eat the orange instead of drinking the juice, or dilute juice with water."
+    tip_zh: "直接吃橙子而不是喝橙汁，或者把果汁兑水。"
+    questions_en: ["Is orange juice as good as an orange?", "Is 100% juice healthy?", "Do smoothies count as fruit?"]
+    questions_zh: ["喝果汁等于吃水果吗", "鲜榨果汁健康吗"]
+    sources: [{ref: DGA, where: "Eat Vegetables & Fruits Throughout the Day"}]
+
+  - id: myth_009
+    topics: [sugar, added_sugar]
+    verdict: myth
+    claim_en: "Honey and agave are natural, so they don't count as sugar."
+    claim_zh: "蜂蜜、龙舌兰糖浆是天然的，不算糖。"
+    explain_en: "The guidelines list honey, agave syrup, molasses and fruit juice concentrate as added sugars, just like table sugar. Labels may hide them under names ending in '-ose' or containing 'syrup'."
+    explain_zh: "膳食指南把蜂蜜、龙舌兰糖浆、糖蜜和浓缩果汁都算作添加糖，和白糖一样。配料表里以「-ose」结尾或带「syrup」的也是添加糖。"
+    tip_en: "Treat honey like sugar: a teaspoon for flavor, not a free pour."
+    tip_zh: "把蜂蜜当糖看待：一小勺调味，而不是随便倒。"
+    questions_en: ["Is honey healthier than sugar?", "Does agave syrup count as added sugar?", "Are natural sweeteners better?"]
+    questions_zh: ["蜂蜜比白糖健康吗", "天然代糖算不算糖"]
+    sources: [{ref: DGA, where: "Added Sugars"}]
+
+  - id: myth_010
+    topics: [sugar, fruit, dairy]
+    verdict: myth
+    claim_en: "The sugar in fruit and plain milk is as bad as added sugar."
+    claim_zh: "水果和纯牛奶里的糖和添加糖一样不好。"
+    explain_en: "Sugars that occur naturally in fruit and plain milk are not counted as added sugars. The limits in the guidelines apply to sugars added during processing or cooking."
+    explain_zh: "水果和纯牛奶里天然存在的糖不算添加糖。膳食指南的限量针对的是加工或烹饪时加进去的糖。"
+    tip_en: "Enjoy whole fruit and plain milk; watch flavored versions with added sugar."
+    tip_zh: "放心吃水果、喝纯牛奶；留意加了糖的调味款。"
+    questions_en: ["Should I avoid fruit because of sugar?", "Is the sugar in milk bad?", "Does fruit sugar count toward my sugar limit?"]
+    questions_zh: ["水果糖分高要少吃吗", "牛奶里的乳糖算添加糖吗"]
+    sources: [{ref: DGA, where: "Added Sugars"}]
+
+  - id: myth_011
+    topics: [vegetables, fruit]
+    verdict: myth
+    claim_en: "Frozen and canned vegetables have no nutritional value."
+    claim_zh: "冷冻、罐装蔬菜没有营养。"
+    explain_en: "Frozen, dried or canned vegetables and fruits with no or very limited added sugars are good options, according to the guidelines."
+    explain_zh: "膳食指南认为，不加糖或只加很少糖的冷冻、干制或罐装蔬果都是不错的选择。"
+    tip_en: "Keep a bag of frozen vegetables handy to add to any meal."
+    tip_zh: "冰箱里常备一袋冷冻蔬菜，随时加进饭里。"
+    questions_en: ["Are frozen vegetables healthy?", "Is canned fruit bad for you?", "Do I need fresh vegetables only?"]
+    questions_zh: ["冷冻蔬菜有营养吗", "罐头水果能吃吗"]
+    sources: [{ref: DGA, where: "Eat Vegetables & Fruits Throughout the Day"}]
+
+  - id: myth_012
+    topics: [fat, diet_types]
+    verdict: myth
+    claim_en: "All fat is bad for you."
+    claim_zh: "所有脂肪都对身体不好。"
+    explain_en: "Healthy fats come from foods like fish, nuts, seeds, olives and avocados. The guidelines suggest keeping saturated fat under 10% of daily calories rather than avoiding fat altogether."
+    explain_zh: "鱼、坚果、种子、橄榄和牛油果里都有健康脂肪。膳食指南建议把饱和脂肪控制在每日热量的 10% 以内，而不是完全不吃脂肪。"
+    tip_en: "Add a few nuts or some avocado, and cook with olive oil."
+    tip_zh: "加一小把坚果或一些牛油果，用橄榄油做菜。"
+    questions_en: ["Should I avoid fat to be healthy?", "Is fat bad for weight loss?", "Are nuts too fatty?"]
+    questions_zh: ["吃油会胖吗", "坚果脂肪高要少吃吗"]
+    sources: [{ref: DGA, where: "Incorporate Healthy Fats"}, {ref: ISSN_DIETS, where: "Position statement, point 5"}]
+
+  - id: myth_013
+    topics: [sweeteners, drinks]
+    verdict: oversimplified
+    claim_en: "Zero-calorie sweeteners are a free pass."
+    claim_zh: "零卡代糖可以随便吃。"
+    explain_en: "The 2025–2030 guidelines recommend limiting low-calorie non-nutritive sweeteners such as aspartame and sucralose, and choosing water or unsweetened drinks."
+    explain_zh: "2025–2030 版膳食指南建议限制阿斯巴甜、三氯蔗糖这类低热量代糖，多选白水或无糖饮品。"
+    tip_en: "Use diet drinks as a step down from soda, and make water your default."
+    tip_zh: "可以用无糖汽水替代含糖汽水，但日常还是以白水为主。"
+    questions_en: ["Is diet soda okay?", "Are artificial sweeteners healthy?", "Can I drink zero-sugar drinks every day?"]
+    questions_zh: ["零度可乐可以天天喝吗", "代糖健康吗"]
+    sources: [{ref: DGA, where: "Limit Highly Processed Foods, Added Sugars, & Refined Carbohydrates"}]
+
+  - id: myth_014
+    topics: [drinks, hydration, sugar]
+    verdict: myth
+    claim_en: "Sports and energy drinks are a good way to stay hydrated every day."
+    claim_zh: "运动饮料、能量饮料是日常补水的好选择。"
+    explain_en: "The guidelines advise avoiding sugar-sweetened beverages, including energy drinks, and choosing water (still or sparkling) or unsweetened drinks for hydration."
+    explain_zh: "膳食指南建议避免含糖饮料（包括能量饮料），补水选白水、气泡水或无糖饮品。"
+    tip_en: "Reach for water or sparkling water first; save sports drinks for long, hard sessions."
+    tip_zh: "口渴先喝白水或气泡水；运动饮料留给长时间高强度运动。"
+    questions_en: ["Should I drink sports drinks daily?", "Are energy drinks hydrating?", "What is the best drink for hydration?"]
+    questions_zh: ["每天喝运动饮料可以吗", "能量饮料能补水吗"]
+    sources: [{ref: DGA, where: "Eat the Right Amount for You; Limit Highly Processed Foods"}, {ref: ISSN_TIMING, where: "Position statement, carbohydrate during long exercise"}]
+
+  - id: myth_015
+    topics: [caffeine, exercise]
+    verdict: myth
+    claim_en: "The more caffeine before a workout, the better."
+    claim_zh: "练前咖啡因越多，效果越好。"
+    explain_en: "Caffeine helps performance at about 3–6 mg per kg of body weight. Very high doses (around 9 mg/kg) bring more side effects without extra benefit, and caffeine can disturb sleep."
+    explain_zh: "咖啡因的有效剂量大约是每公斤体重 3–6 毫克。剂量很高（约 9 毫克/公斤）时副作用更多，也没有额外好处，还可能影响睡眠。"
+    tip_en: "One regular coffee about an hour before training is plenty for most people."
+    tip_zh: "大多数人训练前一小时喝一杯普通咖啡就够了。"
+    questions_en: ["How much caffeine should I take before exercise?", "Is a double pre-workout better?", "Does more coffee mean a better workout?"]
+    questions_zh: ["练前喝几杯咖啡合适", "咖啡因越多越好吗"]
+    sources: [{ref: ISSN_CAFFEINE, where: "Position statement, dose and side effects"}]
+
+  - id: myth_016
+    topics: [snacking, meal_frequency]
+    verdict: myth
+    claim_en: "Snacking is always bad for weight control."
+    claim_zh: "吃零食一定不利于控制体重。"
+    explain_en: "Eating more often can help some people control hunger. What matters is what the snack is: choose ones low in added sugar, such as fruit, yogurt without added sugar, or nuts."
+    explain_zh: "多吃几次能帮一部分人控制饥饿感。关键是吃什么：选添加糖少的，比如水果、无糖酸奶或坚果。"
+    tip_en: "Plan one snack you enjoy, and pick one with little or no added sugar."
+    tip_zh: "安排一份你喜欢的加餐，选添加糖少或没有的。"
+    questions_en: ["Is snacking bad when dieting?", "Should I stop eating between meals?", "Are snacks making me gain weight?"]
+    questions_zh: ["减肥能吃零食吗", "两餐之间可以加餐吗"]
+    sources: [{ref: ISSN_MEALFREQ, where: "Position statement, point 5"}, {ref: DGA, where: "Limit Highly Processed Foods (snack added-sugar limits)"}]
+
+  - id: myth_017
+    topics: [weight_loss_rate, energy_balance]
+    verdict: myth
+    claim_en: "The faster you lose weight, the better."
+    claim_zh: "掉秤越快越好。"
+    explain_en: "Slower weight loss better preserves lean mass in leaner people, and long-term success depends on being able to stick with the plan."
+    explain_zh: "对体脂不高的人来说，减得慢一点能更好地保住肌肉；长期效果取决于能不能坚持下去。"
+    tip_en: "Aim for a steady, comfortable pace you can keep, and keep eating enough protein."
+    tip_zh: "按一个能坚持的平稳速度来，同时保证蛋白质吃够。"
+    questions_en: ["How fast should I lose weight?", "Is crash dieting effective?", "Is losing weight quickly bad?"]
+    questions_zh: ["一周瘦多少合适", "快速减肥好吗"]
+    sources: [{ref: ISSN_DIETS, where: "Position statement, points 3 and 8"}]
+
+  - id: myth_018
+    topics: [indulgence, adherence, energy_balance]
+    verdict: myth
+    claim_en: "One big meal or dessert ruins your whole diet."
+    claim_zh: "一顿大餐或一块甜点就毁了整个减脂计划。"
+    explain_en: "Results come from a sustained pattern over weeks, not a single meal. Long-term success depends on sticking with the plan, so getting back to your usual routine at the next meal is what counts."
+    explain_zh: "效果来自几周持续的饮食习惯，而不是某一顿饭。长期效果取决于能否坚持，所以下一顿回到平常的节奏才是关键。"
+    tip_en: "Enjoy it, then make your next meal a normal, balanced one; no need to skip meals."
+    tip_zh: "享受这一顿，下一顿正常、均衡地吃就好，不需要不吃饭来补偿。"
+    questions_en: ["Did my cheat meal ruin my progress?", "I ate too much cake, should I skip dinner?", "Does one bad day undo a week of dieting?"]
+    questions_zh: ["吃了一顿大餐是不是白减了", "吃多了下顿要不要不吃"]
+    sources: [{ref: ISSN_DIETS, where: "Position statement, points 3 and 8"}]
+
+  - id: myth_019
+    topics: [whole_grains, carbohydrates]
+    verdict: myth
+    claim_en: "White bread and whole-grain bread are basically the same."
+    claim_zh: "白面包和全麦面包差不多。"
+    explain_en: "The guidelines prioritize fiber-rich whole grains and recommend significantly reducing refined carbohydrates such as white bread, packaged breakfast foods, flour tortillas and crackers."
+    explain_zh: "膳食指南优先推荐富含膳食纤维的全谷物，建议大幅减少白面包、包装早餐、面粉卷饼和饼干这类精制碳水。"
+    tip_en: "Switch to whole-grain bread or oats for one meal a day."
+    tip_zh: "每天有一顿把主食换成全麦面包或燕麦。"
+    questions_en: ["Is whole wheat bread really better?", "Is white rice as good as brown rice?", "Do whole grains matter?"]
+    questions_zh: ["全麦面包真的更好吗", "白米饭和糙米有区别吗"]
+    sources: [{ref: DGA, where: "Focus on Whole Grains"}]
+
+  - id: myth_020
+    topics: [sodium]
+    verdict: oversimplified
+    claim_en: "Everyone should cut out salt completely."
+    claim_zh: "所有人都应该完全不吃盐。"
+    explain_en: "Sodium is essential for hydration. The guidelines set a limit of under 2,300 mg a day for people 14 and older, and very active people may need more to replace sweat losses."
+    explain_zh: "钠是维持水分平衡必需的。膳食指南建议 14 岁及以上每天少于 2,300 毫克，运动量很大的人可能需要更多来补充出汗流失。"
+    tip_en: "Season home cooking to taste, and go easy on salty packaged snacks."
+    tip_zh: "自己做饭正常调味，少吃咸的包装零食。"
+    questions_en: ["Is salt bad for you?", "How much sodium should I eat?", "Should I avoid salt completely?"]
+    questions_zh: ["一天吃多少盐合适", "要完全戒盐吗"]
+    sources: [{ref: DGA, where: "Sodium"}]
+
+  - id: myth_021
+    topics: [metabolism, breakfast, meal_frequency]
+    verdict: myth
+    claim_en: "Skipping breakfast wrecks your metabolism."
+    claim_zh: "不吃早餐会搞坏新陈代谢。"
+    explain_en: "How many meals you eat does not significantly change resting metabolic rate or total energy expenditure. Eat breakfast if it keeps you full and focused; skipping it is not a metabolic disaster."
+    explain_zh: "吃几顿饭并不会明显改变静息代谢或总消耗。早餐能让你更饱、更专注就吃；偶尔不吃也不会毁掉代谢。"
+    tip_en: "If you eat breakfast, include some protein so it keeps you full until lunch."
+    tip_zh: "吃早餐的话，加点蛋白质，能撑到午饭。"
+    questions_en: ["Is breakfast the most important meal?", "Does skipping breakfast slow metabolism?", "Should I eat breakfast to lose weight?"]
+    questions_zh: ["不吃早饭会代谢变慢吗", "早餐一定要吃吗"]
+    sources: [{ref: ISSN_MEALFREQ, where: "Position statement, point 4"}]
+
+  - id: myth_022
+    topics: [protein, vegetarian]
+    verdict: myth
+    claim_en: "Vegetarians can't get enough protein."
+    claim_zh: "素食者吃不够蛋白质。"
+    explain_en: "Vegetarians can meet protein needs with a variety of foods such as dairy, eggs, beans, lentils, nuts, seeds, tofu and tempeh, and by mixing plant protein sources for amino-acid balance."
+    explain_zh: "素食者可以通过多种食物吃够蛋白质，比如奶制品、蛋、豆类、扁豆、坚果、种子、豆腐和天贝，并搭配不同的植物蛋白来平衡氨基酸。"
+    tip_en: "Add beans, tofu, eggs or Greek yogurt to meals, and mix different plant proteins."
+    tip_zh: "在饭里加豆类、豆腐、鸡蛋或希腊酸奶，并搭配不同的植物蛋白。"
+    questions_en: ["Can you get enough protein without meat?", "Is plant protein enough to build muscle?", "What are good vegetarian protein sources?"]
+    questions_zh: ["吃素能吃够蛋白质吗", "植物蛋白能长肌肉吗"]
+    sources: [{ref: DGA, where: "Vegetarians & Vegans"}]
+
+  - id: myth_023
+    topics: [added_sugar, labels, snacking]
+    verdict: myth
+    claim_en: "Granola bars and flavored yogurts are always healthy snacks."
+    claim_zh: "燕麦棒、调味酸奶一定是健康零食。"
+    explain_en: "Many packaged snacks contain added sugar. The guidelines suggest no more than 10 g of added sugar per meal and stricter limits for snacks, such as 2.5 g per two-thirds cup of yogurt."
+    explain_zh: "很多包装零食都含添加糖。膳食指南建议一餐的添加糖不超过 10 克，零食的标准更严，比如酸奶每 2/3 杯不超过 2.5 克。"
+    tip_en: "Check the label for added sugar, or choose plain yogurt and add fruit yourself."
+    tip_zh: "看看配料表里的添加糖，或者买原味酸奶自己加水果。"
+    questions_en: ["Are granola bars healthy?", "Is flavored yogurt good for you?", "How much added sugar is too much in a snack?"]
+    questions_zh: ["燕麦棒健康吗", "水果味酸奶糖多吗"]
+    sources: [{ref: DGA, where: "Limit Highly Processed Foods, Added Sugars, & Refined Carbohydrates"}]
+
+  - id: myth_024
+    topics: [alcohol]
+    verdict: myth
+    claim_en: "A daily drink is good for your health."
+    claim_zh: "每天喝点酒对身体有好处。"
+    explain_en: "The guidelines say to consume less alcohol for better overall health, and some people, such as pregnant women, should avoid it entirely."
+    explain_zh: "膳食指南建议少喝酒以利于整体健康，孕妇等部分人群应完全不喝。"
+    tip_en: "Try an alcohol-free evening, or alternate drinks with sparkling water."
+    tip_zh: "试试某个晚上不喝酒，或者一杯酒配一杯气泡水交替着喝。"
+    questions_en: ["Is red wine healthy?", "Is one drink a day good for you?", "Does alcohol fit in a healthy diet?"]
+    questions_zh: ["每天喝点红酒健康吗", "少量喝酒有好处吗"]
+    sources: [{ref: DGA, where: "Limit Alcoholic Beverages"}]
+
+  - id: myth_025
+    topics: [hunger, protein, meal_frequency]
+    verdict: myth
+    claim_en: "Feeling hungry all the time is just part of dieting."
+    claim_zh: "减脂期一直饿是正常的，只能忍。"
+    explain_en: "Protein is satiating, and eating at regular intervals helps many people control appetite. Constant hunger is a sign the plan may need adjusting, not a test of willpower."
+    explain_zh: "蛋白质饱腹感强，规律进餐也能帮很多人控制食欲。一直很饿说明计划可能需要调整，而不是在考验意志力。"
+    tip_en: "Add protein and vegetables to each meal, and consider a planned snack."
+    tip_zh: "每餐加点蛋白质和蔬菜，也可以安排一份加餐。"
+    questions_en: ["How do I stop feeling hungry on a diet?", "Is it normal to be hungry all the time when losing weight?", "What keeps me full longer?"]
+    questions_zh: ["减肥总是饿怎么办", "吃什么更顶饱"]
+    sources: [{ref: ISSN_DIETS, where: "Position statement, point 6"}, {ref: ISSN_MEALFREQ, where: "Position statement, point 5"}]
+
+  - id: myth_026
+    topics: [cooking_method, fat]
+    verdict: myth
+    claim_en: "How you cook food doesn't matter if the food itself is healthy."
+    claim_zh: "只要食材健康，怎么做都一样。"
+    explain_en: "The guidelines recommend swapping deep-frying for baking, broiling, roasting, stir-frying or grilling, which changes the calories and fats in the same food."
+    explain_zh: "膳食指南建议用烤、炙、烘、炒或煎烤代替油炸，同样的食材做法不同，热量和脂肪差别很大。"
+    tip_en: "Next time, try the grilled or baked version instead of fried."
+    tip_zh: "下次试试烤的或焗的，而不是炸的。"
+    questions_en: ["Is fried chicken as healthy as grilled?", "Does cooking method change calories?", "Is air frying healthier?"]
+    questions_zh: ["炸鸡和烤鸡差别大吗", "做法会影响热量吗"]
+    sources: [{ref: DGA, where: "Prioritize Protein Foods at Every Meal"}]
+
+  - id: myth_027
+    topics: [energy_needs, calories]
+    verdict: myth
+    claim_en: "Everyone needs 2,000 calories a day."
+    claim_zh: "每个人每天都需要 2,000 千卡。"
+    explain_en: "Calorie needs depend on age, sex, height, weight and physical activity. 2,000 kcal is a reference pattern used on labels, not a personal target."
+    explain_zh: "热量需求取决于年龄、性别、身高、体重和活动量。2,000 千卡只是标签上用的参考值，不是个人目标。"
+    tip_en: "Use a target set for your own body and activity level, and adjust as you go."
+    tip_zh: "用按你自己身体和活动量设定的目标，并随时调整。"
+    questions_en: ["How many calories should I eat?", "Is 2000 calories right for me?", "Why is my calorie target different?"]
+    questions_zh: ["我一天该吃多少热量", "2000 卡适合我吗"]
+    sources: [{ref: DGA, where: "Eat the Right Amount for You"}]
+
+  - id: myth_028
+    topics: [processed_food, ultra_processed]
+    verdict: partly_true
+    claim_en: "Processed food is fine as long as it fits your calories."
+    claim_zh: "加工食品只要热量够得上就没问题。"
+    explain_en: "Calories matter for weight, but the guidelines also ask to limit highly processed foods high in added sugar, sodium and refined carbs, and to prioritize nutrient-dense, home-prepared meals."
+    explain_zh: "热量决定体重，但膳食指南也要求限制高添加糖、高钠、精制碳水的高度加工食品，多吃营养密度高、自己做的饭。"
+    tip_en: "Keep the treat, and build the rest of the day around whole foods."
+    tip_zh: "零食可以留着，其他几餐以天然食物为主。"
+    questions_en: ["Is IIFYM (if it fits your macros) healthy?", "Can I eat junk food if I stay under my calories?", "Are processed foods bad?"]
+    questions_zh: ["热量够了吃垃圾食品可以吗", "加工食品都不好吗"]
+    sources: [{ref: DGA, where: "Limit Highly Processed Foods, Added Sugars, & Refined Carbohydrates"}, {ref: ISSN_DIETS, where: "Position statement, point 3"}]
+
+  - id: myth_029
+    topics: [protein, daily_target]
+    verdict: oversimplified
+    claim_en: "Only bodybuilders need to think about protein."
+    claim_zh: "只有健身的人才需要关注蛋白质。"
+    explain_en: "The 2025–2030 guidelines ask everyone to prioritize protein foods at every meal, with a goal of 1.2–1.6 g per kg of body weight per day, adjusted to calorie needs."
+    explain_zh: "2025–2030 版膳食指南建议每个人每餐都优先安排蛋白质食物，目标为每天每公斤体重 1.2–1.6 克，再按热量需求调整。"
+    tip_en: "Include a protein food, such as eggs, fish, beans or yogurt, at each meal."
+    tip_zh: "每餐都加一种蛋白质食物，比如鸡蛋、鱼、豆类或酸奶。"
+    questions_en: ["How much protein do I need if I don't work out?", "Do normal people need extra protein?", "How much protein per day is recommended?"]
+    questions_zh: ["不健身需要多吃蛋白质吗", "一天该吃多少蛋白质"]
+    sources: [{ref: DGA, where: "Prioritize Protein Foods at Every Meal"}, {ref: ISSN_PROTEIN, where: "Abstract, daily intake"}]
+
+  - id: myth_030
+    topics: [gut_health, fiber, fermented_food]
+    verdict: myth
+    claim_en: "Gut health is just a marketing buzzword."
+    claim_zh: "肠道健康只是营销噱头。"
+    explain_en: "The guidelines note that vegetables, fruits, fermented foods (such as kimchi, kefir and miso) and high-fiber foods support a diverse gut microbiome, while highly processed foods can disrupt it."
+    explain_zh: "膳食指南指出，蔬菜、水果、发酵食品（如泡菜、开菲尔、味噌）和高纤维食物有助于肠道菌群多样性，而高度加工食品可能破坏这种平衡。"
+    tip_en: "Add a fermented food or an extra serving of vegetables this week."
+    tip_zh: "这周加一种发酵食品，或者多吃一份蔬菜。"
+    questions_en: ["Are fermented foods good for you?", "What helps gut health?", "Is fiber important?"]
+    questions_zh: ["泡菜对肠道好吗", "怎么改善肠道健康"]
+    sources: [{ref: DGA, where: "Gut Health"}]

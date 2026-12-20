@@ -44,7 +44,7 @@ assigns each task; Melody can override.
 |---|---|---|
 | Claude Code (orchestrator) | Planning, splitting tasks, reviewing every diff, hard or cross-module problems, commits | Data contracts, reward design, debugging training, final review |
 | Codex | Well-specified code plus tests | Reward functions, harness, validators, metrics, eval runner |
-| Antigravity (agy) | Large or long-running work | Data-generation scripts, Colab notebooks, plotting, Gradio demo, docs and README drafts |
+| Antigravity (agy) | Large or long-running work | Data-generation scripts, Colab notebooks, plotting, demo gateway, docs and README drafts |
 
 Rules:
 1. Every delegated task uses the delegation template below and has a clear done-when check.
@@ -70,7 +70,7 @@ Side-stream items are suggestions; any of them can move to the main stream.
 | 12/17 | Generate coaching data; download SemEval sets; calibrate judges | USDA lookup; safety filter; judge calibration code; labeling page | |
 | 12/18-19 | Claude-judge preference pairs; human calibration labels | Plotting scripts | Coaching SFT then DPO; open-model judge |
 | 12/20 | Judge-panel evaluation; objective metrics | Result figures | Large-model inference |
-| 12/21 | Gradio demo; load LoRA on the Mac; connect to PantryPilot | | |
+| 12/21 | Demo in the PantryPilot UI via a local MLX gateway (D-023, replaces Gradio); RAG evidence (D-024) | | |
 | 12/22-23 | Fresh-clone run check; write the report (by hand); final push | README draft | |
 
 Fallback: if GRPO is not working by 12/16, keep SFT as the main result and report GRPO as a

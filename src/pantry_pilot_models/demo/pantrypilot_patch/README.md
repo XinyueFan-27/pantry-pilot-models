@@ -1,0 +1,27 @@
+# PantryPilot demo patch (D-023)
+
+Applies to the PantryPilot team repository at `feature/v1` (0b8bac1). Kept here so the demo can be
+rebuilt; it is never pushed to the team repository.
+
+    cd ~/pantry-pilot/pantry-pilot
+    git checkout -b demo/small-models feature/v1
+    git am /path/to/pantry-pilot-models/src/pantry_pilot_models/demo/pantrypilot_patch/0001-*.patch
+
+What it changes: `app/local_coach.py` (new) and two hooks in `app/chat.py`.
+- After an off-plan food draft (`log_extra`) is ready, Avo's text starts with the local coaching
+  model's comment and suggestion (`POST /coach` on the gateway).
+- A message the intent model cannot route that matches a nutrition card gets the card's
+  explanation and tip as a plain reply (`POST /retrieve`), with no "Myth" label or source.
+- Off unless `PANTRY_LOCAL_COACH=1`; any gateway error keeps PantryPilot's normal reply.
+
+## Run the demo (Mac)
+
+    # 1. Model gateway (this repo; needs models/mlx/* and data/rag/index/*)
+    bash scripts/run_demo.sh
+    # 2. PantryPilot (its folder, patch applied)
+    DEMO_DB=state/demo.db MODEL_PROVIDER=local PANTRY_LOCAL_COACH=1 \
+    PANTRY_USDA_FALLBACK=/path/to/pantry-pilot-models/data/coaching/usda_cache.json \
+    python -m uvicorn app.main:create_app --factory --port 8000
+
+Open http://127.0.0.1:8000/mobile (the green avocado app; `/` is the older desktop page) and
+switch to Demo data in Me. `PANTRY_USDA_FALLBACK` is only needed while the USDA API is unreachable.

@@ -1,0 +1,70 @@
+From 888a61a98d353650c146ff9b27e899a604feac62 Mon Sep 17 00:00:00 2001
+From: Melody Fan <Fanxy27@outlook.com>
+Date: Sun, 20 Dec 2026 10:53:30 -0500
+Subject: [PATCH 3/3] Demo: offline USDA cache fallback with household measures
+ (PANTRY_USDA_FALLBACK)
+
+---
+ app/local_coach.py      | 34 ++++++++++++++++++++++++++++++++++
+ app/nutrition_lookup.py |  3 +++
+ 2 files changed, 37 insertions(+)
+
+diff --git a/app/local_coach.py b/app/local_coach.py
+index 97b61fc..f4f1f37 100644
+--- a/app/local_coach.py
++++ b/app/local_coach.py
+@@ -61,3 +61,37 @@ def myth_reply(message):
+         return None
+     data = _post('/retrieve', {'query': message})
+     return (data or {}).get('reply')
++
++
++_OFFLINE = None
++_ALIASES = {'coke': 'cola', 'soda': 'cola', 'pop': 'cola'}
++# Typical household weights, used only for the offline fallback (no USDA measures there).
++_MEASURES = [{'label': '1 slice', 'grams': 110.0}, {'label': '1 piece', 'grams': 60.0},
++             {'label': '1 medium', 'grams': 120.0}, {'label': '1 can', 'grams': 355.0},
++             {'label': '1 cup', 'grams': 240.0}, {'label': '1 bowl', 'grams': 300.0},
++             {'label': '1 serving', 'grams': 150.0}, {'label': '1 plate', 'grams': 350.0}]
++
++
++def offline_matches(query):
++    """Demo fallback when the USDA API is unreachable: USDA values cached by pantry-pilot-models
++    (PANTRY_USDA_FALLBACK = path to usda_cache.json), best word overlap first."""
++    global _OFFLINE
++    path = os.getenv('PANTRY_USDA_FALLBACK')
++    if not enabled() or not path:
++        return []
++    if _OFFLINE is None:
++        import json
++        with open(path, encoding='utf-8') as f:
++            _OFFLINE = json.load(f)
++    words = set(query.lower().split())
++    words |= {_ALIASES[w] for w in list(words) if w in _ALIASES}
++    scored = []
++    for key, food in _OFFLINE.items():
++        overlap = len(words & set(key.split()))
++        if overlap:
++            scored.append((overlap / len(set(key.split()) | words), key, food))
++    scored.sort(key=lambda x: -x[0])
++    return [{'fdc_id': food.get('fdc_id'), 'description': food.get('description', key), 'brand': None,
++             'data_type': 'SR Legacy', 'per_100g': {k: round(v, 1) for k, v in food['per100g'].items()},
++             'serving': None, 'basis': '100 g', 'source': 'usda', 'measures': _MEASURES}
++            for _, key, food in scored[:5]]
+diff --git a/app/nutrition_lookup.py b/app/nutrition_lookup.py
+index 8aeb157..fb9bc80 100644
+--- a/app/nutrition_lookup.py
++++ b/app/nutrition_lookup.py
+@@ -170,6 +170,9 @@ class NutritionLookup:
+             matches = self._fetch(q)
+             if matches:
+                 self._store(q, matches)  # failures and empty results are not cached
++            else:
++                from .local_coach import offline_matches  # demo only
++                matches = offline_matches(q)
+         if amount_hint:
+             matches = [{**m, 'for_amount': for_amount(m, amount_hint.get('amount'), amount_hint.get('unit'))} for m in matches]
+         return matches
+-- 
+2.50.1 (Apple Git-155)
+
