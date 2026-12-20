@@ -4,7 +4,7 @@
 
 base_model: "Qwen/Qwen3-4B-Instruct-2507"
 sft_adapter_dir: "/content/drive/MyDrive/pantry-pilot-models/runs/coaching_sft_v2/adapter"
-output_dir: "/content/drive/MyDrive/pantry-pilot-models/runs/coaching_dpo_v2/"
+output_dir: "/content/drive/MyDrive/pantry-pilot-models/runs/coaching_dpo_v3/"
 
 data:
   drive_dpo_dir: "/content/drive/MyDrive/pantry-pilot-models/data/coaching/dpo"
@@ -33,12 +33,14 @@ lora:
 
 train:
   beta: 0.1
-  # Run 1 (5e-6, 2 epochs, 64 steps) did not move: held-out reward acc 0.50, loss ~ln2.
-  # LoRA needs ~10x the full-finetune DPO lr, and 503 pairs give few steps.
-  learning_rate: 5.0e-5
+  # Run 1 (5e-6, 2 ep): no learning (held-out reward acc 0.50).
+  # Run 2 (5e-5, 3 ep): overfit, chosen log-prob fell -56 -> -85, replies lost the closing "}"
+  # (JSON valid 0%) and grew longer. Run 3: middle lr, 2 epochs, plus RPO NLL on chosen.
+  rpo_alpha: 1.0
+  learning_rate: 2.0e-5
   lr_scheduler_type: "cosine"
   warmup_ratio: 0.1
-  num_train_epochs: 3
+  num_train_epochs: 2
   per_device_train_batch_size: 2
   per_device_eval_batch_size: 2
   gradient_accumulation_steps: 8
