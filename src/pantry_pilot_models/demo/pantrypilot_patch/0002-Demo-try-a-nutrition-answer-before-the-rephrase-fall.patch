@@ -1,0 +1,29 @@
+From 5679ef2de1217339ee095f7188d296b16eefb53f Mon Sep 17 00:00:00 2001
+From: Melody Fan <Fanxy27@outlook.com>
+Date: Sun, 20 Dec 2026 10:50:37 -0500
+Subject: [PATCH 2/3] Demo: try a nutrition answer before the rephrase fallback
+
+---
+ app/chat.py | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/app/chat.py b/app/chat.py
+index ceea060..444ebcb 100644
+--- a/app/chat.py
++++ b/app/chat.py
+@@ -145,10 +145,10 @@ def respond(store, catalog, model, payload, *, intent=None, preview_extra=None):
+         action, text, custom = custom_reply(store, catalog, view, intent, date, today)
+     elif action == 'summary':
+         text = 'Here is the saved plan and recorded intake for ' + date + '.' if view['plan_version'] else 'No approved plan exists for this date.'
+-    elif invalid_intent:
+-        text = 'Could you rephrase that? To log something you ate, tell me the food and about how much.'
+     elif (answer := local_coach.myth_reply(payload.text)):
+         text = answer
++    elif invalid_intent:
++        text = 'Could you rephrase that? To log something you ate, tell me the food and about how much.'
+     else:
+         text = 'I can show a dated meal plan or propose a replacement for one meal. Please specify the date and meal; use the profile form to change targets or restrictions.'
+     messages = (history + [{'role': 'user', 'content': payload.text}, {'role': 'assistant', 'content': text}])[-12:]
+-- 
+2.50.1 (Apple Git-155)
+

@@ -13,3 +13,14 @@ What it changes: `app/local_coach.py` (new) and two hooks in `app/chat.py`.
 - A message the intent model cannot route that matches a nutrition card gets the card's
   explanation and tip as a plain reply (`POST /retrieve`), with no "Myth" label or source.
 - Off unless `PANTRY_LOCAL_COACH=1`; any gateway error keeps PantryPilot's normal reply.
+
+## Run the demo (Mac)
+
+    # 1. Model gateway (this repo; needs models/mlx/* and data/rag/index/*)
+    bash scripts/run_demo.sh
+    # 2. PantryPilot (its folder, patch applied)
+    MODEL_PROVIDER=local PANTRY_LOCAL_COACH=1 \
+    PANTRY_USDA_FALLBACK=/path/to/pantry-pilot-models/data/coaching/usda_cache.json \
+    python -m uvicorn app.main:create_app --factory --port 8000
+
+`PANTRY_USDA_FALLBACK` is only needed while the USDA API is unreachable.

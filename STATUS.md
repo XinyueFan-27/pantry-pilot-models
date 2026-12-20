@@ -1,27 +1,46 @@
 # Status
 
-_Last updated: 2026-12-20 by Codex (D-024 retrieval)_
+_Last updated: 2026-12-20 by Claude (demo + RAG, D-023/D-024)_
 
 ## Current phase
 
 `ChatIntent` schema, deterministic GRPO rewards, the generation plan, the validator, shared chat formatting, and the Colab intent SFT notebook/config are in place. All 1,000 intent examples (batches 01-10) are generated and pass validation; train/val/test splits are built (721/79/200). Intent SFT reached 94% action accuracy on the 79-row validation split. The GRPO rewards and exporter are ready for Colab.
 
-## Done (2026-12-20)
+## Done (2026-12-20): demo + RAG (D-023, D-024)
 
-- D-024 corpus, meal queries, BM25/dense/RRF search, pooling and evaluation CLIs.
-  Built 395 chunks (365 English, 30 Chinese). All 335 tests passed offline.
-- Next for RAG is to build real indexes, label pooled results and tune abstention.
-  BM25 5.0 and cosine 0.55 are provisional. No models downloaded or quality results yet.
-- Keep generated chunks.jsonl local (untracked). Rebuild indexes and check labels after
-  source or chunking edits because document IDs depend on section order.
-- agy implemented the FastAPI demo model gateway (`src/pantry_pilot_models/demo/{__init__,backends,gateway}.py`),
-  `configs/demo.yaml`, `scripts/run_demo.sh`, and 17 mocked tests (`tests/test_gateway.py`,
-  guarded by `pytest.importorskip("fastapi")`). Covers `/v1/models`, `/v1/chat/completions`
-  (`ChatIntent` routing + 400 on other schemas), `/coach` (D-020 inputs, D-016 validation,
-  `check_safety`, retry with new seed -> safe fallback, `off|card|input` RAG via lazy `meal_query`),
-  `/retrieve`, `/health`, and lazy `mlx_lm` backend. Both `uv run --group demo pytest` and plain
-  `uv run pytest` pass (352 passed). Next for demo: convert merged MLX 4-bit weights and apply the
-  PantryPilot UI patch.
+- Demo runs PantryPilot's own UI against a local model gateway (MLX 4-bit, Mac). Coaching model is
+  DPO v3 (Melody, 12/20). Merge note: the DPO adapter goes on top of merged SFT v2, not the base.
+- Quantization check (20 test items, `results/demo/mlx_check_*.jsonl`): JSON, safety, budget and
+  estimate all 100% for SFT v2 and DPO v3; 2.3-2.5 s per reply on the Mac (L4 bf16: ~3.8 s).
+- RAG corpus: DGA 2025-2030 (preamble excluded), 5 ISSN stands, 30 bilingual cards (Melody's
+  review pending). 393 chunks. Retrieval eval (95 queries, `results/rag_eval/`): Qwen3-Embedding
+  dense wins (meal MRR 0.98 vs BGE hybrid 0.81). Dense-only abstain at 0.49: 10/10 off-topic
+  hidden, 33/35 myth questions answered. Gold for meal queries is rule-drafted
+  (`scripts/label_meal_gold.py`); Melody's spot-check is still to do.
+- Plan B (evidence in the coaching input, 50 val): JSON/safety/budget 100%, contradictions 1/30,
+  but humor fell (Haiku blind: base 16, evidence 6, tie 8). Plan B2 keeps the no-evidence comment
+  and regenerates only the suggestion with evidence: 0/30 contradictions, 20/30 closer to the
+  evidence, +1.0 s. Gateway default is B2 (`rag.mode: suggestion`) pending Melody's choice.
+- Gateway guards: no evidence when the message shows distress; wrong budget sentences are removed
+  and one right one added when over target; myth answers are explain + tip only (no label/source).
+- PantryPilot patch (3 commits, local branch `demo/small-models`, never pushed to the team repo):
+  `src/pantry_pilot_models/demo/pantrypilot_patch/`. End-to-end: myth questions answered in
+  en/zh (~1 s); meal logs get comment + suggestion (3-4 s including intent).
+
+## Not done / next
+
+- Melody: pick B2 / B / card tip; review the 30 cards; spot-check ~15 meal gold labels.
+- Demo video; latency table vs hosted GLM for the report.
+
+## Pitfalls
+
+- PantryPilot puts the intent context inside its system prompt; the gateway maps it to the
+  training layout (`to_training_messages`). Without it every intent was invalid.
+- The USDA FoodData Central API returned 400 for every request on 12/20 (even DEMO_KEY). The
+  patch falls back to `data/coaching/usda_cache.json` (`PANTRY_USDA_FALLBACK`).
+- Haiku 5.5 returns a thinking block first; judge scripts need a large `max_tokens` and must read
+  the text block.
+- Regenerate `data/rag/chunks.jsonl` and the indexes after any corpus change (ids follow order).
 
 ## Done
 

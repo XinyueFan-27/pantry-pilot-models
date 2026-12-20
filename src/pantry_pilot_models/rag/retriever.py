@@ -261,7 +261,7 @@ class HybridRetriever:
         return hits[0] if hits else None
 
 
-_DRINK = r"\b(tea|latte|soda|juice|coffee|boba|smoothie|frappuccino|lemonade|milkshake|cola|kombucha|pepper|milk|shake)s?$|\b(soda|juice|boba|smoothie|lemonade|milkshake|cola|kombucha)\b"
+_DRINK = r"\b(tea|latte|soda|juice|coffee|boba|smoothie|frappuccino|lemonade|milkshake|cola|coke|kombucha|pepper|milk|shake)s?$|\b(soda|juice|boba|smoothie|lemonade|milkshake|cola|coke|kombucha)\b"
 _ALCOHOL = r"\b(beer|wine|cocktail|margarita|sake|whiskey|vodka|old fashioned|mojito|sangria|ale)s?\b"
 _UNSWEETENED = r"\b(unsweetened|zero sugar|sugar[- ]free|diet|black coffee|sparkling water)\b"
 _FRIED = r"\b(fried|fries|deep[- ]fried|tempura|nuggets?|chips|crispy|popcorn chicken|wings|churros?|kawali)\b"

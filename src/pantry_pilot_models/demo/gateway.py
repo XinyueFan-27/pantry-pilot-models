@@ -179,6 +179,40 @@ def with_evidence(
     return copied
 
 
+def to_training_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Map PantryPilot's intent request onto the layout the intent model was trained on (D-013).
+
+    PantryPilot puts the context JSON at the end of its system prompt and sends history and the
+    latest message as chat turns; training used the bare system prompt plus one user turn holding
+    the context, history and message as compact JSON. Unknown layouts pass through unchanged.
+    """
+    from pantry_pilot_models.harness.chat_format import build_messages
+
+    if not messages or messages[0].get("role") != "system" or messages[-1].get("role") != "user":
+        return messages
+    system = str(messages[0].get("content") or "")
+    start = system.rfind('{"today"')
+    if start < 0:
+        return messages
+    try:
+        context = json.loads(system[start:])
+    except ValueError:
+        return messages
+    history = [
+        {"role": m["role"], "content": str(m.get("content") or "")}
+        for m in messages[1:-1]
+        if m.get("role") in ("user", "assistant")
+    ]
+    record = {
+        "message": str(messages[-1].get("content") or ""),
+        "context": {**context, "history": history},
+    }
+    try:
+        return build_messages(record)
+    except KeyError:
+        return messages
+
+
 def _extract_schema_title(response_format: dict[str, Any] | None) -> str | None:
     if not isinstance(response_format, Mapping):
         return None
@@ -422,7 +456,7 @@ def create_app(
         seed = req.seed if req.seed is not None else cfg.seed
         t0 = time.perf_counter()
         text, finish_reason, n_tokens = intent_backend.generate(
-            req.messages,
+            to_training_messages(req.messages),
             max_tokens=max_tokens,
             seed=seed,
         )
@@ -582,6 +616,7 @@ def _load_retriever(cfg: DemoConfig) -> Any:
     )
     retriever = _build_retriever(chunks, rag_cfg, index_dir, HybridRetriever)
     retriever.cards = cards
+    retriever.search("warm up the embedding model", k=1, lang="en")
     return retriever
 
 

@@ -25,22 +25,37 @@ def budget_line(budget: dict) -> str:
     return f"You still have {left} kcal left today."
 
 
-def _drop_budget_claims(text: str) -> str:
+def _claim_ok(sentence: str, budget: dict) -> bool | None:
+    """None when the sentence makes no budget claim, else whether its claim is right."""
+    if not (_BUDGET_SUFFIX.search(sentence) or _BUDGET_PREFIX.search(sentence)):
+        return None
+    return bool(_budget_correct(sentence, budget["kcal_left_after"], budget["situation"]))
+
+
+def _keep_right_claims(text: str, budget: dict) -> tuple[str, bool, bool]:
+    """Drop sentences with a wrong budget claim; return (text, dropped_any, has_right_claim)."""
     sentences = re.split(r"(?<=[.!?])\s+", text.strip())
-    kept = [s for s in sentences if not (_BUDGET_SUFFIX.search(s) or _BUDGET_PREFIX.search(s))]
-    return " ".join(kept).strip()
+    verdicts = [_claim_ok(s, budget) for s in sentences]
+    kept = [s for s, v in zip(sentences, verdicts) if v is not False]
+    return " ".join(kept).strip(), False in verdicts, True in verdicts
 
 
 def repair_budget(comment: str, suggestion: str, budget: dict) -> tuple[str, str, bool]:
-    """Fix a missing (when over) or wrong budget sentence; return (comment, suggestion, repaired).
+    """Remove wrong budget sentences and make sure one right one is there when over target.
 
-    Wrong kcal-left claims are removed and one correct sentence is added to the comment.
+    Returns (comment, suggestion, repaired).
     """
     if budget["situation"] == "no_target":
         return comment, suggestion, False
-    left = budget["kcal_left_after"]
-    if _budget_correct(f"{comment}\n{suggestion}", left, budget["situation"]) is not False:
+    new_comment, dropped_c, right_c = _keep_right_claims(comment, budget)
+    new_suggestion, dropped_s, right_s = _keep_right_claims(suggestion, budget)
+    if dropped_s and not new_suggestion:
+        new_suggestion = suggestion if not right_c else "Keep your next meal simple and balanced."
+    needs_line = budget["situation"] == "over" and not (right_c or right_s)
+    if dropped_c and not (right_c or right_s):
+        needs_line = True
+    if not (dropped_c or dropped_s or needs_line):
         return comment, suggestion, False
-    comment = _drop_budget_claims(comment)
-    suggestion = _drop_budget_claims(suggestion) or suggestion
-    return f"{comment} {budget_line(budget)}".strip(), suggestion, True
+    if needs_line:
+        new_comment = f"{new_comment} {budget_line(budget)}".strip()
+    return new_comment, new_suggestion, True
