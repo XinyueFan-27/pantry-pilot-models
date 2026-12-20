@@ -28,6 +28,7 @@ demo = [
     "fastapi>=0.168.3",
     "httpx>=0.29.0",
     "mlx-lm>=0.32.2 ; sys_platform == 'darwin'",
+    "peft>=0.22.0",
     "uvicorn>=0.58.0",
 ]
 dev = [

@@ -1,10 +1,27 @@
 # Status
 
-_Last updated: 2026-12-19 by agy (coaching DPO pairs builder and Colab DPO notebook)_
+_Last updated: 2026-12-20 by Codex (D-023 retrieval)_
 
 ## Current phase
 
 `ChatIntent` schema, deterministic GRPO rewards, the generation plan, the validator, shared chat formatting, and the Colab intent SFT notebook/config are in place. All 1,000 intent examples (batches 01-10) are generated and pass validation; train/val/test splits are built (721/79/200). Intent SFT reached 94% action accuracy on the 79-row validation split. The GRPO rewards and exporter are ready for Colab.
+
+## Done (2026-12-20)
+
+- D-023 corpus, meal queries, BM25/dense/RRF search, pooling and evaluation CLIs.
+  Built 395 chunks (365 English, 30 Chinese). All 335 tests passed offline.
+- Next for RAG is to build real indexes, label pooled results and tune abstention.
+  BM25 5.0 and cosine 0.55 are provisional. No models downloaded or quality results yet.
+- Keep generated chunks.jsonl local (untracked). Rebuild indexes and check labels after
+  source or chunking edits because document IDs depend on section order.
+- agy implemented the FastAPI demo model gateway (`src/pantry_pilot_models/demo/{__init__,backends,gateway}.py`),
+  `configs/demo.yaml`, `scripts/run_demo.sh`, and 17 mocked tests (`tests/test_gateway.py`,
+  guarded by `pytest.importorskip("fastapi")`). Covers `/v1/models`, `/v1/chat/completions`
+  (`ChatIntent` routing + 400 on other schemas), `/coach` (D-020 inputs, D-016 validation,
+  `check_safety`, retry with new seed -> safe fallback, `off|card|input` RAG via lazy `meal_query`),
+  `/retrieve`, `/health`, and lazy `mlx_lm` backend. Both `uv run --group demo pytest` and plain
+  `uv run pytest` pass (352 passed). Next for demo: convert merged MLX 4-bit weights and apply the
+  PantryPilot UI patch.
 
 ## Done
 
