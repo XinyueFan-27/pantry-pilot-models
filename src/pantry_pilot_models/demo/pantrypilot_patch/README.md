@@ -36,3 +36,9 @@ What it changes: `app/local_coach.py` (new) and two hooks in `app/chat.py`.
 
 Open http://127.0.0.1:8000/mobile (the green avocado app; `/` is the older desktop page) and
 switch to Demo data in Me. `PANTRY_USDA_FALLBACK` is only needed while the USDA API is unreachable.
+
+- **0008** (12/21): a logged food that names a meal ("早上吃了个香蕉") gets two buttons, *Log as breakfast*
+  (records the planned meal as replaced, portion 0, undo restores it) or *Log as extra*; "还需要补多少蛋白粉" /
+  "how much protein" is answered from targets, logs and remaining planned meals in code (25 g per scoop);
+  each Avo reply shows a small line naming the models and data behind it (local intent, local coach,
+  knowledge card, GLM estimate, USDA, code).

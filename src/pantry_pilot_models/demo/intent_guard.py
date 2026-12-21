@@ -11,6 +11,9 @@ action on a guess:
   message does not contain (a catalog slug like "stir-fried-beef-and-potatoes" for "tomato egg
   stir-fry"), or one shorter than the dish phrase in the message ("stir fry" for "tomato and egg
   stir fry"), is replaced by that phrase. Chinese messages are left to the model.
+- `custom_dish` for a message that says the food was already eaten ("中午吃的咖喱猪排饭", "I had
+  pad thai for lunch") and asks for nothing becomes `log_extra`: the model makes this mistake when
+  the chat history holds an earlier log (Melody's test, 12/21).
 """
 
 from __future__ import annotations
@@ -98,6 +101,25 @@ def fix_dish_name(dish_name: str, message: str) -> str | None:
     return None
 
 
+_EATEN = re.compile(r"吃了|吃的|吃过|喝了|喝的|刚吃|\b(?:had|ate|eaten|drank|just\s+finished)\b", re.I)
+_WANTS = re.compile(
+    r"想|(?<!需)要|能不能|可不可以|可以吗|打算|准备|帮我|"
+    r"\b(?:want|wanna|can\s+i|could\s+i|may\s+i|would\s+like|i'd\s+like|craving|planning|going\s+to|gonna|"
+    r"let'?s|should\s+i|instead)\b", re.I)
+
+
+def already_eaten(message: str) -> bool:
+    """True when the message reports food already eaten and asks for nothing."""
+    return bool(message) and bool(_EATEN.search(message)) and not _WANTS.search(message)
+
+
+def _as_log(payload: dict) -> dict:
+    details = payload.get("details")
+    return {**payload, "action": "log_extra", "food_name": payload.get("dish_name"),
+            "amount": details if details and len(details) <= 40 else None,
+            "dish_name": None, "details": None, "recipe_id": None}
+
+
 def _message(user_content: str) -> str:
     try:
         context = json.loads(user_content)
@@ -120,6 +142,8 @@ def guard_intent(text: str, user_content: str) -> tuple[str, str | None]:
                 payload["recipe_id"] = snapped
                 return json.dumps(payload, ensure_ascii=False), "snapped_recipe"
             return _clarify_json(intent), "unknown_recipe"
+    if intent.action == "custom_dish" and intent.dish_name and already_eaten(_message(user_content)):
+        return json.dumps(_as_log(json.loads(text)), ensure_ascii=False), "eaten_not_wanted"
     if intent.action == "custom_dish" and intent.dish_name:
         better = fix_dish_name(intent.dish_name, _message(user_content))
         if better is not None:

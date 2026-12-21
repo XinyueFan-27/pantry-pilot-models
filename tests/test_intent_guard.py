@@ -61,3 +61,19 @@ def test_guard_rewrites_custom_dish_name():
     text, reason = guard_intent(json.dumps(out), content)
     assert reason == "dish_from_message"
     assert json.loads(text)["dish_name"] == "tomato and egg stir fry"
+
+
+def test_custom_dish_for_food_already_eaten_becomes_a_log():
+    import json
+
+    from pantry_pilot_models.demo.intent_guard import already_eaten, guard_intent
+
+    assert already_eaten("中午吃的咖喱猪排饭") and already_eaten("I had pad thai for lunch")
+    assert not already_eaten("晚上想吃紫菜蛋花面 两个鸡蛋 帮我看看我还需要补多少蛋白粉")
+    assert not already_eaten("Can I have beef wellington for dinner tonight?")
+    out = {"action": "custom_dish", "date": "2026-12-20", "meal": "lunch", "recipe_id": None,
+           "dish_name": "咖喱猪排饭", "details": None, "food_name": None, "amount": None, "wants_adjust": None}
+    text, reason = guard_intent(json.dumps(out), json.dumps({"message": "中午吃的咖喱猪排饭", "catalog": []}))
+    fixed = json.loads(text)
+    assert reason == "eaten_not_wanted"
+    assert fixed["action"] == "log_extra" and fixed["food_name"] == "咖喱猪排饭" and fixed["dish_name"] is None
