@@ -215,3 +215,19 @@ the right tool for exact numbers. So the app computes them and the model writes 
   remaining-kcal number ("this 162 kcal side ... leaving 338 kcal remaining").
 - Effect on DPO candidates: body_shaming flags 9 -> 0; prompts with >= 2 distinct valid
   replies 562 -> 569 of 600.
+
+## D-022 Coaching eval judge panel: Claude Haiku is the main judge (2026-12-20)
+
+- Context: the planned panel (D-016) was GLM-4.7-flash + an open model. glm-4.7-flash was
+  overloaded (code 1305), so GLM ran as glm-4-flash-250414. In pairwise mode both
+  glm-4-flash and Llama-3.1-8B-Instruct pick position A for > 90% of items, so their
+  pairwise votes are unusable; glm-4.5-flash behaved but took ~1 min/row (stopped at 82/200).
+- Decision (Melody, 12/20): add Claude Haiku 5.5 (`claude-haiku-5-5`, thinking disabled) as
+  a judge; stop the GLM pairwise runs. Gemini stays excluded (it wrote the coaching data and
+  DPO labels; D-015). Claude produced intent data, not coaching labels, so it may judge coaching.
+- Calibration on 300 HaHackathon rows (Spearman vs human): Haiku humor 0.59 / offense 0.84,
+  Llama-3.1-8B 0.56 / 0.65, glm-4-flash 0.42 / 0.79. Haiku = main judge for pairwise and
+  ratings; GLM and Llama ratings are reported as secondary.
+- Parser: Haiku sometimes leaves quotes unescaped inside `reason` (~5% of calls); the parser
+  now repairs a trailing `reason` string before giving up. Verdict fields are never changed.
+- Cost: ~2,100 Haiku calls, under the $3 cap Melody approved.

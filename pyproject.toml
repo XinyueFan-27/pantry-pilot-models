@@ -26,3 +26,6 @@ datagen = [
 dev = [
     "pytest>=9.2.0",
 ]
+eval = [
+    "anthropic>=2.23.0",
+]
