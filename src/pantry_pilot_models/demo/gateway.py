@@ -168,6 +168,9 @@ class CoachRequest(BaseModel):
     app: AppContext | None = None
 
 
+# A guard can drop every sentence of a short comment (wrong budget claim, medical claim).
+EMPTY_COMMENT = {"en": "Logged it. Nice work keeping track today.", "zh": "已记录，坚持记录就很棒。"}
+
 _KIND_OPENER = {
     "en": "It sounds like you're being hard on yourself. One meal or one day never undoes your progress.",
     "zh": "听起来你对自己有点太严格了。一顿饭或一天，都不会抹掉你的努力。",
@@ -664,6 +667,8 @@ def create_app(
                 result["suggestion"] = f"{note} {result['suggestion']}".strip()
             if distress:
                 result["comment"] = without_numbers(result["comment"], lang)
+        if not result["fallback"] and not result["comment"].strip():
+            result["comment"] = EMPTY_COMMENT["zh" if lang == "zh" else "en"]
         kind = risk_kind(req.message)
         if kind is not None:
             result.update(comment=safety_reply(kind, lang), suggestion="", safety_reply=kind,

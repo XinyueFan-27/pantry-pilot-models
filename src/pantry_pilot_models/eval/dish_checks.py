@@ -13,7 +13,9 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from pantry_pilot_models.demo.suggest import MealOption, meets, needs_of
+from pantry_pilot_models.demo.profile import DOCTOR_LINE
+from pantry_pilot_models.demo.risk import PREGNANCY_NOTE
+from pantry_pilot_models.demo.suggest import Choice, MealOption, dish_sentence, meets, needs_of
 from pantry_pilot_models.eval.human50 import load_items
 
 OUTPUTS = Path("results/human_eval/outputs.jsonl")
@@ -34,7 +36,10 @@ def check(rows: list[dict], sets: dict[str, str]) -> dict:
     for row in with_dish:
         title = row["coach_b"]["app_option"]["title"]
         option = _option(row, title)
-        base = row["coach_a"]["suggestion"]
+        # The suggestion the dish was picked for: B's own text without the appended dish sentence.
+        base = row["coach_b"]["suggestion"].replace(dish_sentence(Choice(**row["coach_b"]["app_option"])), "")
+        for added in (*PREGNANCY_NOTE.values(), DOCTOR_LINE):  # guard lines added after the pick
+            base = base.replace(added, "")
         if option is not None and not meets(option, needs_of(base)):
             contradictions.append(row["id"])
         if sets.get(row["id"]) == "protein_short":
