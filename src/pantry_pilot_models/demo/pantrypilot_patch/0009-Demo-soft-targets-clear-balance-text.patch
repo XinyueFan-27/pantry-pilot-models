@@ -1,0 +1,274 @@
+From 9ba5cb0c225a95c14d29c435fc6709f0dc1c480c Mon Sep 17 00:00:00 2001
+From: Melody Fan <Fanxy27@outlook.com>
+Date: Sun, 20 Dec 2026 23:56:29 -0500
+Subject: [PATCH] Demo: calorie/protein ranges warn instead of blocking saves
+ (PANTRY_SOFT_TARGETS); clearer logged balance and no-adjust note
+
+---
+ app/agent.py         |  2 ++
+ app/checkins.py      | 32 ++++++++++++++++++++++++++++----
+ app/custom_meal.py   |  7 +++++--
+ app/extras.py        |  5 ++++-
+ app/main.py          |  2 ++
+ app/replacements.py  |  5 +++--
+ static/mobile/app.js | 19 ++++++++++++++++---
+ tests/test_extras.py | 25 ++++++++++++++++++++++++-
+ 8 files changed, 84 insertions(+), 13 deletions(-)
+
+diff --git a/app/agent.py b/app/agent.py
+index 51f9618..be2905f 100644
+--- a/app/agent.py
++++ b/app/agent.py
+@@ -126,6 +126,8 @@ def run_agent(profile, catalog, model, mode='agent', max_revisions=2):
+                     'tool_adjusted_meals': [m.model_dump() for m in meals], 'instruction':
+                     'Return a revised complete 21-meal plan. Keep all original constraints. Fix each failed day; '
+                     'use per-serving nutrition and costs to select portions. Do not merely explain the errors.'})}]
++    from .checkins import soften
++    assessment = soften(assessment)  # off-target weeks can be saved with a warning (demo soft targets)
+     return {'profile': profile_dict, 'meals': [m.model_dump() for m in meals], 'assessment': assessment,
+             'status': 'model_error' if model_failed else ('ready_for_review' if assessment['passed'] else 'needs_changes'),
+             'mode': mode, 'model': model.name, 'trace': trace,
+diff --git a/app/checkins.py b/app/checkins.py
+index 073ab68..28cd574 100644
+--- a/app/checkins.py
++++ b/app/checkins.py
+@@ -1,5 +1,6 @@
+ """User-confirmed day targets and bounded portion adjustments; no model calls."""
+ from itertools import product
++import os
+ import uuid
+ 
+ from . import calendar
+@@ -75,6 +76,29 @@ def projected_assessment(profile, meals, catalog, day, day_types, logs, week_log
+ ACCEPTABLE = ('calories', 'protein', 'meal_energy')
+ 
+ 
++# Demo (pantry-pilot-models, Melody 12/21): calorie/protein ranges warn instead of blocking a save, so what was
++# really eaten or chosen can always be recorded. Allergens, diet style, coverage, repetition and budget still block.
++SOFT_CODES = ('calories', 'protein', 'meal_energy', 'portion_range')
++
++
++def soft_targets():
++    return os.environ.get('PANTRY_SOFT_TARGETS') == '1'
++
++
++def soften(assessment):
++    """Move range-only violations to `soft_deviations` when soft targets are on and nothing else fails."""
++    if not soft_targets() or not assessment or assessment.get('passed'):
++        return assessment
++    soft = [v for v in assessment.get('violations', []) if v['code'] in SOFT_CODES]
++    if not soft or len(soft) != len(assessment['violations']):
++        return assessment
++    assessment.update(passed=True, violations=[], soft_deviations=soft)
++    if assessment.get('meal_quality'):
++        assessment['meal_quality']['violations'] = [v for v in assessment['meal_quality']['violations'] if v['code'] not in SOFT_CODES]
++        assessment['meal_quality']['passed'] = not assessment['meal_quality']['violations']
++    return assessment
++
++
+ def day_signature(meals, day):
+     rows = [m.model_dump() if hasattr(m, 'model_dump') else m for m in meals]
+     return sorted([r['meal'], r['recipe_id'], r['servings']] for r in rows if r['day'] == day)
+@@ -218,10 +242,10 @@ def assess_saved(payload, catalog, week_logs=None):
+         day = calendar.parse_date(payload['adjustment_date']).isoweekday() if payload.get('adjustment_date') else 1
+         observed = week_logs if week_logs is not None else payload.get('week_logs_snapshot', payload.get('logs_snapshot', []))
+         logs = [r for r in observed if calendar.parse_date(r['date']).isoweekday() == day]
+-        return projected_assessment(profile, meals, catalog, day, payload.get('day_types'), logs, observed, past_days(payload),
+-                                    payload.get('off_target_days'),
+-                                    carry_other_days=payload.get('kind') in ('meal_replace', 'custom_meal'))
+-    return apply_accepted(assess(profile, meals, catalog, payload.get('day_types')), meals, payload.get('off_target_days'))
++        return soften(projected_assessment(profile, meals, catalog, day, payload.get('day_types'), logs, observed, past_days(payload),
++                                           payload.get('off_target_days'),
++                                           carry_other_days=payload.get('kind') in ('meal_replace', 'custom_meal')))
++    return soften(apply_accepted(assess(profile, meals, catalog, payload.get('day_types')), meals, payload.get('off_target_days')))
+ 
+ 
+ def past_days(plan):
+diff --git a/app/custom_meal.py b/app/custom_meal.py
+index 9e2152a..1f0fa6e 100644
+--- a/app/custom_meal.py
++++ b/app/custom_meal.py
+@@ -153,15 +153,18 @@ def custom_meal(store, base_catalog, draft, payload):
+     checked = ctx['verify'](meals)
+     target = ctx['profile'].for_day(old.day, plan.get('day_types'))
+     fit = option_fit(target, checked, _meal_nutrition(recipe, 1.0)['kcal'], old.meal, catalog)
+-    hard = [v for v in checked['violations'] if not (v.get('day') == old.day and v['code'] in ACCEPTABLE)]
++    from .checkins import soft_targets, soften, SOFT_CODES
++    soft = soft_targets()
++    hard = [v for v in checked['violations'] if not ((v.get('day') == old.day or soft) and v['code'] in (SOFT_CODES if soft else ACCEPTABLE))]
+     off_target_days = dict(plan.get('off_target_days', {}))
+     blocked = bool(hard)
+     accepted = False
+-    if not blocked and fit['status'] != 'fits' and payload.accept_off_target:
++    if not blocked and fit['status'] != 'fits' and (payload.accept_off_target or soft):
+         off_target_days[str(old.day)] = {'date': payload.date, 'meal': payload.meal, 'reason': off_target_reason(fit, payload.meal),
+                                          'meals': day_signature(meals, old.day)}
+         checked = ctx['verify'](meals, off_target_days)
+         accepted = True
++    checked = soften(checked)
+     found = not blocked and (fit['status'] == 'fits' or accepted)
+     reason = (hard[0]['message'] if blocked else
+               'Off target by your choice; review before saving.' if accepted else
+diff --git a/app/extras.py b/app/extras.py
+index 19c7fde..aa7971a 100644
+--- a/app/extras.py
++++ b/app/extras.py
+@@ -170,7 +170,8 @@ def build_extra(payload, zone):
+             'logged_at': calendar.utc_now().isoformat()}
+ 
+ 
+-NO_ADJUST = ("Your remaining meals can't be adjusted without going below your minimum — your menu stays as is.")
++NO_ADJUST = ("With your planned meals today will be off target, and no change to the remaining meals brings it back "
++             "into range, so your menu stays as is.")
+ 
+ 
+ def after_extra(store, catalog, date, zone, wants_adjust=True):
+@@ -195,6 +196,8 @@ def after_extra(store, catalog, date, zone, wants_adjust=True):
+     raw = projected_assessment(profile, meals, catalog, weekday, plan.get('day_types'), logs, snapshot['week_logs'], past_days(plan))
+     projected = raw['projected']
+     result['left_kcal'] = max(0, round(target.kcal_max - eaten['kcal']))
++    result['over_kcal'] = max(0, round(eaten['kcal'] - target.kcal_max))
++    result['limit_kcal'] = round(target.kcal_max)
+     logged = {r['meal'] for r in logs}
+     remaining = [m for m in meals if m.day == weekday and m.meal not in logged]
+     result['next_meal'] = next((s for s in ('breakfast', 'lunch', 'dinner') if any(m.meal == s for m in remaining)), None)
+diff --git a/app/main.py b/app/main.py
+index efccfc2..024f56f 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -289,6 +289,8 @@ def create_app(catalog=None, db_path=None, model=None, nutrition_http=None, demo
+         # Days the user chose to keep off target stay accepted only while that day's meals are unchanged.
+         result = apply_accepted(assess(payload.profile, payload.meals, cat(), payload.day_types), payload.meals, accepted)
+         kept = {d: r for d, r in accepted.items() if int(d) in result['off_target_days']}
++        from .checkins import soften
++        result = soften(result)
+         return store.create({**payload.model_dump(), **dates, 'assessment': result, 'mode': 'manual', 'off_target_days': kept,
+             'model': None, 'trace': [], 'status': 'ready_for_review' if result['passed'] else 'needs_changes'})
+ 
+diff --git a/app/replacements.py b/app/replacements.py
+index 78a9362..6b8606f 100644
+--- a/app/replacements.py
++++ b/app/replacements.py
+@@ -281,7 +281,8 @@ def replacement(store, catalog, payload, persist=True):
+     original, plan, logs, zone, snapshot = ctx['original'], ctx['plan'], ctx['logs'], ctx['zone'], ctx['snapshot']
+     before = ctx['verify'](original)
+     options, info = ranked_options(ctx, catalog, store.settings()['profile'], recipe_id=payload.recipe_id)
+-    accept = bool(getattr(payload, 'accept_off_target', False))
++    from .checkins import soft_targets, soften
++    accept = bool(getattr(payload, 'accept_off_target', False)) or soft_targets()
+     if payload.recipe_id:
+         chosen = options[0] if options else None
+         if chosen and chosen['status'] != 'fits' and not accept:
+@@ -296,7 +297,7 @@ def replacement(store, catalog, payload, persist=True):
+         if chosen['status'] != 'fits':
+             off_target_days[str(ctx['old'].day)] = {'date': payload.date, 'meal': payload.meal, 'reason': off_target_reason(chosen, payload.meal),
+                                                      'meals': day_signature(best, ctx['old'].day)}
+-        checked = ctx['verify'](best, off_target_days)
++        checked = soften(ctx['verify'](best, off_target_days))
+     else:
+         best, checked = original, before
+     profile = ctx['profile']
+diff --git a/static/mobile/app.js b/static/mobile/app.js
+index 164df60..2ef8f22 100644
+--- a/static/mobile/app.js
++++ b/static/mobile/app.js
+@@ -146,7 +146,7 @@ function proposalBody(p) {
+       <b>${num(totals.kcal)} kcal</b> and <b>${num(totals.protein_g)} g protein</b>
+       <span class="muted">(target ${num(entry.kcal_min)}–${num(entry.kcal_max)} kcal, ${num(entry.protein_min)} g+)</span>.</p>`;
+   } else if (!p.changes && a.days) {
+-    const bad = new Set((a.violations || []).filter(v => v.day).map(v => v.day));
++    const bad = new Set([...(a.violations || []), ...(a.soft_deviations || [])].filter(v => v.day).map(v => v.day));
+     impact = `<p class="small" style="margin:10px 0 0">${7 - bad.size} of 7 days on target · groceries ${money(a.estimated_purchase_cost)}</p>`;
+   }
+   const reason = p.search?.reason && !passed ? `<p class="small muted" style="margin:8px 0 0">${esc(p.search.reason)}</p>` : '';
+@@ -157,9 +157,16 @@ function proposalBody(p) {
+       : (p.kind === 'day_adjust' && passed ? `<p class="small" style="margin:10px 0 0"><b>No meal changes needed.</b> Confirm to switch today to ${esc(p.day_type || 'the new')}-day targets.</p>` : '')}
+     ${impact}${reason}
+     ${!passed && issues ? `<div class="notice warn" style="margin:10px 0 0"><b>Why Avo can't save this yet</b><ul>${issues}</ul></div>` : ''}
++    ${softNote(a)}
+   </div>`;
+ }
+ 
++// Off target but allowed to save (demo soft targets): say by how much, don't block.
++function softNote(a) {
++  const soft = (a?.soft_deviations || []).slice(0, 4).map(v => `<li>${esc(tidy(v.message))}</li>`).join('');
++  return soft ? `<div class="notice" style="margin:10px 0 0"><b>Off target, you can still save</b><ul>${soft}</ul></div>` : '';
++}
++
+ async function approveProposal(p, extra = {}) {
+   try {
+     await api.approve(p.id, extra);
+@@ -704,7 +711,12 @@ async function openExtraSheet(t, start = null) {
+ 
+ // "Logged. You have about N kcal left today." then the adjustment card, the strict note, or nothing.
+ function extraMessage(res) {
+-  return `Logged. You have about ${num(res.left_kcal ?? 0)} kcal left today.`;
++  // Balance from what is logged so far (not the meals still planned), against today's upper limit.
++  const eaten = res.eaten?.kcal;
++  if (eaten == null || res.limit_kcal == null) return `Logged. You have about ${num(res.left_kcal ?? 0)} kcal left today.`;
++  return res.over_kcal > 0
++    ? `Logged. So far today you've logged ${num(eaten)} kcal, about ${num(res.over_kcal)} kcal over your ${num(res.limit_kcal)} kcal limit.`
++    : `Logged. So far today you've logged ${num(eaten)} kcal, so about ${num(res.left_kcal)} kcal of your ${num(res.limit_kcal)} kcal are left.`;
+ }
+ function afterExtra(res, t) {
+   if (res.adjustment) return showAdjustment(res, t);
+@@ -771,7 +783,7 @@ async function renderWeek() {
+ 
+   const a = shown.assessment || {};
+   const badDays = new Map();
+-  for (const v of a.violations || []) if (v.day) { if (!badDays.has(v.day)) badDays.set(v.day, v.message); }
++  for (const v of [...(a.violations || []), ...(a.soft_deviations || [])]) if (v.day) { if (!badDays.has(v.day)) badDays.set(v.day, v.message); }
+   const okCount = 7 - badDays.size;
+   const otherIssues = (a.violations || []).filter(v => !v.day);
+   const mood = badDays.size || otherIssues.length ? 'worried' : 'happy';
+@@ -815,6 +827,7 @@ async function renderWeek() {
+     <section class="card">${rows}</section>
+     ${estimated ? `<p class="small muted" style="margin:8px 20px 0">≈ ${estimated} meal${estimated === 1 ? ' uses' : 's use'} estimated nutrition (your dishes with Avo-estimated lines).</p>` : ''}
+     ${draft && !draft.assessment?.passed ? '<div class="notice warn" style="margin:0 16px">Avo couldn\'t meet every target with the current recipes. Try regenerating or adjust targets in Me.</div>' : ''}
++    ${draft?.assessment?.passed && draft.assessment.soft_deviations?.length ? `<div class="notice" style="margin:0 16px">Some days are off target; you can still save this plan.</div>` : ''}
+     ${draft ? `<div class="draft-bar">
+       <button class="pill" type="button" id="regen">Regenerate</button>
+       ${draft.assessment?.passed ? '<button class="pill primary" type="button" id="confirm">Confirm &amp; save plan</button>' : ''}</div>` : ''}`;
+diff --git a/tests/test_extras.py b/tests/test_extras.py
+index ca1f3f6..1222cd8 100644
+--- a/tests/test_extras.py
++++ b/tests/test_extras.py
+@@ -163,7 +163,7 @@ def test_no_proposal_when_minimums_cannot_hold(day):
+              'kcal_low': 900, 'kcal_high': 900, 'source': 'label'}
+     body = save(client, draft).json()
+     assert body['adjustment'] is None
+-    assert body['note'].startswith("Your remaining meals can't be adjusted without going below your minimum")
++    assert body['note'].startswith('With your planned meals today will be off target')
+     assert client.get('/api/plans/latest').json()['version'] == 1
+ 
+ 
+@@ -307,3 +307,26 @@ def test_protein_questions_are_detected(monkeypatch):
+     assert local_coach.protein_question('帮我看看我还需要补多少蛋白粉')
+     assert local_coach.protein_question('how much protein powder do I still need?')
+     assert not local_coach.protein_question('just had a slice of cheesecake')
++
++
++def test_soft_targets_let_an_off_target_week_save(day, monkeypatch):
++    from app.checkins import soften
++    monkeypatch.setenv('PANTRY_SOFT_TARGETS', '1')
++    over = {'passed': False, 'violations': [{'code': 'calories', 'day': 7, 'message': 'Day 7: 1708 kcal outside 1320–1620.'}]}
++    out = soften(over)
++    assert out['passed'] and out['violations'] == [] and out['soft_deviations'][0]['day'] == 7
++    allergen = {'passed': False, 'violations': [{'code': 'calories', 'day': 7, 'message': 'x'},
++                                                {'code': 'allergen', 'day': 2, 'message': 'contains peanut'}]}
++    assert not soften(allergen)['passed']
++    monkeypatch.setenv('PANTRY_SOFT_TARGETS', '0')
++    assert not soften({'passed': False, 'violations': [{'code': 'calories', 'day': 1, 'message': 'x'}]})['passed']
++
++
++def test_soft_targets_save_a_logged_day_over_target(day, monkeypatch):
++    client, _, profile = day
++    monkeypatch.setenv('PANTRY_SOFT_TARGETS', '1')
++    draft = preview(client, text='1 protein bar')
++    big = {**draft, 'nutrition': {**draft['nutrition'], 'kcal': 900}}
++    assert save(client, big).status_code == 200
++    body = client.post('/api/proposals/replace-options', json={'date': TODAY, 'timezone': TZ, 'meal': 'dinner', 'plan_version': 1})
++    assert body.status_code in (200, 400)
+-- 
+2.50.1 (Apple Git-155)
+

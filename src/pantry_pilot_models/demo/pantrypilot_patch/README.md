@@ -30,7 +30,7 @@ What it changes: `app/local_coach.py` (new) and two hooks in `app/chat.py`.
     # 1. Model gateway (this repo; needs models/mlx/* and data/rag/index/*)
     bash scripts/run_demo.sh
     # 2. PantryPilot (its folder, patch applied)
-    DEMO_DB=state/demo.db MODEL_PROVIDER=hybrid GLM_TEXT_MODEL=glm-4.7-flashx PANTRY_LOCAL_COACH=1 \
+    DEMO_DB=state/demo.db MODEL_PROVIDER=hybrid PANTRY_SOFT_TARGETS=1 GLM_TEXT_MODEL=glm-4.7-flashx PANTRY_LOCAL_COACH=1 \
     PANTRY_USDA_FALLBACK=/path/to/pantry-pilot-models/data/coaching/usda_cache.json \
     python -m uvicorn app.main:create_app --factory --port 8000
 
@@ -42,3 +42,10 @@ switch to Demo data in Me. `PANTRY_USDA_FALLBACK` is only needed while the USDA 
   "how much protein" is answered from targets, logs and remaining planned meals in code (25 g per scoop);
   each Avo reply shows a small line naming the models and data behind it (local intent, local coach,
   knowledge card, GLM estimate, USDA, code).
+
+- **0009** (12/21, Melody): with `PANTRY_SOFT_TARGETS=1`, calorie, protein, meal-energy and portion-range
+  checks warn instead of blocking any save (week plan, swap, chat dish, meal log); the warning names the day
+  and the gap. Allergens, diet style, coverage, repetition and budget still block. Plan generation and
+  auto-adjust still aim for the targets. The "Logged" message now states the balance from what is logged
+  ("logged 105 kcal, about 2,495 of your 2,600 kcal left"), and the no-adjust note no longer says the
+  opposite of what happened.

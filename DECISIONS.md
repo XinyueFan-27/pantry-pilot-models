@@ -263,6 +263,9 @@ Replaces the Gradio demo in PLAN. Melody asked to reuse the team project's inter
   follow-up question. Before recording, the demo data gets next week's plan generated and saved.
 
 ## D-024 Nutrition knowledge base (RAG): retrieve first, then generate (2026-12-20)
+- 12/21 soft targets (Melody): in the demo app, being over or under the calorie/protein range never blocks
+  recording or saving, so the log stays true to what was eaten; it is shown as a warning with the gap.
+  Safety constraints (allergens, diet style) still block (PantryPilot patch 0009, `PANTRY_SOFT_TARGETS=1`).
 - Corpus: Dietary Guidelines for Americans 2025–2030 (public domain), five ISSN position stands
   (protein 2017, nutrient timing 2017, diets and body composition 2017, meal frequency 2011,
   caffeine 2021; CC BY), and 30 bilingual myth cards written by Claude from those sources and
