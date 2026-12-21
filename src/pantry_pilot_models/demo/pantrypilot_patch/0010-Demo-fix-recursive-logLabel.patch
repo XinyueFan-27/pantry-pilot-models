@@ -1,0 +1,26 @@
+From 22d443a96f482bbccdfcd4a8cdd3dc1157138da0 Mon Sep 17 00:00:00 2001
+From: Melody Fan <Fanxy27@outlook.com>
+Date: Mon, 21 Dec 2026 00:07:42 -0500
+Subject: [PATCH] Demo: fix recursive logLabel that broke Today when a meal was
+ logged
+
+---
+ static/mobile/app.js | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/static/mobile/app.js b/static/mobile/app.js
+index 2ef8f22..0769f96 100644
+--- a/static/mobile/app.js
++++ b/static/mobile/app.js
+@@ -40,7 +40,7 @@ const num = (n, d = 0) => (n === null || n === undefined || Number.isNaN(+n)) ?
+ const money = n => `$${(+n || 0).toFixed(2)}`;
+ const portionLabel = p => ([...PORTIONS, ...MORE_PORTIONS].find(([v]) => v === +p) || [0, `${p}×`])[1];
+ // A planned meal replaced by what was actually eaten (logged as off-plan food) shows that food instead of a portion.
+-const logLabel = log => log.replaced_by ? `Had ${log.replaced_by} instead` : logLabel(log);
++const logLabel = log => log.replaced_by ? `Had ${log.replaced_by} instead` : portionLabel(log.portion);
+ const servingsLabel = s => `${num(s, 2)} serving${+s === 1 ? '' : 's'}`;
+ const parseDate = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+ const isoDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+-- 
+2.50.1 (Apple Git-155)
+

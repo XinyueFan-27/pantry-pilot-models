@@ -49,3 +49,5 @@ switch to Demo data in Me. `PANTRY_USDA_FALLBACK` is only needed while the USDA 
   auto-adjust still aim for the targets. The "Logged" message now states the balance from what is logged
   ("logged 105 kcal, about 2,495 of your 2,600 kcal left"), and the no-adjust note no longer says the
   opposite of what happened.
+
+- **0010** (12/21): fixes a self-call in `logLabel` from 0008 that made Today show "Something went wrong" once any meal was logged.
