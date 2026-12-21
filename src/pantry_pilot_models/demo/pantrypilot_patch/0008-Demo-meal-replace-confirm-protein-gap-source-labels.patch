@@ -1,11 +1,11 @@
-From eef88d04e9bc9061b6f92ea01bca7c847ecc1f6d Mon Sep 17 00:00:00 2001
+From e78f083b1b12b713064b5638543854358e65d97d Mon Sep 17 00:00:00 2001
 From: Melody Fan <Fanxy27@outlook.com>
 Date: Sun, 20 Dec 2026 23:39:56 -0500
 Subject: [PATCH] Demo: eaten food can replace a planned meal (confirm card),
  protein gap in code, reply source labels
 
 ---
- app/chat.py             | 26 ++++++++++++-
+ app/chat.py             | 30 +++++++++++++--
  app/daily.py            | 23 ++++++++++++
  app/extras.py           |  1 +
  app/local_coach.py      | 81 +++++++++++++++++++++++++++++++++++++++++
@@ -15,10 +15,10 @@ Subject: [PATCH] Demo: eaten food can replace a planned meal (confirm card),
  static/mobile/extras.js |  9 ++++-
  static/mobile/style.css |  3 ++
  tests/test_extras.py    | 24 ++++++++++++
- 10 files changed, 186 insertions(+), 12 deletions(-)
+ 10 files changed, 189 insertions(+), 13 deletions(-)
 
 diff --git a/app/chat.py b/app/chat.py
-index fa9a4af..d57cb3f 100644
+index fa9a4af..0d06887 100644
 --- a/app/chat.py
 +++ b/app/chat.py
 @@ -23,6 +23,15 @@ MEAL_WORDS = {
@@ -37,7 +37,17 @@ index fa9a4af..d57cb3f 100644
  def mentioned_meals(text):
      # The mobile client prepends the originating meal when Avo was opened from a meal sheet.
      # A new explicit choice in the actual chat message takes precedence.
-@@ -119,6 +128,7 @@ def respond(store, catalog, model, payload, *, intent=None, preview_extra=None):
+@@ -112,13 +121,16 @@ def respond(store, catalog, model, payload, *, intent=None, preview_extra=None):
+             intent = intent.model_copy(update={'meal': mentions[0] if len(mentions) == 1 else None})
+     if store.state_token() != token:
+         raise Conflict('Plan, logs or settings changed while the assistant was responding. Refresh and retry.')
+-    date = intent.date or date
++    # Food already eaten is never in the future: an older chat can leave the model's date on tomorrow
++    # (after planning a dish for it). Past days stay as given, so "I had cake yesterday" is still refused.
++    date = (today if intent.action == 'log_extra' and (intent.date or date) > today else intent.date or date)
+     view = today_view(store, catalog, date, zone)
+     proposal = None
+     custom = None
      extra = None
      action = intent.action
      asked = 0
@@ -45,7 +55,7 @@ index fa9a4af..d57cb3f 100644
      if action == 'replace' and view['plan_version'] is None:
          action, text = 'clarify', 'There is no approved plan for this date. Generate and confirm a weekly plan first.'
      elif action == 'replace' and intent.meal is None:
-@@ -139,30 +149,42 @@ def respond(store, catalog, model, payload, *, intent=None, preview_extra=None):
+@@ -139,30 +151,42 @@ def respond(store, catalog, model, payload, *, intent=None, preview_extra=None):
      elif action == 'log_extra':
          asked = (previous or {}).get('extra_questions', 0) if (previous or {}).get('last_action') == 'log_extra' else 0
          action, text, extra = extra_reply(intent, date, today, payload.timezone or zone, preview_extra, asked)
