@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from pantry_pilot_models.demo.backends import Backend, MlxBackend
 from pantry_pilot_models.demo.guards import repair_budget, shows_distress
+from pantry_pilot_models.demo.intent_guard import guard_intent
 from pantry_pilot_models.demo.risk import (
     pregnancy_note,
     risk_kind,
@@ -514,12 +515,14 @@ def create_app(
         max_tokens = req.max_tokens or cfg.max_tokens.intent
         seed = req.seed if req.seed is not None else cfg.seed
         t0 = time.perf_counter()
-        text, finish_reason, n_tokens = intent_backend.generate(
-            to_training_messages(req.messages),
+        training_messages = to_training_messages(req.messages)
+        raw_text, finish_reason, n_tokens = intent_backend.generate(
+            training_messages,
             max_tokens=max_tokens,
             seed=seed,
         )
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
+        text, guard_reason = guard_intent(raw_text, str(training_messages[-1].get("content") or ""))
 
         return {
             "id": f"chatcmpl-{uuid.uuid4().hex[:12]}",
@@ -539,6 +542,8 @@ def create_app(
                 "total_tokens": n_tokens,
             },
             "latency_ms": latency_ms,
+            "raw_content": raw_text,
+            "intent_guard": guard_reason,
         }
 
     @app.post("/coach")
