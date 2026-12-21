@@ -15,6 +15,9 @@ What it changes: `app/local_coach.py` (new) and two hooks in `app/chat.py`.
 - Patch 0004 (D-025) also sends the goal and a profile slice (diet style, allergens, excluded
   and disliked foods, liked proteins and foods, health flags, life stage, protein target and protein
   eaten today). Raw height, weight, age and sex are not sent.
+- Patch 0006 (D-023, 12/21) adds `MODEL_PROVIDER=hybrid` (intent local, other model calls on GLM),
+  asks for ingredients and portion when a food is not found, and shows the gateway's `/support`
+  opener before a follow-up question when the message shows distress.
 - Patch 0005 (D-026) also sends `app`: today's next unlogged plan meal, the swaps replace-meal
   allows (with PantryPilot's taste score and whether it is the user's own recipe), pantry items and
   foods logged this week. The gateway picks one dish for the suggestion.
@@ -25,7 +28,7 @@ What it changes: `app/local_coach.py` (new) and two hooks in `app/chat.py`.
     # 1. Model gateway (this repo; needs models/mlx/* and data/rag/index/*)
     bash scripts/run_demo.sh
     # 2. PantryPilot (its folder, patch applied)
-    DEMO_DB=state/demo.db MODEL_PROVIDER=local PANTRY_LOCAL_COACH=1 \
+    DEMO_DB=state/demo.db MODEL_PROVIDER=hybrid GLM_TEXT_MODEL=glm-4.7-flashx PANTRY_LOCAL_COACH=1 \
     PANTRY_USDA_FALLBACK=/path/to/pantry-pilot-models/data/coaching/usda_cache.json \
     python -m uvicorn app.main:create_app --factory --port 8000
 

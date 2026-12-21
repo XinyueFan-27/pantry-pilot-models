@@ -1,0 +1,164 @@
+From 45c9c4e4efb29a107c2769e563d5571734e4f0ba Mon Sep 17 00:00:00 2001
+From: Melody Fan <Fanxy27@outlook.com>
+Date: Sun, 20 Dec 2026 22:58:50 -0500
+Subject: [PATCH] Demo: hybrid model routing, ask ingredients and portion
+ instead of calories, kind opener before follow-up questions
+ (pantry-pilot-models D-023)
+
+---
+ app/chat.py                |  4 +++-
+ app/extras.py              |  8 +++++++-
+ app/local_coach.py         | 11 +++++++++++
+ app/model.py               | 22 +++++++++++++++++++++-
+ tests/test_extras.py       |  2 +-
+ tests/test_hybrid_model.py | 28 ++++++++++++++++++++++++++++
+ 6 files changed, 71 insertions(+), 4 deletions(-)
+ create mode 100644 tests/test_hybrid_model.py
+
+diff --git a/app/chat.py b/app/chat.py
+index 62535cd..fa9a4af 100644
+--- a/app/chat.py
++++ b/app/chat.py
+@@ -141,6 +141,8 @@ def respond(store, catalog, model, payload, *, intent=None, preview_extra=None):
+         action, text, extra = extra_reply(intent, date, today, payload.timezone or zone, preview_extra, asked)
+         if extra and not extra.get('asking') and (coached := local_coach.coach_reply(store, payload.text, extra, intent.meal, catalog)):
+             text = coached + '\n\n' + text
++        elif extra and extra.get('asking') and (opener := local_coach.support_opener(payload.text)):
++            text = opener + '\n\n' + text
+     elif action == 'custom_dish':
+         action, text, custom = custom_reply(store, catalog, view, intent, date, today)
+     elif action == 'summary':
+@@ -196,7 +198,7 @@ def custom_reply(store, catalog, view, intent, date, today):
+ MAX_EXTRA_QUESTIONS = 2
+ EXTRA_FOLLOWUP = {
+     'amount': 'Can you estimate the portion, such as a handful, half a cup, or one piece?',
+-    'kcal': 'Is there a calorie count on the package or menu?',
++    'kcal': 'What were the main ingredients, and roughly how big was the portion (a small bowl, a big plate)?',
+ }
+ 
+ 
+diff --git a/app/extras.py b/app/extras.py
+index 69eb471..fc17796 100644
+--- a/app/extras.py
++++ b/app/extras.py
+@@ -136,7 +136,13 @@ def preview_extra(payload, catalog, settings, user_dishes, lookup, model):
+     result = preview_dish(DishPreviewInput(servings=1, lines=[line]), catalog, Profile(**settings['profile']), lookup, model)
+     resolved = result['lines'][0]
+     if not resolved.get('nutrition'):
+-        draft['needs'].append({'field': 'kcal', 'question': f"Avo couldn't find {name}. Do you know roughly how many calories it had?"})
++        # Demo (pantry-pilot-models): ask what is in it and how much, never for calories; the next turn's
++        # answer goes to the estimate.
++        question = (f'Avo can work out {name} from what was in it. What were the main ingredients (for example noodles, '
++                    'beef and broth), and about how much did you have (for example one big bowl)?')
++        if re.search(r'[\u4e00-\u9fff]', name):
++            question = f'Avo 可以根据用料来估算{name}。里面主要有什么（比如面条、牛肉和汤），吃了大概多少（比如一大碗）？'
++        draft['needs'].append({'field': 'kcal', 'question': question})
+         draft['reason'] = resolved.get('reason')
+         return draft
+     values = {k: round(resolved['nutrition'][k], 1) for k in NUTRIENTS}
+diff --git a/app/local_coach.py b/app/local_coach.py
+index a4e301d..25a4c8f 100644
+--- a/app/local_coach.py
++++ b/app/local_coach.py
+@@ -136,6 +136,17 @@ def coach_reply(store, message, draft, meal=None, catalog=None):
+     return f"{data['comment']} {data['suggestion']}".strip()
+ 
+ 
++def support_opener(message):
++    """A kind first line when the message shows distress or a risk, so it comes before any follow-up
++    question (pantry-pilot-models D-017, D-027); '' otherwise."""
++    if not enabled() or not message:
++        return ''
++    import re
++    lang = 'zh' if re.search(r'[\u4e00-\u9fff]', message) else 'en'
++    data = _post('/support', {'query': message, 'lang': lang})
++    return (data or {}).get('reply') or ''
++
++
+ def myth_reply(message):
+     """A plain answer (explanation + tip) when the question matches a nutrition card, or None."""
+     if not enabled():
+diff --git a/app/model.py b/app/model.py
+index fee9c1e..703ff03 100644
+--- a/app/model.py
++++ b/app/model.py
+@@ -176,10 +176,30 @@ class GlmModel:
+                              code='model_unavailable', attempts=attempt + 1) from None
+ 
+ 
++class HybridModel:
++    """Demo (pantry-pilot-models D-023): chat intent goes to the local small model; every other
++    structured call (dish estimates, drafted dishes, plan choice, preferences) stays on GLM."""
++    provider = 'hybrid'
++    LOCAL_SCHEMAS = {'ChatIntent'}
++
++    def __init__(self):
++        self.local, self.glm = LocalModel(), GlmModel()
++        self.name = f'{self.local.name} + {self.glm.name}'
++
++    def complete(self, messages, schema):
++        target = self.local if schema.__name__ in self.LOCAL_SCHEMAS else self.glm
++        return target.complete(messages, schema)
++
++    def ready(self):
++        return self.local.ready() and self.glm.ready()
++
++
+ def get_model():
+     provider = os.getenv('MODEL_PROVIDER', 'glm').strip().lower()
+     if provider == 'glm':
+         return GlmModel()
+     if provider == 'local':
+         return LocalModel()
+-    raise ValueError('MODEL_PROVIDER must be glm or local')
++    if provider == 'hybrid':
++        return HybridModel()
++    raise ValueError('MODEL_PROVIDER must be glm, local or hybrid')
+diff --git a/tests/test_extras.py b/tests/test_extras.py
+index 2c85b86..b205b96 100644
+--- a/tests/test_extras.py
++++ b/tests/test_extras.py
+@@ -281,5 +281,5 @@ def test_second_calorie_question_offers_a_different_way_to_answer(day):
+         body = client.post('/api/chat', json={**conversation, 'text': text}).json()
+         turns.append(body['text'])
+         conversation.update(version=body['version'], conversation_id=body['conversation_id'])
+-    assert turns[0].endswith('?') and 'package or menu' in turns[1]
++    assert turns[0].endswith('?') and 'main ingredients' in turns[1]
+     assert 'Tap Edit on the card' in turns[2]
+diff --git a/tests/test_hybrid_model.py b/tests/test_hybrid_model.py
+new file mode 100644
+index 0000000..68d3e71
+--- /dev/null
++++ b/tests/test_hybrid_model.py
+@@ -0,0 +1,28 @@
++from app.model import HybridModel, get_model
++from app.schemas import ChatIntent
++
++
++class Fake:
++    def __init__(self, name):
++        self.name, self.calls = name, []
++
++    def complete(self, messages, schema):
++        self.calls.append(schema.__name__)
++        return self.name
++
++    def ready(self):
++        return True
++
++
++def test_hybrid_sends_intent_local_and_the_rest_to_glm(monkeypatch):
++    monkeypatch.setenv('MODEL_PROVIDER', 'hybrid')
++    model = get_model()
++    assert isinstance(model, HybridModel)
++    model.local, model.glm = Fake('local'), Fake('glm')
++
++    class DishEstimate:
++        pass
++
++    assert model.complete([], ChatIntent) == 'local'
++    assert model.complete([], DishEstimate) == 'glm'
++    assert model.local.calls == ['ChatIntent'] and model.glm.calls == ['DishEstimate']
+-- 
+2.50.1 (Apple Git-155)
+

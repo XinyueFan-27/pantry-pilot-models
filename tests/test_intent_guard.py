@@ -38,3 +38,26 @@ def test_invented_id_snaps_to_the_single_matching_catalog_id() -> None:
     assert reason == "snapped_recipe" and json.loads(text)["recipe_id"] == "fitness:tuna-bean-melt"
     text, reason = guard_intent(_intent(recipe_id="tuna-bean"), content)  # two matches: ask
     assert reason == "unknown_recipe"
+
+
+def test_custom_dish_name_comes_from_message():
+    from pantry_pilot_models.demo.intent_guard import fix_dish_name
+
+    assert fix_dish_name("stir-fried-beef-and-potatoes", "I want tomato egg stir-fry for dinner tonight") == "tomato egg stir-fry"
+    assert fix_dish_name("stir fry", "I want tomato and egg stir fry tonight") == "tomato and egg stir fry"
+    assert fix_dish_name("beef wellington", "Can I have beef wellington for dinner tonight?") is None
+    assert fix_dish_name("番茄炒蛋", "今晚想吃番茄炒蛋") is None
+    assert fix_dish_name("salmon", "Swap dinner for salmon") is None
+
+
+def test_guard_rewrites_custom_dish_name():
+    import json
+
+    from pantry_pilot_models.demo.intent_guard import guard_intent
+
+    out = {"action": "custom_dish", "date": "2026-12-20", "meal": "dinner", "recipe_id": None,
+           "dish_name": "stir fry", "details": None, "food_name": None, "amount": None, "wants_adjust": None}
+    content = json.dumps({"message": "I want tomato and egg stir fry tonight", "catalog": []})
+    text, reason = guard_intent(json.dumps(out), content)
+    assert reason == "dish_from_message"
+    assert json.loads(text)["dish_name"] == "tomato and egg stir fry"

@@ -246,6 +246,16 @@ Replaces the Gradio demo in PLAN. Melody asked to reuse the team project's inter
   (ties SFT v2 overall, fewer calorie numbers in distress replies). The gateway checks the budget
   sentence in code and repairs it, because the eval found only 71% budget-correct when over target.
 - A DPO adapter is merged on top of the merged SFT v2 weights (it was trained on them), not on the base.
+- Hybrid routing (Melody chose option A, 12/21): `MODEL_PROVIDER=hybrid` sends only `ChatIntent` to
+  the local gateway; the app's other structured calls (dish estimates and drafted dishes, plan choice,
+  preference extraction) stay on hosted GLM, because no local model was trained for them. The report
+  says which features moved to local models. GLM runs as `glm-4.7-flashx`: `glm-4.7-flash` returned
+  429 (code 1305, overloaded) on most calls on 12/21.
+- Demo fixes from the 12/21 feature walk-through (patch 0006 + gateway): an English `custom_dish`
+  takes its dish name from the user's words when the model's name is a slug or shorter than the
+  phrase (`intent_guard.fix_dish_name`); a food the app cannot find asks for ingredients and portion,
+  never calories; a message that shows distress gets the kind opener (`/support`) before any
+  follow-up question. Before recording, the demo data gets next week's plan generated and saved.
 
 ## D-024 Nutrition knowledge base (RAG): retrieve first, then generate (2026-12-20)
 - Corpus: Dietary Guidelines for Americans 2025–2030 (public domain), five ISSN position stands

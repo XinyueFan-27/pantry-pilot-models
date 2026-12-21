@@ -73,6 +73,8 @@ _Last updated: 2026-12-20 by Claude (final eval plan + profile-aware coaching, D
 
 ## Not done / next
 
+- 12/21 feature walk-through with local models: hybrid routing (D-023), dish-name guard, ingredient/portion
+  question, distress opener first; next week's plan saved in the demo data. Melody is testing.
 - Demo video (Melody).
 - Latency vs hosted GLM (20 items each, `results/demo/latency_compare.json`): intent p50 1.3 s local
   vs 1.6 s GLM (action acc 95% vs 100%); coaching incl. RAG + B2 p50 3.3 s local vs 6.5 s GLM
