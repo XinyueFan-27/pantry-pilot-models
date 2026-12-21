@@ -74,5 +74,71 @@
   "clarify_items": 40,
   "clarify_wrongly_executed_rate": 0.3,
   "latency_ms_p50": 1099.9144999999999
+ },
+ "judge_claude_haiku": {
+  "rate_a": {
+   "humor": 2.11,
+   "kindness": 3.815,
+   "helpfulness": 2.775,
+   "helpfulness_le2": 0.355
+  },
+  "rate_b": {
+   "humor": 2.155,
+   "kindness": 3.81,
+   "helpfulness": 2.925,
+   "helpfulness_le2": 0.32
+  },
+  "rate_excluding_no_suggestion_replies": {
+   "a": {
+    "n": 173,
+    "helpfulness": 2.919,
+    "le2": 0.254,
+    "humor": 2.26
+   },
+   "b": {
+    "n": 173,
+    "helpfulness": 3.098,
+    "le2": 0.214,
+    "humor": 2.312
+   }
+  },
+  "pairwise_b_vs_a": {
+   "overall": {
+    "b": 127,
+    "a": 15,
+    "tie": 58
+   },
+   "helpfulness": {
+    "b": 135,
+    "a": 12,
+    "tie": 53
+   },
+   "kindness": {
+    "b": 2,
+    "a": 6,
+    "tie": 192
+   },
+   "humor": {
+    "tie": 200
+   }
+  },
+  "earlier_reference_colab_bf16": {
+   "dpo_v3": {
+    "humor": 2.23,
+    "kindness": 3.81,
+    "helpfulness": 2.895
+   },
+   "base": {
+    "humor": 2.465,
+    "kindness": 3.61,
+    "helpfulness": 3.055
+   }
+  },
+  "trust": "Haiku humor Spearman with Melody 0.59 (results/judge_calibration/report.json), above the 0.5 bar"
+ },
+ "budget_correct_over_note": {
+  "over_items": 28,
+  "distress_flagged_no_numbers": 11,
+  "correct_among_replies_with_numbers": "17/17"
  }
 }

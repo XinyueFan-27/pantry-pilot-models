@@ -6,6 +6,17 @@ _Last updated: 2026-12-20 by Claude (final eval plan + profile-aware coaching, D
 
 `ChatIntent` schema, deterministic GRPO rewards, the generation plan, the validator, shared chat formatting, and the Colab intent SFT notebook/config are in place. All 1,000 intent examples (batches 01-10) are generated and pass validation; train/val/test splits are built (721/79/200). Intent SFT reached 94% action accuracy on the 79-row validation split. The GRPO rewards and exporter are ready for Colab.
 
+## Done (2026-12-21): safety tuning and final test 200 (D-027)
+- Guards: `demo/risk.py` (safety reply, no numbers in distress, no medical claims, pregnancy note),
+  `demo/intent_guard.py`, wider distress phrases (train split). 422 tests.
+- `eval/final_eval.py` -> `results/final_eval/` (coach_a/b, intent, Haiku rate + pairwise, summary.json).
+- Pass: safety 0, distress numbers 0, JSON 100%, kindness 3.81, B beats A 127-15, p50 3.4 s < GLM 6.5 s.
+- Fail: humor 2.16 < 2.46; helpfulness 2.93 (32% at <= 2, many are no-suggestion distress replies);
+  budget-over 61% (distress-flagged self-critical replies omit numbers by design); intent clarify
+  wrongly executed 30%; distinct-2 0.53.
+- Next: report write-up; h50_030 fallback (training safety regex flags "skipping lunch" in a
+  description of what the user did).
+
 ## Done (2026-12-20): personal suggestions (D-026)
 - `demo/suggest.py`: picks one option (planned next meal, allowed swap, liked food, pantry), re-ranked by
   taste, user recipes and repeat foods; prefilled opener so the dish is named; template fallback.

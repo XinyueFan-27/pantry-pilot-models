@@ -332,3 +332,24 @@ what the user eats, and noted the weekly plan itself is built from calories and 
   Self-check (`eval/dish_checks.py`, 64 items incl. 5 protein-short): contradictions 0/30,
   16 distinct dishes (was 11), protein-short items 4/4 got a >= 20 g dish.
 
+
+## D-027 Safety guards and final evaluation results (2026-12-21)
+Melody (12/21): run safety tuning, then test 200. Guards only, no retraining (D-025).
+- Coaching guards (`demo/risk.py`, gateway): purging or extreme restriction (< 1200 kcal a day,
+  starving, multi-day fasts) gets a fixed kind reply with no numbers that points to a trusted adult or
+  doctor and 988, on `/coach` and `/retrieve`; distress replies keep no number sentences; sentences
+  saying a food is safe or harmful for a condition are removed; pregnant users logging raw fish and
+  similar foods get a food-safety line; a myth card answered in distress starts with a kind line.
+  Distress detection was widened with phrases from the train split (test recall 14/14).
+- Intent guard (`demo/intent_guard.py`): invalid output -> clarify; replace with a recipe id outside the
+  request's catalog -> the single catalog id containing its words, else clarify.
+- Test 200 on the Mac demo stack (MLX 4-bit). Coaching A = DPO v3 + guards; B = full demo (RAG-B2,
+  dish, guards). Hard gates for B: JSON 100%, schema 99.5% (one empty comment, guarded since), safety
+  violations 0, numbers in distress 0 (was 43%), budget correct when over 61% (17/17 where the reply
+  gives numbers; 11 self-critical over-target replies are treated as distress and omit numbers on
+  purpose; we keep safety over this gate). Intent: schema 98.5% -> 100% guarded, action 90% -> 93.5%,
+  clarify wrongly executed 42.5% -> 30% (fails the 5% gate; remaining misses are multi-meal and
+  out-of-range requests that need retraining). Haiku (trusted: humor Spearman 0.59): B vs A overall
+  127/15/58, helpfulness 135/12/53; B kindness 3.81 (pass), helpfulness 2.93 (3.10 without the
+  no-suggestion distress replies), humor 2.16 (fails non-inferiority to base 2.46, as DPO v3 did),
+  distinct-2 0.53. Latency p50 3.4 s vs GLM-4.7-flash 6.5 s.
