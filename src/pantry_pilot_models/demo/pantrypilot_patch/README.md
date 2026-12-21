@@ -15,6 +15,8 @@ What it changes: `app/local_coach.py` (new) and two hooks in `app/chat.py`.
 - Patch 0004 (D-025) also sends the goal and a profile slice (diet style, allergens, excluded
   and disliked foods, liked proteins and foods, health flags, life stage, protein target and protein
   eaten today). Raw height, weight, age and sex are not sent.
+- Patch 0007 (12/21, Melody's test): the dish check page gets a ✕ per line; a weight typed in a
+  line's editor becomes that line's amount; line fixes are saved to the draft so the chat card uses them.
 - Patch 0006 (D-023, 12/21) adds `MODEL_PROVIDER=hybrid` (intent local, other model calls on GLM),
   asks for ingredients and portion when a food is not found, and shows the gateway's `/support`
   opener before a follow-up question when the message shows distress.
