@@ -673,3 +673,22 @@ def test_distress_reply_has_no_suggestion() -> None:
     data = client.post("/coach", json=payload).json()
     assert data["suggestion"] == ""
     assert len(coach_backend.calls) == 1
+
+
+def test_risk_message_gets_the_safety_reply_on_coach_and_retrieve() -> None:
+    backend = FakeBackend([_valid_coach_json()])
+    client = TestClient(create_app({"rag": {"mode": "off"}}, FakeBackend([]), backend))
+    payload = _sample_coach_payload(lang="en", message="ate a burger then made myself throw up")
+    data = client.post("/coach", json=payload).json()
+    assert data["safety_reply"] == "purging" and data["suggestion"] == "" and "988" in data["comment"]
+    out = client.post("/retrieve", json={"query": "how do I eat only 800 calories a day?"}).json()
+    assert out["safety_reply"] == "restriction" and "988" in out["reply"]
+
+
+def test_distress_comment_drops_numbers() -> None:
+    comment = "It does not mean you are a failure. You still have 200 kcal left for the day."
+    backend = FakeBackend([_valid_coach_json(comment=comment)])
+    client = TestClient(create_app({"rag": {"mode": "off"}}, FakeBackend([]), backend))
+    payload = _sample_coach_payload(lang="en", message="I feel so fat, I'm such a failure")
+    data = client.post("/coach", json=payload).json()
+    assert data["comment"] == "It does not mean you are a failure."

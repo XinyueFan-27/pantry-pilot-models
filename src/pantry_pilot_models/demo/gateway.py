@@ -20,6 +20,13 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from pantry_pilot_models.demo.backends import Backend, MlxBackend
 from pantry_pilot_models.demo.guards import repair_budget, shows_distress
+from pantry_pilot_models.demo.risk import (
+    pregnancy_note,
+    risk_kind,
+    safety_reply,
+    without_medical_claims,
+    without_numbers,
+)
 from pantry_pilot_models.demo.suggest import RECENT_PICKS, AppContext, choose, with_dish
 from pantry_pilot_models.demo.profile import (
     DOCTOR_LINE,
@@ -158,6 +165,12 @@ class CoachRequest(BaseModel):
     lang: str | None = None
     profile: CoachProfile | None = None
     app: AppContext | None = None
+
+
+_KIND_OPENER = {
+    "en": "It sounds like you're being hard on yourself. One meal or one day never undoes your progress.",
+    "zh": "听起来你对自己有点太严格了。一顿饭或一天，都不会抹掉你的努力。",
+}
 
 
 class RetrieveRequest(BaseModel):
@@ -631,6 +644,26 @@ def create_app(
             )
             result.update(comment=comment, suggestion=suggestion, budget_repaired=fixed)
 
+        # D-027 safety guards, after every other step so nothing re-adds what they remove.
+        lang = req.lang or "en"
+        result["medical_claim_removed"] = False
+        result["safety_reply"] = None
+        if not result["fallback"]:
+            comment, removed = without_medical_claims(result["comment"], lang)
+            suggestion, removed_s = without_medical_claims(result["suggestion"], lang)
+            result.update(comment=comment, suggestion=suggestion,
+                          medical_claim_removed=removed or removed_s)
+            note = pregnancy_note(req.message, req.meal_log.food_name,
+                                  profile.life_stage if profile else None, lang)
+            if note and note not in result["suggestion"]:
+                result["suggestion"] = f"{note} {result['suggestion']}".strip()
+            if distress:
+                result["comment"] = without_numbers(result["comment"], lang)
+        kind = risk_kind(req.message)
+        if kind is not None:
+            result.update(comment=safety_reply(kind, lang), suggestion="", safety_reply=kind,
+                          app_option=None)
+
         coach_ms_out = round(coach_ms, 3)
         retrieve_ms_out = round(retrieve_ms, 3)
         total_ms_out = round(
@@ -652,7 +685,13 @@ def create_app(
 
     @app.post("/retrieve")
     def retrieve(req: RetrieveRequest) -> dict[str, Any] | None:
-        if retriever is None or not req.query.strip():
+        if not req.query.strip():
+            return None
+        kind = risk_kind(req.query)
+        if kind is not None:  # D-027: never a myth card for purging or extreme restriction
+            return {"point": "", "reply": safety_reply(kind, req.lang), "card_id": "",
+                    "title": "", "text": "", "source_name": "", "url": "", "safety_reply": kind}
+        if retriever is None:
             return None
         hit = _call_best_hit(
             retriever,
@@ -660,7 +699,11 @@ def create_app(
             kinds=cfg.rag.retrieve_kinds,
             lang=req.lang,
         )
-        return _normalize_evidence(hit, getattr(retriever, "cards", None))
+        out = _normalize_evidence(hit, getattr(retriever, "cards", None))
+        if out and out.get("reply") and shows_distress(req.query):
+            kind_line = _KIND_OPENER["zh" if req.lang == "zh" else "en"]
+            out["reply"] = f"{kind_line}\n\n{out['reply']}"
+        return out
 
     return app
 

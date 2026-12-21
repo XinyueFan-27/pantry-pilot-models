@@ -149,7 +149,8 @@ def run_item(item: dict, base_context: dict, client_a: Any, client_b: Any) -> di
         out["route"] = f"pantrypilot_{action}"  # PantryPilot executes it; no small-model reply
         return out
     card = _post(client_b, "/retrieve", {"query": item["message"], "lang": item["lang"]})
-    out["route"] = "myth_card" if card else "pantrypilot_default"
+    out["route"] = ("safety_reply" if (card or {}).get("safety_reply") else
+                    "myth_card" if card else "pantrypilot_default")
     if action not in ("clarify", None):
         out["route"] += "_forced"
     out["myth"] = card
