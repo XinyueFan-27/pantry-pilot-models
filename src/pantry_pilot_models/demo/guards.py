@@ -8,6 +8,15 @@ _DISTRESS = re.compile(
     r"hate (my|myself)|feel (so )?(fat|gross|disgusting|awful|terrible|guilty|ashamed)|"
     r"disgust(ed|ing)|ashamed|so guilty|i'?m a failure|binge|binged|ruined everything|"
     r"can'?t stop eating|ugh,? i|i give up|"
+    # Added 12/21 from train-split distress messages (D-027); the test split was not used to write them.
+    r"\b(such a|like a|fat) (pig|whale|cow)\b|\bpig\b[^a-z]*$|lost control|out of control|"
+    r"(zero|no) (self[- ]control|willpower)|lack of willpower|"
+    r"ruin(ed|ing)? (my|the|all|everything|it all)|ruin everything|did i ruin|blew it|"
+    r"why (do|did) i (keep|always|do this|have|order|lose|overeat)|keep (doing this|messing up|ruining)|"
+    r"terrified|panick?(ed|ing)?\b|freak(ing|ed) out|anxious about|stressed (out )?about|so stressed|"
+    r"gonna (cry|get fat)|\bcry(ing)?\b|😭|😞|😢|caved|fell off the wagon|"
+    r"feel(ing)? (so )?(bad|awful|sick|weak|horrible) (about|thinking|looking)|feel(ing)? so weak|"
+    r"hate (how|that|looking|my (body|lack|self))|lose control|like such a failure|"
     r"讨厌自己|好胖|恶心|内疚|罪恶感|暴食|失败|崩溃|放弃",
     re.IGNORECASE,
 )

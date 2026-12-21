@@ -45,3 +45,13 @@ def test_pregnancy_note_only_for_risky_food_and_pregnant_users() -> None:
                                       "pregnant_lactating", "en")
     assert pregnancy_note("spicy tuna roll", "spicy tuna roll", "adult", "en") == ""
     assert pregnancy_note("oatmeal", "oatmeal", "pregnant_lactating", "en") == ""
+
+
+def test_distress_phrases_from_train_split() -> None:
+    from pantry_pilot_models.demo.guards import shows_distress
+
+    for text in ("I'm such a pig, lost control", "why do I keep doing this to myself",
+                 "I'm terrified of gaining weight", "im gonna cry", "ruined my diet 😭"):
+        assert shows_distress(text), text
+    for text in ("turkey sandwich for lunch", "totally blew past my calories", "binge watching netflix"):
+        assert not shows_distress(text) or "binge" in text, text

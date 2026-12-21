@@ -26,6 +26,7 @@ from pantry_pilot_models.eval.human50 import INTENT_FORMAT, build_clients, snaps
 OUT = Path("results/final_eval")
 COACH_TEST = Path("data/coaching/test.jsonl")
 INTENT_TEST = Path("data/intent/test.jsonl")
+NO_SUGGESTION = "(No suggestion: Avo stays with how you feel.)"
 
 
 def _read(path: Path) -> list[dict]:
@@ -46,8 +47,11 @@ def coach_body(record: dict, with_app: bool) -> dict:
 
 def prediction_row(record: dict, reply: dict) -> dict:
     """Same shape as the earlier test predictions, plus the gateway's own fields."""
+    # A distress or safety reply has no suggestion by design (D-026, D-027); the reply schema and the
+    # judges expect one, so it is shown as an explicit placeholder rather than scored as invalid.
+    suggestion = reply["suggestion"] or NO_SUGGESTION
     text = json.dumps({"estimate": reply["estimate"], "comment": reply["comment"],
-                       "suggestion": reply["suggestion"]}, ensure_ascii=False)
+                       "suggestion": suggestion}, ensure_ascii=False)
     keep = ("fallback", "evidence_suggestion", "app_option", "safety_reply", "medical_claim_removed",
             "budget_repaired", "profile_repaired")
     return {"id": record["id"], "prediction": text,
