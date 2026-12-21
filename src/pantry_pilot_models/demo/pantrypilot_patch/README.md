@@ -55,3 +55,5 @@ switch to Demo data in Me. `PANTRY_USDA_FALLBACK` is only needed while the USDA 
 - **0011** (12/21, Melody): "中午吃了咖喱猪排饭" with no amount skips the amount question and opens the same
   line-by-line estimate card a chat dish gets (GLM + USDA, one serving, editable via Edit lines); the card logs it as
   the named meal or as an extra, and Avo's local comment and suggestion follow (new `POST /api/chat/coach`).
+
+- **0012** (12/21, Melody): "我晚饭想吃紫菜蛋花面可以吗" shows the estimate and Avo's local comment first, then the card asking whether to put it in the plan.
