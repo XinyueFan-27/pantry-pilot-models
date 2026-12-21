@@ -51,3 +51,7 @@ switch to Demo data in Me. `PANTRY_USDA_FALLBACK` is only needed while the USDA 
   opposite of what happened.
 
 - **0010** (12/21): fixes a self-call in `logLabel` from 0008 that made Today show "Something went wrong" once any meal was logged.
+
+- **0011** (12/21, Melody): "中午吃了咖喱猪排饭" with no amount skips the amount question and opens the same
+  line-by-line estimate card a chat dish gets (GLM + USDA, one serving, editable via Edit lines); the card logs it as
+  the named meal or as an extra, and Avo's local comment and suggestion follow (new `POST /api/chat/coach`).

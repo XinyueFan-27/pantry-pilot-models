@@ -113,6 +113,19 @@ def already_eaten(message: str) -> bool:
     return bool(message) and bool(_EATEN.search(message)) and not _WANTS.search(message)
 
 
+_ZH_FOOD = re.compile(r"(?:吃了|吃的|喝了|喝的)(?:一|两|半)?(?:碗|份|个|盘|杯|块|根|片|顿|些|点)?\s*(?P<food>[^，。！？,.!?\s]{1,30})")
+_EN_FOOD = re.compile(r"\b(?:had|ate|drank)\s+(?:a |an |some |one |two )?(?P<food>[a-z][a-z' -]{1,60}?)"
+                      r"(?:\s+(?:for|at|this|today|tonight|earlier)\b.*)?[.!]?$", re.I)
+
+
+def eaten_food(message: str) -> str | None:
+    """The food named in a message that reports eating it ("中午吃了咖喱猪排饭" -> 咖喱猪排饭), or None."""
+    if not already_eaten(message):
+        return None
+    m = _ZH_FOOD.search(message) or _EN_FOOD.search(message.strip())
+    return m.group("food").strip() if m else None
+
+
 def _as_log(payload: dict) -> dict:
     details = payload.get("details")
     return {**payload, "action": "log_extra", "food_name": payload.get("dish_name"),
@@ -142,6 +155,11 @@ def guard_intent(text: str, user_content: str) -> tuple[str, str | None]:
                 payload["recipe_id"] = snapped
                 return json.dumps(payload, ensure_ascii=False), "snapped_recipe"
             return _clarify_json(intent), "unknown_recipe"
+    if (intent.action == "clarify" or (intent.action == "log_extra" and not intent.food_name)) and (
+            food := eaten_food(_message(user_content))):
+        # Seen with chat history: a plain "中午吃了咖喱猪排饭" came back as clarify (Melody's test, 12/21).
+        payload = {**json.loads(text), "action": "log_extra", "food_name": food}
+        return json.dumps(payload, ensure_ascii=False), "eaten_food_from_message"
     if intent.action == "custom_dish" and intent.dish_name and already_eaten(_message(user_content)):
         return json.dumps(_as_log(json.loads(text)), ensure_ascii=False), "eaten_not_wanted"
     if intent.action == "custom_dish" and intent.dish_name:
