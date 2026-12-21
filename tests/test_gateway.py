@@ -656,7 +656,7 @@ def test_no_profile_keeps_previous_behaviour() -> None:
 
 
 def test_app_option_appends_a_dish_sentence_to_the_models_suggestion() -> None:
-    app = {"next_meal": {"title": "Lemon Lentil Quinoa Bowl with carrots", "kcal": 400, "protein_g": 22}, "swaps": []}
+    app = {"next_meal": {"title": "Lemon Lentil Quinoa Bowl with carrots", "kcal": 300, "protein_g": 22}, "swaps": []}
     backend = FakeBackend([_valid_coach_json()])
     client = TestClient(create_app({"rag": {"mode": "off"}}, FakeBackend([]), backend))
     data = client.post("/coach", json=_sample_coach_payload(lang="en", app=app)).json()

@@ -46,7 +46,8 @@ def _option(recipe: dict, slot: str) -> dict:
     title = recipe["title"].split(" / ")[-1]  # bilingual catalog titles: keep the English part
     return {"title": title, "mine": bool(recipe.get("mine")), "recipe_id": recipe["id"], "meal": slot,
             "kcal": round(recipe["kcal"] * servings), "protein_g": round(recipe["protein_g"] * servings),
-            "protein_tags": recipe["protein_tags"], "cuisine": recipe["cuisine"]}
+            "protein_tags": recipe["protein_tags"], "cuisine": recipe["cuisine"],
+            "ingredient_words": recipe.get("ingredient_words", [])}
 
 
 def _passes(recipe: dict, profile: dict | None) -> bool:
@@ -70,4 +71,4 @@ def build_app(item_id: str, logged_meal: str | None, profile: dict | None, snaps
     planned = pool[index]
     return {"next_meal": _option(planned, slot),
             "swaps": [_option(r, slot) for r in pool + mine if r["id"] != planned["id"]],
-            "pantry": [], "recent_foods": {}}
+            "pantry": [], "recent_foods": {}, "rotate_key": item_id}

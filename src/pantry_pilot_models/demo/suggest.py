@@ -1,13 +1,15 @@
-"""Personal suggestion options from the user's app data (D-026).
+"""Personal dish recommendations from the user's app data (D-026).
 
 Pure and deterministic. The app sends candidates (today's next planned meal, catalog swaps that
-already pass its own restrictions, liked foods, pantry, foods logged this week); code picks one,
-re-ranked by the user's tastes, and writes one line for the B2 suggestion pass. The model only
-phrases it, and `mentions_option` checks that it did.
+already pass its own restrictions, liked foods, pantry, foods eaten this week). After the model has
+written its suggestion, code picks one dish that meets what the suggestion asked for (protein,
+light, veggies, beans, fish), ranked by the user's tastes and rotated for variety, and appends one
+sentence naming it (`with_dish`). The model's own words are never changed.
 """
 
 from __future__ import annotations
 
+import hashlib
 import re
 from typing import Literal
 
@@ -19,7 +21,6 @@ NEXT_SLOT = {"breakfast": "lunch", "lunch": "dinner", "snack": "dinner", None: "
 LIKED_PROTEIN_BOOST = 2.0  # same weights as PantryPilot's diet.taste_score
 LIKED_FOOD_BOOST = 2.0
 DISLIKE_PENALTY = 3.0
-RECENT_BOOST = 1.5
 MINE_BOOST = 2.0  # a dish the user added to the app themselves is an explicit preference  # a food logged twice or more this week counts as a revealed preference
 _STOP = {"with", "and", "the", "a", "of", "in", "on", "style", "quick", "easy", "bowl"}
 
@@ -35,6 +36,7 @@ class MealOption(BaseModel):
     protein_tags: list[str] = Field(default_factory=list)
     cuisine: str = ""
     taste: float | None = None  # PantryPilot's taste_score when the app sends it
+    ingredient_words: list[str] = Field(default_factory=list)
     mine: bool = False  # the user's own recipe (PantryPilot source == 'user')
 
 
@@ -47,13 +49,13 @@ class AppContext(BaseModel):
     swaps: list[MealOption] = Field(default_factory=list)
     pantry: list[str] = Field(default_factory=list)
     recent_foods: dict[str, int] = Field(default_factory=dict)
+    rotate_key: str = ""  # date and meal in the app, item id in evaluation
 
 
 class Choice(BaseModel):
     kind: Literal["planned", "swap", "liked", "pantry"]
     title: str
-    line: str
-    opener: str = ""  # unused since Melody's 12/20 note: the dish now follows the model's suggestion
+    line: str = ""
     planned_title: str | None = None
     slot: str | None = None
     why: Literal["mine", "liked", "protein", "lighter", ""] = ""
@@ -79,14 +81,67 @@ def taste(option: MealOption, profile: CoachProfile | None, recent: dict[str, in
                     score -= DISLIKE_PENALTY
     if option.mine:
         score += MINE_BOOST
-    for food, count in recent.items():
-        if count >= 2 and _words(food) and _words(food) <= _words(option.title):
-            score += RECENT_BOOST
     return score
 
 
 def _allowed(option: MealOption, profile: CoachProfile | None) -> bool:
     return not constraint_violations(option.title, profile)
+
+
+NEEDS = {
+    "protein": r"\bprotein",
+    "lean": r"\blean\b",
+    "light": r"\blight(er)?\b|\bsmaller\b|\bsmall portion",
+    "veg": r"\bveg(gie|gies|etable|etables)?\b|\bgreens\b|\bfib(er|re)\b|\bsalad\b",
+    "beans": r"\bbeans?\b|\blentils?\b|\blegumes?\b|\btofu\b|\bchickpeas?\b",
+    "fish": r"\bfish\b|\bsalmon\b|\bomega",
+}
+VEG_WORDS = {"broccoli", "spinach", "carrot", "carrots", "zucchini", "kale", "lettuce",
+             "cabbage", "mushroom", "mushrooms", "cucumber", "peas", "cauliflower", "eggplant", "squash",
+             "asparagus", "celery", "parsnip", "parsnips", "greens", "salad", "vegetable", "vegetables",
+             "veggie", "veggies", "bok", "choy", "arugula", "chard"}
+BEAN_WORDS = {"bean", "beans", "lentil", "lentils", "tofu", "chickpea", "chickpeas", "edamame"}
+FISH_WORDS = {"fish", "salmon", "tuna", "cod", "shrimp", "tilapia", "sardines"}
+LIGHT_KCAL = 500
+PROTEIN_G = 20
+PROTEIN_SHARE = 0.20  # protein kcal / dish kcal: pasta and rice dishes with a little meat fall short
+LEAN_SHARE = 0.25
+PLANNED_BONUS = 1.5  # keep the plan unless a liked dish or the user's own recipe is on offer
+EATEN_PENALTY = 1.0
+ROTATE_TOP = 5  # equally good swaps rotate by date and meal
+RECENT_PICKS = 6  # the gateway remembers this many recommended dishes
+PICKED_PENALTY = 2.0  # recommended lately: try something else unless it is clearly the best fit  # eaten this week: rotate to something else
+
+
+def needs_of(suggestion: str) -> set[str]:
+    """What the model's own suggestion asked for, so the dish never contradicts it (Melody, 12/21)."""
+    return {need for need, pattern in NEEDS.items() if re.search(pattern, suggestion, re.I)}
+
+
+def _all_words(option: MealOption) -> set[str]:
+    return set(re.findall(r"[a-z]+", option.title.lower())) | set(option.ingredient_words)
+
+
+def meets(option: MealOption, needs: set[str]) -> bool:
+    words = _all_words(option)
+    share = 4 * option.protein_g / option.kcal if option.kcal > 0 else 0.0
+    checks = {
+        "protein": option.protein_g >= PROTEIN_G and share >= PROTEIN_SHARE,
+        "lean": option.protein_g >= PROTEIN_G and share >= LEAN_SHARE,
+        "light": option.kcal <= LIGHT_KCAL,
+        "veg": bool(words & VEG_WORDS),
+        "beans": bool(words & BEAN_WORDS) or "tofu_beans" in option.protein_tags,
+        "fish": bool(words & FISH_WORDS) or "fish" in option.protein_tags,
+    }
+    return all(checks[n] for n in needs)
+
+
+def _eaten(option: MealOption, recent: dict[str, int]) -> bool:
+    return any(_words(food) and _words(food) <= _words(option.title) for food in recent)
+
+
+def _rotate(items: list, key: str) -> object:
+    return items[int(hashlib.sha256(key.encode()).hexdigest(), 16) % len(items)]
 
 
 def choose(
@@ -95,104 +150,59 @@ def choose(
     kcal_left: int | None,
     protein_left: int | None,
     logged_meal: str | None,
+    suggestion: str = "",
+    recently_picked: list[str] | None = None,
 ) -> Choice | None:
-    """Pick at most one concrete option for the next suggestion, or None."""
-    if app is None:
+    """Pick at most one concrete dish that matches what the suggestion asked for, or None.
+
+    Candidates: the next planned meal and the app's allowed swaps, then liked foods and pantry.
+    Score: taste (+2 for keeping the plan, -1 if eaten this week); the top five rotate by
+    `app.rotate_key` (date and meal in the app), so the same dish does not come back every time.
+    """
+    if app is None or re.search(r"\btomorrow\b", suggestion, re.I):
         return None
+    needs = needs_of(suggestion)
+    if (protein_left or 0) > 15:
+        needs.add("protein")
     slot = NEXT_SLOT.get(logged_meal)
     over = kcal_left is not None and kcal_left < 0
-    # Over target the next meal still happens: look for a lighter one instead of one that "fits".
-    room = None if kcal_left is None or over else kcal_left
     planned = app.next_meal if app.next_meal and _allowed(app.next_meal, profile) else None
     if slot and (planned or app.swaps):
-        swaps = [s for s in app.swaps if _allowed(s, profile) and (room is None or s.kcal <= room)]
-        if over:
-            ceiling = planned.kcal - 150 if planned else 500
-            swaps = [s for s in swaps if s.kcal <= ceiling]
-        planned_ok = planned is not None and not over and (room is None or planned.kcal <= room)
-        ideal = 500.0 if kcal_left is None or over else min(0.6 * kcal_left, 650.0)
-        best_swap = max(
-            swaps,
-            key=lambda s: (taste(s, profile, app.recent_foods),
-                           -s.kcal if over else -abs(s.kcal - ideal) // 100,
-                           s.protein_g if (protein_left or 0) > 0 else 0, s.title),
-            default=None,
-        )
-        planned_taste = taste(planned, profile, app.recent_foods) if planned else None
-        if planned_ok and planned_taste is not None and planned_taste >= 0 and (
-            best_swap is None or taste(best_swap, profile, app.recent_foods) < planned_taste + 2
-        ):
-            return Choice(kind="planned", title=planned.title, slot=slot,
-                          why=_why(planned, profile, protein_left, False),
-                          line=_planned_line(planned, slot, profile, protein_left),
-                          opener=_pick(PLANNED_OPENERS, planned.title, kcal_left).format(slot=slot, title=planned.title))
-        if best_swap is not None:
-            opener = (_pick(SWAP_OPENERS, best_swap.title, kcal_left) if planned
-                      else "For {slot}, try {title}").format(slot=slot, title=best_swap.title)
-            return Choice(kind="swap", title=best_swap.title, planned_title=planned.title if planned else None,
-                          slot=slot, why=_why(best_swap, profile, protein_left, over),
-                          line=_swap_line(best_swap, planned, slot, profile, app, kcal_left), opener=opener)
+        room = None if kcal_left is None or over else kcal_left
+        ceiling = (planned.kcal - 150 if planned else LIGHT_KCAL) if over else None
+        pool = [s for s in app.swaps if _allowed(s, profile) and (room is None or s.kcal <= room)
+                and (ceiling is None or s.kcal <= ceiling) and meets(s, needs)]
+        if planned is not None and not over and (room is None or planned.kcal <= room) and meets(planned, needs):
+            pool.append(planned)
+
+        def score(option: MealOption) -> float:
+            value = taste(option, profile, app.recent_foods)
+            value += PLANNED_BONUS if option is planned else 0.0
+            value -= EATEN_PENALTY if _eaten(option, app.recent_foods) else 0.0
+            return value - PICKED_PENALTY * (recently_picked or []).count(option.title)
+
+        ranked = sorted(pool, key=lambda o: (-score(o), o.title))
+        if ranked:
+            best = ranked[0] if ranked[0] is planned else _rotate(
+                [o for o in ranked[:ROTATE_TOP] if o is not planned and score(o) >= score(ranked[0]) - 0.5],
+                app.rotate_key)
+            kind = "planned" if best is planned else "swap"
+            return Choice(kind=kind, title=best.title, slot=slot,
+                          planned_title=planned.title if planned and kind == "swap" else None,
+                          why=_why(best, profile, protein_left, over))
+    if needs - {"protein"}:
+        return None
     foods = [f for f in (profile.liked_foods if profile else []) if not constraint_violations(f, profile)]
     pantry = [f for f in app.pantry if not constraint_violations(f, profile)]
     if (protein_left or 0) > 15 and (foods or pantry):
         kind, food = ("liked", foods[0]) if foods else ("pantry", pantry[0])
-        where = "a food they like" if kind == "liked" else "already in their kitchen"
-        return Choice(kind=kind, title=food, opener=f"Add some {food}", why="protein",
-                      line=f"App option (the suggestion starts with it; finish with why it helps): {food}, {where}; about {protein_left} g protein still needed today.")
+        return Choice(kind=kind, title=food, why="protein")
     return None
-
-
-PLANNED_OPENERS = [
-    "Your planned {slot}, {title},",
-    "{title} is already on your {slot} plan, and it",
-    "Stick with the {title} planned for {slot}:",
-]
-SWAP_OPENERS = [
-    "Swap your planned {slot} for {title}",
-    "Trade today's {slot} for {title}",
-    "Try {title} for {slot} instead",
-]
-_FINISH = ("the suggestion starts with it; finish with one light, specific reason in under 15 words, "
-           "not the kcal left")
 
 
 def _pick(options: list[str], title: str, kcal_left: int | None) -> str:
     """Deterministic variety: the same situation always gets the same wording."""
     return options[sum(map(ord, f"{title}{kcal_left}")) % len(options)]
-
-
-def _reasons(option: MealOption, profile: CoachProfile | None, protein_left: int | None) -> list[str]:
-    why = []
-    if protein_left and protein_left > 0 and option.protein_g >= 15:
-        why.append(f"{round(option.protein_g)} g protein toward the {protein_left} g still needed")
-    elif option.protein_g >= 25:
-        why.append(f"{round(option.protein_g)} g protein")
-    if option.mine:
-        why.append("a recipe they added to the app themselves")
-    liked = sorted(set(profile.liked_proteins) & set(option.protein_tags)) if profile else []
-    if liked:
-        why.append("made with " + ", ".join(t.replace("_", " or ") for t in liked) + ", which they like")
-    if option.cuisine and profile and option.cuisine.lower() in profile.cuisine_preference.lower():
-        why.append(f"{option.cuisine} food, their favourite")
-    return why
-
-
-def _planned_line(planned: MealOption, slot: str, profile: CoachProfile | None, protein_left: int | None) -> str:
-    why = _reasons(planned, profile, protein_left) or ["a balanced plate"]
-    return (f"App option ({_FINISH}): their planned {slot} today is {planned.title} "
-            f"({round(planned.kcal)} kcal); reasons: " + "; ".join(why) + ".")
-
-
-def _swap_line(swap: MealOption, planned: MealOption | None, slot: str, profile: CoachProfile | None,
-               app: AppContext, kcal_left: int | None) -> str:
-    why = []
-    if planned is not None:
-        why.append(f"instead of the planned {planned.title} ({round(planned.kcal)} kcal)")
-    if kcal_left is not None and kcal_left < 0:
-        why.append("lighter, since they are over target today")
-    why += _reasons(swap, profile, None)
-    return (f"App option ({_FINISH}; the app can swap it in): {swap.title} for {slot} "
-            f"({round(swap.kcal)} kcal); reasons: " + "; ".join(why) + ".")
 
 
 def _why(option: MealOption, profile: CoachProfile | None, protein_left: int | None, over: bool) -> str:
@@ -209,12 +219,18 @@ def _why(option: MealOption, profile: CoachProfile | None, protein_left: int | N
 
 def short_name(title: str) -> str:
     """A dish name that reads well mid-sentence: English part, before "with" or a comma, lower case."""
-    name = title.split(" / ")[-1]
-    name = re.split(r",|\s+with\s+|\s+&\s+", name)[0].strip()
+    name = re.sub(r"^howtocook\s+", "", title.split(" / ")[-1], flags=re.I)
+    head = re.split(r"\s+with\s+", name)[0].strip()
+    if len(head.split()) >= 2:  # "Salmon with mashed parsnips" -> salmon; "Rice with Chicken" stays whole
+        name = head
+    elif len(re.split(r"\s+with\s+", name)) > 1 and len(head.split()) == 1:
+        name = name if len(name.split()) <= 6 else " ".join(name.split()[:6])
+    if "," in name and len(name.split(",")[0].split()) >= 2:
+        name = name.split(",")[0]
     words = name.split()
-    if len(words) > 5:
-        name = " ".join(words[:4])
-    return name.lower()
+    if len(words) > 6:
+        name = " ".join(words[:5])
+    return name.lower().replace(" & ", " and ")
 
 
 PLANNED_SENTENCES = [

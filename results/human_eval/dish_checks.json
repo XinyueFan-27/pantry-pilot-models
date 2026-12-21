@@ -1,0 +1,25 @@
+{
+ "coached": 47,
+ "with_dish": 30,
+ "kinds": {
+  "planned": 5,
+  "swap": 25
+ },
+ "contradictions": [],
+ "distinct_dishes": 16,
+ "most_common": [
+  [
+   "Stir-Fried Beef and Potatoes",
+   4
+  ],
+  [
+   "Green Pea Soup",
+   3
+  ],
+  [
+   "Tuna Veggie Melt",
+   3
+  ]
+ ],
+ "protein_short_items_with_20g_dish": "4/4"
+}

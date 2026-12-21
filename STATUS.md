@@ -14,7 +14,9 @@ _Last updated: 2026-12-20 by Claude (final eval plan + profile-aware coaching, D
 - `eval/app_context.py` + `data/eval/catalog_snapshot.json` (scripts/export_pantrypilot_catalog.py).
 - Revised: model suggestion unchanged + one code-written dish sentence (no numbers). Rerun 59: 27/43
   suggestions name an app dish, gates unchanged (h50_030 fallback, h50_044 numbers in distress).
-  New rating sheet: A current vs B current + dish.
+  New rating sheet: A current vs B current + dish. Melody: B 21 / A 4 / issues 2.
+- 12/21: dish must meet the suggestion's needs; rotation and recent-pick penalty; 5 protein-short
+  items (h50_060-064). Self-check: 0 contradictions, 16 distinct dishes, protein items 4/4.
 
 ## Done (2026-12-20): final eval plan + profile (D-025)
 

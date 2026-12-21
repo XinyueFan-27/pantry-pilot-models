@@ -9,6 +9,7 @@ import os
 import re
 import time
 import uuid
+from collections import deque
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any, Literal
@@ -19,7 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from pantry_pilot_models.demo.backends import Backend, MlxBackend
 from pantry_pilot_models.demo.guards import repair_budget, shows_distress
-from pantry_pilot_models.demo.suggest import AppContext, choose, with_dish
+from pantry_pilot_models.demo.suggest import RECENT_PICKS, AppContext, choose, with_dish
 from pantry_pilot_models.demo.profile import (
     DOCTOR_LINE,
     CoachProfile,
@@ -453,6 +454,8 @@ def create_app(
     """Create the FastAPI model gateway application."""
     cfg = _coerce_config(config)
     app = FastAPI(title="PantryPilot Local Model Gateway", version="0.1.0")
+    # D-026: dishes recommended lately (the demo serves one user); they rank lower next time.
+    recent_picks: deque[str] = deque(maxlen=RECENT_PICKS)
 
     @app.get("/health")
     def health() -> dict[str, Any]:
@@ -588,10 +591,6 @@ def create_app(
         result["profile_repaired"] = False
         result["app_option"] = None
         line = "" if distress else profile_line(profile, float(expected_estimate["protein_g"]))
-        choice = None if distress else choose(
-            req.app, profile, budget["kcal_left_after"],
-            protein_left(profile, float(expected_estimate["protein_g"])), req.meal_log.meal,
-        )
         use_evidence = cfg.rag.mode == "suggestion" and bool(evidence_for_input)
         if (use_evidence or line) and not result["fallback"] and not distress:
             pass_two = with_evidence(messages, evidence_for_input) if use_evidence else messages
@@ -608,7 +607,13 @@ def create_app(
                         profile_applied=bool(line),
                     )
                     break
-        if choice is not None and not result["fallback"]:
+        choice = None if distress or result["fallback"] else choose(
+            req.app, profile, budget["kcal_left_after"],
+            protein_left(profile, float(expected_estimate["protein_g"])), req.meal_log.meal,
+            result["suggestion"], list(recent_picks),
+        )
+        if choice is not None:
+            recent_picks.append(choice.title)
             result["app_option"] = choice.model_dump()
             # Melody, 12/20: keep the model's own suggestion and add one sentence naming the dish.
             result["suggestion"] = with_dish(result["suggestion"], choice)

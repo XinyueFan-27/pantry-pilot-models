@@ -323,3 +323,12 @@ what the user eats, and noted the weekly plan itself is built from calories and 
   `data/eval/catalog_snapshot.json` (63 public recipes) with a deterministic stand-in plan per item
   and four items given stand-in user recipes. New metric: specificity (suggestion names an app option).
 - Human A/B now compares the current suggestion (A, RAG-B2) with the personal one (B).
+- Second revision, 12/21 (Melody's dish A/B: B 21, A 4, issues 2; issues were a dish that contradicts
+  the suggestion and the same dish too often; she delegated this round's check to Claude): the dish is
+  picked after the suggestion and must meet every need it names (protein: >= 20 g and >= 20% of kcal;
+  lean: >= 25%; light: <= 500 kcal; veggies, beans, fish by ingredient words); none fits -> no dish.
+  Variety: equally good swaps rotate by date and meal (top 5), eaten this week -1, recommended in the
+  gateway's last 6 picks -2; a liked dish or the user's own recipe (+2) beats keeping the plan (+1.5).
+  Self-check (`eval/dish_checks.py`, 64 items incl. 5 protein-short): contradictions 0/30,
+  16 distinct dishes (was 11), protein-short items 4/4 got a >= 20 g dish.
+

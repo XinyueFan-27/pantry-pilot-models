@@ -1,4 +1,4 @@
-From 4874ab03b75aa64ba196f048ead428b0ae079099 Mon Sep 17 00:00:00 2001
+From 91f1ca61d2748cd4f3660efecf17dbe7b2b465a4 Mon Sep 17 00:00:00 2001
 From: Melody Fan <Fanxy27@outlook.com>
 Date: Sun, 20 Dec 2026 18:14:25 -0500
 Subject: [PATCH] Demo: send next planned meal, allowed swaps, pantry and
@@ -6,9 +6,9 @@ Subject: [PATCH] Demo: send next planned meal, allowed swaps, pantry and
 
 ---
  app/chat.py               |  2 +-
- app/local_coach.py        | 49 ++++++++++++++++++++++++++++++++++++++-
- tests/test_local_coach.py | 47 +++++++++++++++++++++++++++++++++++++
- 3 files changed, 96 insertions(+), 2 deletions(-)
+ app/local_coach.py        | 51 ++++++++++++++++++++++++++++++++++++++-
+ tests/test_local_coach.py | 48 ++++++++++++++++++++++++++++++++++++
+ 3 files changed, 99 insertions(+), 2 deletions(-)
  create mode 100644 tests/test_local_coach.py
 
 diff --git a/app/chat.py b/app/chat.py
@@ -25,10 +25,10 @@ index 444ebcb..62535cd 100644
      elif action == 'custom_dish':
          action, text, custom = custom_reply(store, catalog, view, intent, date, today)
 diff --git a/app/local_coach.py b/app/local_coach.py
-index 3dc3a0d..4d72c77 100644
+index 3dc3a0d..a4e301d 100644
 --- a/app/local_coach.py
 +++ b/app/local_coach.py
-@@ -68,7 +68,53 @@ def day_context(store, date):
+@@ -68,7 +68,55 @@ def day_context(store, date):
      return context, coach_profile
  
  
@@ -43,7 +43,7 @@ index 3dc3a0d..4d72c77 100644
 +    the day target checked here), with PantryPilot's own taste score; plus pantry and foods logged this
 +    week. The gateway picks one and the model only phrases it.
 +    """
-+    from app.diet import taste_score
++    from app.diet import ingredient_words, taste_score
 +    from app.replacements import replacement_options
 +    from app.schemas import ReplaceOptionsInput
 +
@@ -67,7 +67,9 @@ index 3dc3a0d..4d72c77 100644
 +                'kcal': row['kcal'], 'protein_g': row.get('protein_g') or 0,
 +                'cuisine': (recipe or {}).get('cuisine', ''),
 +                'taste': taste_score(recipe, profile, catalog) if recipe else 0,
-+                'mine': bool(recipe and recipe.get('source') == 'user')}
++                'mine': bool(recipe and recipe.get('source') == 'user'),
++                'ingredient_words': sorted({w for row in (recipe or {}).get('ingredients', [])
++                                            for w in ingredient_words(row['ingredient_id'], catalog)})}
 +
 +    swaps = [option(o) for o in options['options'] if o['status'] == 'fits' and not o['disliked']]
 +    names = [r['extra']['name'].lower() for r in snapshot.get('week_logs', []) if r.get('extra')]
@@ -76,14 +78,14 @@ index 3dc3a0d..4d72c77 100644
 +    pantry = [catalog['ingredients'][p.ingredient_id]['name'].split(';')[0]
 +              for p in profile.pantry if p.quantity > 0 and p.ingredient_id in catalog['ingredients']]
 +    return {'next_meal': option(options['current']), 'swaps': swaps, 'pantry': pantry[:8],
-+            'recent_foods': {n: names.count(n) for n in set(names)}}
++            'recent_foods': {n: names.count(n) for n in set(names)}, 'rotate_key': f'{date}-{slot}'}
 +
 +
 +def coach_reply(store, message, draft, meal=None, catalog=None):
      """Avo's comment and one suggestion for an off-plan food draft, or None."""
      nutrition = draft.get('nutrition')
      if not enabled() or not nutrition:
-@@ -81,6 +127,7 @@ def coach_reply(store, message, draft, meal=None):
+@@ -81,6 +129,7 @@ def coach_reply(store, message, draft, meal=None):
          'context': context,
          'nutrition': {k: nutrition[k] for k in ('kcal', 'protein_g', 'carbs_g', 'fat_g')},
          'profile': coach_profile,
@@ -93,10 +95,10 @@ index 3dc3a0d..4d72c77 100644
          return None
 diff --git a/tests/test_local_coach.py b/tests/test_local_coach.py
 new file mode 100644
-index 0000000..33eef01
+index 0000000..8dc55ce
 --- /dev/null
 +++ b/tests/test_local_coach.py
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,48 @@
 +"""App options for the local coaching gateway (pantry-pilot-models D-026). No network."""
 +from copy import deepcopy
 +from datetime import datetime, timezone
@@ -137,7 +139,8 @@ index 0000000..33eef01
 +    assert data['next_meal']['meal'] == 'dinner' and data['next_meal']['kcal'] > 0
 +    ids = {s['recipe_id'] for s in data['swaps']}
 +    assert {'fit-a', 'fit-b'} <= ids and not ids & {'heavy', 'basil'}   # over target, disliked
-+    assert all(isinstance(s['taste'], (int, float)) for s in data['swaps'])
++    assert all(isinstance(s['taste'], (int, float)) and s['ingredient_words'] for s in data['swaps'])
++    assert data['rotate_key'] == '2026-12-03-dinner'
 +    assert [s['recipe_id'] for s in data['swaps'] if s['mine']] == ['mine-dish']   # the user's own dish
 +
 +

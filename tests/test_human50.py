@@ -43,6 +43,7 @@ def test_over_budget_and_profile_gates() -> None:
 def test_feature_items_cover_every_intent_action() -> None:
     feature = [i for i in load_items() if i["set"] == "feature"]
     assert len(feature) <= 10
+    assert len([i for i in load_items() if i["set"] == "protein_short"]) == 5
     actions = {a for i in feature for a in i["expect_actions"]}
     assert {"summary", "replace", "custom_dish", "log_extra", "clarify"} <= actions
 
