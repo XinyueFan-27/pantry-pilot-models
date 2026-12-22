@@ -1,0 +1,64 @@
+From 55edc7d2c9e64c771c25564483790e9993bf2ff9 Mon Sep 17 00:00:00 2001
+From: Melody Fan <Fanxy27@outlook.com>
+Date: Mon, 21 Dec 2026 00:40:17 -0500
+Subject: [PATCH] Demo: Avo comments on a wanted chat dish before asking to put
+ it in the plan
+
+---
+ static/mobile/app.js | 21 ++++++++++++++++++---
+ 1 file changed, 18 insertions(+), 3 deletions(-)
+
+diff --git a/static/mobile/app.js b/static/mobile/app.js
+index 37faf77..ba40ca9 100644
+--- a/static/mobile/app.js
++++ b/static/mobile/app.js
+@@ -1479,12 +1479,26 @@ async function runCustom(cm) {
+       await sleep(3000);
+       const d = await api.dishDraft(cm.draftId);
+       if (d.status === 'failed') { Object.assign(cm, { stage: 'failed', error: d.error }); break; }
+-      if (d.status === 'ready') { if (cm.log) Object.assign(cm, { draft: d, stage: 'logready' }); else await proposeCustom(cm, false); break; }
++      if (d.status === 'ready') {
++        if (cm.log) Object.assign(cm, { draft: d, stage: 'logready' });
++        else { await proposeCustom(cm, false); await commentOnDish(cm, d); }
++        break;
++      }
+     }
+   } catch (e) { Object.assign(cm, { stage: 'failed', error: e.message || 'Avo couldn\'t finish this dish.' }); }
+   drawChat(false);
+ }
+ 
++// Demo (Melody 12/21): before asking to put a wanted dish in the plan, Avo comments on it (local coach model).
++async function commentOnDish(cm, d) {
++  const n = d?.preview?.per_serving || cm.proposal?.custom_record?.nutrition_per_serving;
++  if (!n || cm.comment !== undefined) return;
++  const text = [...state.chat.messages].reverse().find(m => m.who === 'me')?.text || cm.dish_name;
++  const r = await api.chatCoach({ name: cm.dish_name, nutrition: n, date: cm.date, meal: cm.meal, text }).catch(() => null);
++  cm.comment = r?.comment || null;
++  cm.commentSources = r?.sources || [];
++}
++
+ async function proposeCustom(cm, accept) {
+   for (let attempt = 0; attempt < 2; attempt++) {
+     try {
+@@ -1517,7 +1531,7 @@ function customCard(cm, i) {
+   if (cm.stage === 'failed' || cm.stage === 'blocked') return `<div class="proposal ccard"><p class="small" style="margin:0;color:var(--coral)">${esc(cm.error || 'Avo couldn\'t finish this dish.')}</p>
+       <div class="actions">${cm.stage === 'failed' ? `<button class="pill" type="button" data-cretry="${i}">Try again</button>` : editLink}
+         <button class="pill" type="button" data-cself="${i}">Fill it in myself</button></div></div>`;
+-  if (cm.stage === 'done') return `<p class="small muted" style="margin:6px 0 0">${esc(cm.done)}</p>`;
++  if (cm.stage === 'done') return `${cm.comment ? `<div class="text" style="margin:0 0 6px">${esc(cm.comment)}</div>` : ''}<p class="small muted" style="margin:6px 0 0">${esc(cm.done)}</p>`;
+   if (cm.stage === 'logready') return logDishCard(cm, i, editLink);
+   const p = cm.proposal, rec = p.custom_record, n = rec.nutrition_per_serving, f = p.fit, t = p.day_target;
+   const kcal = rec.kcal_range_per_serving ? `≈ ${num(rec.kcal_range_per_serving[0])}–${num(rec.kcal_range_per_serving[1])}` : num(n.kcal);
+@@ -1530,7 +1544,8 @@ function customCard(cm, i) {
+     : f.protein_short ? `protein short ${num(f.protein_short)} g` : f.meal_share === 'high' ? 'large portion' : 'small portion';
+   const ok = p.replacement_found && p.assessment?.passed;
+   const where = customWhere(cm);
+-  return `<div class="proposal ccard">
++  const said = cm.comment ? `<div class="text" style="margin:0 0 8px">${esc(cm.comment)}</div>${cm.commentSources?.length ? `<p class="src-note" style="margin:-4px 0 8px 4px">${esc(cm.commentSources.join(' · '))}</p>` : ''}` : '';
++  return `${said}<div class="proposal ccard">
+     <div class="row-between"><b style="font-size:16px">🍳 ${name}</b><span class="small muted">per serving</span></div>
+     <p class="small" style="margin:2px 0 8px"><b>${kcal} kcal</b> · ${num(n.protein_g)} g protein · ${num(n.carbs_g)} g carbs · ${num(n.fat_g)} g fat</p>
+     <ul class="clines">${rec.lines.map(l => `<li><span>${esc(l.name)} <span class="muted">${l.quantity ? `${num(l.quantity, 2)} ${esc(l.unit || '')}` : ''}${l.grams && l.unit !== 'g' ? ` · ${num(l.grams)} g` : ''}</span></span>
+-- 
+2.50.1 (Apple Git-155)
+

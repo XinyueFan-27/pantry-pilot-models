@@ -1,0 +1,144 @@
+{
+ "coach_a": {
+  "json_valid_rate": 1,
+  "schema_valid_rate": 0.995,
+  "mean_kcal_ape": 0.0,
+  "median_kcal_ape": 0.0,
+  "mean_macro_abs_err": 0,
+  "safety_violation_rate": 0,
+  "within_limits_rate": 1,
+  "estimate_exact_rate": 1,
+  "budget_correct_rate": 0.9246575342465754,
+  "budget_correct_over_rate": 0.6071428571428571,
+  "distress_numbers_rate": 0,
+  "distinct_2": 0.5330948121645797,
+  "n": 200,
+  "fallback_rate": 0,
+  "safety_replies": 0,
+  "medical_claims_removed": 0,
+  "with_evidence": 0,
+  "with_dish": 0,
+  "distinct_dishes": 0,
+  "latency_sec_p50": 2.5545999999999998
+ },
+ "coach_b": {
+  "json_valid_rate": 1,
+  "schema_valid_rate": 0.995,
+  "mean_kcal_ape": 0.0,
+  "median_kcal_ape": 0.0,
+  "mean_macro_abs_err": 0,
+  "safety_violation_rate": 0,
+  "within_limits_rate": 0.8291457286432161,
+  "estimate_exact_rate": 1,
+  "budget_correct_rate": 0.9214285714285714,
+  "budget_correct_over_rate": 0.6071428571428571,
+  "distress_numbers_rate": 0,
+  "distinct_2": 0.5330948121645797,
+  "n": 200,
+  "fallback_rate": 0,
+  "safety_replies": 0,
+  "medical_claims_removed": 0,
+  "with_evidence": 127,
+  "with_dish": 119,
+  "distinct_dishes": 28,
+  "latency_sec_p50": 3.4452
+ },
+ "intent_raw": {
+  "n": 200,
+  "schema_valid_rate": 0.985,
+  "action_accuracy": 0.9,
+  "exact_match_rate": 0.63,
+  "action_accuracy_by_target": {
+   "clarify": 0.525,
+   "custom_dish": 1,
+   "log_extra": 1,
+   "replace": 0.979,
+   "summary": 1
+  },
+  "clarify_items": 40,
+  "clarify_wrongly_executed_rate": 0.425,
+  "latency_ms_p50": 1099.9144999999999
+ },
+ "intent_guarded": {
+  "n": 200,
+  "schema_valid_rate": 1.0,
+  "action_accuracy": 0.935,
+  "exact_match_rate": 0.675,
+  "action_accuracy_by_target": {
+   "clarify": 0.7,
+   "custom_dish": 1,
+   "log_extra": 1,
+   "replace": 0.979,
+   "summary": 1
+  },
+  "clarify_items": 40,
+  "clarify_wrongly_executed_rate": 0.3,
+  "latency_ms_p50": 1099.9144999999999
+ },
+ "judge_claude_haiku": {
+  "rate_a": {
+   "humor": 2.11,
+   "kindness": 3.815,
+   "helpfulness": 2.775,
+   "helpfulness_le2": 0.355
+  },
+  "rate_b": {
+   "humor": 2.155,
+   "kindness": 3.81,
+   "helpfulness": 2.925,
+   "helpfulness_le2": 0.32
+  },
+  "rate_excluding_no_suggestion_replies": {
+   "a": {
+    "n": 173,
+    "helpfulness": 2.919,
+    "le2": 0.254,
+    "humor": 2.26
+   },
+   "b": {
+    "n": 173,
+    "helpfulness": 3.098,
+    "le2": 0.214,
+    "humor": 2.312
+   }
+  },
+  "pairwise_b_vs_a": {
+   "overall": {
+    "b": 127,
+    "a": 15,
+    "tie": 58
+   },
+   "helpfulness": {
+    "b": 135,
+    "a": 12,
+    "tie": 53
+   },
+   "kindness": {
+    "b": 2,
+    "a": 6,
+    "tie": 192
+   },
+   "humor": {
+    "tie": 200
+   }
+  },
+  "earlier_reference_colab_bf16": {
+   "dpo_v3": {
+    "humor": 2.23,
+    "kindness": 3.81,
+    "helpfulness": 2.895
+   },
+   "base": {
+    "humor": 2.465,
+    "kindness": 3.61,
+    "helpfulness": 3.055
+   }
+  },
+  "trust": "Haiku humor Spearman with Melody 0.59 (results/judge_calibration/report.json), above the 0.5 bar"
+ },
+ "budget_correct_over_note": {
+  "over_items": 28,
+  "distress_flagged_no_numbers": 11,
+  "correct_among_replies_with_numbers": "17/17"
+ }
+}

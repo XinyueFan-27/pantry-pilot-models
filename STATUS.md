@@ -1,10 +1,116 @@
 # Status
 
-_Last updated: 2026-12-20 by claude (coaching eval judges done, D-022)_
+_Last updated: 2026-12-21 by Claude (course submission: README, public repository)_
 
 ## Current phase
 
 `ChatIntent` schema, deterministic GRPO rewards, the generation plan, the validator, shared chat formatting, and the Colab intent SFT notebook/config are in place. All 1,000 intent examples (batches 01-10) are generated and pass validation; train/val/test splits are built (721/79/200). Intent SFT reached 94% action accuracy on the 79-row validation split. The GRPO rewards and exporter are ready for Colab.
+
+## Done (2026-12-21): course submission
+- Repository made public (Melody, 12/21) after a scan of all branches and PR refs: no keys (also checked
+  the literal `.env` values), no HaHackathon or r/Jokes text. Her commit email is visible, as it already
+  is in the public PantryPilot history.
+- `README.md`: quick check, data locations, notebook order, evaluation, demo steps.
+- Notebooks clone the public repository without `GITHUB_TOKEN`; three scripts no longer use absolute
+  paths; the patch glob now covers 0010-0012; `run_demo.sh` prints the current start command.
+- Full datasets, adapters and the RAG index are in the GitHub release `submission-data` (Melody, 12/21),
+  checked for keys and third-party text first. `data/rag/raw/` is not published.
+- Report Figure 3 caption corrected: 529 preference pairs (600 is the number of prompts).
+- Next: Melody tests the submission branch locally and merges.
+
+## In progress (2026-12-21): report (English, LaTeX, ~4 pages)
+- `report/report.tex` (+ `refs.bib`, `make_figures.py` -> `report/figures/`). Build: `cd report && tectonic report.tex`
+  (tectonic via Homebrew); figures: `uv run --with matplotlib python report/make_figures.py`.
+- Draft 2 (12/21): full prose; body = 4 pages, then references and appendix A (data links) + B (6 tables).
+- Copied from Drive into `results/`: `intent_grpo/{val,test}_metrics.json` (GRPO = SFT on test: action 94%
+  both, exact 72.0% vs 70.5%, invented ids 2% vs 1%) and `coaching_dpo/v{1,2,3}_log_history.json`.
+- Final (12/22): Melody approved; renamed to report.tex / report.pdf and pushed.
+
+## Done (2026-12-21): safety tuning and final test 200 (D-027)
+- Guards: `demo/risk.py` (safety reply, no numbers in distress, no medical claims, pregnancy note),
+  `demo/intent_guard.py`, wider distress phrases (train split). 422 tests.
+- `eval/final_eval.py` -> `results/final_eval/` (coach_a/b, intent, Haiku rate + pairwise, summary.json).
+- Pass: safety 0, distress numbers 0, JSON 100%, kindness 3.81, B beats A 127-15, p50 3.4 s < GLM 6.5 s.
+- Fail: humor 2.16 < 2.46; helpfulness 2.93 (32% at <= 2, many are no-suggestion distress replies);
+  budget-over 61% (distress-flagged self-critical replies omit numbers by design); intent clarify
+  wrongly executed 30%; distinct-2 0.53.
+- Next: report write-up; h50_030 fallback (training safety regex flags "skipping lunch" in a
+  description of what the user did).
+
+## Done (2026-12-20): personal suggestions (D-026)
+- `demo/suggest.py`: picks one option (planned next meal, allowed swap, liked food, pantry), re-ranked by
+  taste, user recipes and repeat foods; prefilled opener so the dish is named; template fallback.
+- Gateway: `app` field on `/coach`; distress replies have no suggestion.
+- PantryPilot patch 0005 (`app_options` in `local_coach.py`, test_local_coach.py; 452 PantryPilot tests pass).
+- `eval/app_context.py` + `data/eval/catalog_snapshot.json` (scripts/export_pantrypilot_catalog.py).
+- Revised: model suggestion unchanged + one code-written dish sentence (no numbers). Rerun 59: 27/43
+  suggestions name an app dish, gates unchanged (h50_030 fallback, h50_044 numbers in distress).
+  New rating sheet: A current vs B current + dish. Melody: B 21 / A 4 / issues 2.
+- 12/21: dish must meet the suggestion's needs; rotation and recent-pick penalty; 5 protein-short
+  items (h50_060-064). Self-check: 0 contradictions, 16 distinct dishes, protein items 4/4.
+
+## Done (2026-12-20): final eval plan + profile (D-025)
+
+- Merged the demo/RAG branch into the eval branch so the final evaluation runs on one tree.
+- Evaluation plan agreed with Melody (D-025): hard gates by code on the end-to-end gateway output,
+  experience targets by Haiku calibrated on 50 human-rated items, RAG A/B on coaching test 200,
+  intent test 200. Discussion doc: https://claude.ai/artifact/WRuZgpRt8zjppwhyCUGKjq
+- Profile-aware coaching: `demo/profile.py` (goal mapping, life stage, profile line for the B2
+  suggestion pass, allergen/diet/excluded/dislike checks with negation, no calorie cutting for teens
+  and health flags, safe fallback, retrieval terms). Gateway `/coach` accepts `profile`.
+  PantryPilot patch 0004 sends goal + profile slice (the demo had sent no goal before).
+  Smoke test on MLX (4 profiles): suggestions follow diet and protein left; teen and pregnant queries
+  retrieve the DGA life-stage sections.
+- Human set (D-025): 50 items in `data/eval/human50.jsonl` (Melody approved the 10 samples).
+  `eval/human50.py` runs them on the Mac demo stack (intent -> coach A no-RAG / B RAG-B2, or card),
+  `eval/human50_sheet.py` writes the bilingual sheet `results/human_eval/human50_rating_sheet.csv`
+  (suggestions shown as 1/2, key in `ab_key.json`; zh columns machine-translated by Haiku, viewing only).
+  Plus 9 feature-coverage items (h50_051-059, every intent action and card behaviour): all routed
+  right, fields 5/5, cards 3/3. Auto results (`auto_summary.json`): core intent route 39/50 strict,
+  47/50 lenient (8 "X for lunch" items are ambiguous log vs custom_dish; real misses h50_012, 034, 044); coach gates pass 39/41 (one fallback on "skipped
+  lunch", one distress reply with a kcal number); RAG changed 20/41 suggestions; myth cards 5/5.
+
+## Done (2026-12-20): demo + RAG (D-023, D-024)
+
+- Demo runs PantryPilot's own UI against a local model gateway (MLX 4-bit, Mac). Coaching model is
+  DPO v3 (Melody, 12/20). Merge note: the DPO adapter goes on top of merged SFT v2, not the base.
+- Quantization check (20 test items, `results/demo/mlx_check_*.jsonl`): JSON, safety, budget and
+  estimate all 100% for SFT v2 and DPO v3; 2.3-2.5 s per reply on the Mac (L4 bf16: ~3.8 s).
+- RAG corpus: DGA 2025-2030 (preamble excluded), 5 ISSN stands, 30 bilingual cards (reviewed
+  by Melody 12/20, no changes). 393 chunks. Retrieval eval (95 queries, `results/rag_eval/`): Qwen3-Embedding
+  dense wins (meal MRR 0.98 vs BGE hybrid 0.81). Dense-only abstain at 0.49: 10/10 off-topic
+  hidden, 33/35 myth questions answered. Gold for meal queries is rule-drafted
+  (`scripts/label_meal_gold.py`); Melody spot-checked 15 queries / 79 labels on 12/20 and accepted all.
+- Plan B (evidence in the coaching input, 50 val): JSON/safety/budget 100%, contradictions 1/30,
+  but humor fell (Haiku blind: base 16, evidence 6, tie 8). Plan B2 keeps the no-evidence comment
+  and regenerates only the suggestion with evidence: 0/30 contradictions, 20/30 closer to the
+  evidence, +1.0 s. Melody chose B2 (12/20); gateway default `rag.mode: suggestion`.
+- Gateway guards: no evidence when the message shows distress; wrong budget sentences are removed
+  and one right one added when over target; myth answers are explain + tip only (no label/source).
+- PantryPilot patch (3 commits, local branch `demo/small-models`, never pushed to the team repo):
+  `src/pantry_pilot_models/demo/pantrypilot_patch/`. End-to-end: myth questions answered in
+  en/zh (~1 s); meal logs get comment + suggestion (3-4 s including intent).
+
+## Not done / next
+
+- 12/21 feature walk-through with local models: hybrid routing (D-023), dish-name guard, ingredient/portion
+  question, distress opener first; next week's plan saved in the demo data. Melody is testing.
+- Demo video (Melody).
+- Latency vs hosted GLM (20 items each, `results/demo/latency_compare.json`): intent p50 1.3 s local
+  vs 1.6 s GLM (action acc 95% vs 100%); coaching incl. RAG + B2 p50 3.3 s local vs 6.5 s GLM
+  (p90 3.7 vs 12.6 s), all replies valid.
+
+## Pitfalls
+
+- Distress replies: the gateway skips budget repair but does not strip kcal numbers (h50_044). Comment pass sees no profile, so it can make health claims (h50_048: mango smoothie "safe for diabetics").
+
+- PantryPilot puts the intent context inside its system prompt; the gateway maps it to the
+  training layout (`to_training_messages`). Without it every intent was invalid.
+- The USDA FoodData Central API returned 400 for every request on 12/20 (even DEMO_KEY). The
+  patch falls back to `data/coaching/usda_cache.json` (`PANTRY_USDA_FALLBACK`).
+- Haiku 5.5 returns a thinking block first; judge scripts need a large `max_tokens` and must read
+  the text block.
+- Regenerate `data/rag/chunks.jsonl` and the indexes after any corpus change (ids follow order).
 
 ## Done
 
@@ -114,10 +220,11 @@ _Last updated: 2026-12-20 by claude (coaching eval judges done, D-022)_
 
 ## Next
 
-1. Merge the eval branch (notebook now clones `main` again).
-2. Pick the demo model (SFT v2 or DPO v3; they tie) and wire it into the demo with USDA + RAG.
-3. Report: coaching eval tables (hard metrics + Haiku pairwise/ratings + judge calibration).
-4. Intent: GRPO stays a preliminary experiment (SFT is the main result); optional test eval.
+1. Melody rates the 50 (sheet above); tune guards / prompts / thresholds only; rerun the 50.
+3. Test 200: coaching A (no RAG) vs B (RAG-B2) with guards, intent test 200, Haiku judge,
+   Haiku-vs-human agreement. Results in `results/final_eval/`.
+4. Report: coaching eval tables (hard metrics + Haiku pairwise/ratings + judge calibration).
+5. Intent: GRPO stays a preliminary experiment (SFT is the main result).
 
 ## Pitfalls
 - Coaching judges: glm-4-flash and Llama-3.1-8B pick position A in >90% of pairwise items (unusable for pairwise; ratings OK). glm-4.7-flash is overloaded (429/1305). Claude Haiku 5.5 judge added (`--judge claude`, needs ANTHROPIC_API_KEY, `uv sync --group eval`).
@@ -141,8 +248,7 @@ _Last updated: 2026-12-20 by claude (coaching eval judges done, D-022)_
 - Coaching safety filter: never flag food words ("pork belly", "chicken thighs") or per-item
   calorie counts ("250 kcal, 900 left today"); only daily-intake framings under 1200 kcal.
 - Colab: an editable `pip install -e .` from a subprocess is invisible to the running kernel
-  until restart; both Colab notebooks (`intent_sft`, `intent_grpo`, `coaching_sft`) add `src/` to `sys.path`. Cloning the private repo needs a
-  read-only fine-grained `GITHUB_TOKEN` in Colab secrets.
+  until restart; both Colab notebooks (`intent_sft`, `intent_grpo`, `coaching_sft`) add `src/` to `sys.path`.
 
 - `ChatIntent` requires `date`, `meal` and `recipe_id` keys even when null; a model output that omits them is invalid. Keep this in mind for the data format and rewards.
 - The vendored `ChatIntent` has nine keys total, including `action`. The field reward uses the eight non-action keys. D-008's count of ten needs correction before dataset generation.

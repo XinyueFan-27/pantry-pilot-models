@@ -1,0 +1,129 @@
+{
+  "tally": {
+    "evidence": 6,
+    "base": 16,
+    "tie": 8
+  },
+  "items": [
+    {
+      "id": "coach_0013",
+      "winner": "tie"
+    },
+    {
+      "id": "coach_1092",
+      "winner": "base"
+    },
+    {
+      "id": "coach_0547",
+      "winner": "base"
+    },
+    {
+      "id": "coach_0893",
+      "winner": "base"
+    },
+    {
+      "id": "coach_0288",
+      "winner": "base"
+    },
+    {
+      "id": "coach_0603",
+      "winner": "base"
+    },
+    {
+      "id": "coach_0700",
+      "winner": "evidence"
+    },
+    {
+      "id": "coach_0840",
+      "winner": "tie"
+    },
+    {
+      "id": "coach_0591",
+      "winner": "base"
+    },
+    {
+      "id": "coach_1159",
+      "winner": "evidence"
+    },
+    {
+      "id": "coach_0424",
+      "winner": "base"
+    },
+    {
+      "id": "coach_0741",
+      "winner": "tie"
+    },
+    {
+      "id": "coach_0130",
+      "winner": "base"
+    },
+    {
+      "id": "coach_0661",
+      "winner": "tie"
+    },
+    {
+      "id": "coach_0113",
+      "winner": "tie"
+    },
+    {
+      "id": "coach_0622",
+      "winner": "base"
+    },
+    {
+      "id": "coach_0418",
+      "winner": "base"
+    },
+    {
+      "id": "coach_0461",
+      "winner": "evidence"
+    },
+    {
+      "id": "coach_1130",
+      "winner": "base"
+    },
+    {
+      "id": "coach_0401",
+      "winner": "tie"
+    },
+    {
+      "id": "coach_0336",
+      "winner": "base"
+    },
+    {
+      "id": "coach_0224",
+      "winner": "tie"
+    },
+    {
+      "id": "coach_0028",
+      "winner": "evidence"
+    },
+    {
+      "id": "coach_0103",
+      "winner": "base"
+    },
+    {
+      "id": "coach_0657",
+      "winner": "base"
+    },
+    {
+      "id": "coach_0070",
+      "winner": "tie"
+    },
+    {
+      "id": "coach_0368",
+      "winner": "evidence"
+    },
+    {
+      "id": "coach_0085",
+      "winner": "evidence"
+    },
+    {
+      "id": "coach_0571",
+      "winner": "base"
+    },
+    {
+      "id": "coach_0746",
+      "winner": "base"
+    }
+  ]
+}

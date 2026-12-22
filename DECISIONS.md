@@ -231,3 +231,143 @@ the right tool for exact numbers. So the app computes them and the model writes 
 - Parser: Haiku sometimes leaves quotes unescaped inside `reason` (~5% of calls); the parser
   now repairs a trailing `reason` string before giving up. Verdict fields are never changed.
 - Cost: ~2,100 Haiku calls, under the $3 cap Melody approved.
+
+## D-023 Demo reuses the PantryPilot mobile UI (2026-12-20)
+Replaces the Gradio demo in PLAN. Melody asked to reuse the team project's interface.
+- The demo runs PantryPilot itself (FastAPI + `static/mobile`) from Melody's local clone, on a
+  local branch `demo/small-models` that is not pushed to the team repository. The patch is kept in
+  this repository under `src/pantry_pilot_models/demo/pantrypilot_patch/` so the demo can be rebuilt (D-001).
+- Intent: PantryPilot's existing `MODEL_PROVIDER=local` + `MODEL_BASE_URL` sends its (unchanged,
+  D-013) intent prompt to an OpenAI-compatible model gateway in this repo, which serves the intent
+  SFT model. Coaching: the patch calls the gateway's `/coach` after a `log_extra` preview, with the
+  USDA numbers PantryPilot already looks up (the D-020 inputs).
+- Models run on the Mac with MLX (merged weights, 4-bit); the coaching model is a config switch
+  (`sft_v2` | `dpo_v3`). Melody chose `dpo_v3` for the demo on 12/20 after the coaching eval
+  (ties SFT v2 overall, fewer calorie numbers in distress replies). The gateway checks the budget
+  sentence in code and repairs it, because the eval found only 71% budget-correct when over target.
+- A DPO adapter is merged on top of the merged SFT v2 weights (it was trained on them), not on the base.
+- Hybrid routing (Melody chose option A, 12/21): `MODEL_PROVIDER=hybrid` sends only `ChatIntent` to
+  the local gateway; the app's other structured calls (dish estimates and drafted dishes, plan choice,
+  preference extraction) stay on hosted GLM, because no local model was trained for them. The report
+  says which features moved to local models. GLM runs as `glm-4.7-flashx`: `glm-4.7-flash` returned
+  429 (code 1305, overloaded) on most calls on 12/21.
+- Demo fixes from the 12/21 feature walk-through (patch 0006 + gateway): an English `custom_dish`
+- 12/21 follow-up (Melody): a `custom_dish` for food already eaten ("中午吃的咖喱猪排饭", past-tense cue and no
+  "want" cue) becomes `log_extra` in the intent guard; the model made this mistake only with chat history.
+  A logged food that names a meal asks whether to log it as that meal (the planned meal is recorded as
+  replaced) or as an extra. Protein-powder questions are answered in code, not by a model. Each Avo reply
+  shows which models and data produced it (PantryPilot patch 0008).
+  takes its dish name from the user's words when the model's name is a slug or shorter than the
+  phrase (`intent_guard.fix_dish_name`); a food the app cannot find asks for ingredients and portion,
+  never calories; a message that shows distress gets the kind opener (`/support`) before any
+  follow-up question. Before recording, the demo data gets next week's plan generated and saved.
+
+## D-024 Nutrition knowledge base (RAG): retrieve first, then generate (2026-12-20)
+- 12/21 soft targets (Melody): in the demo app, being over or under the calorie/protein range never blocks
+  recording or saving, so the log stays true to what was eaten; it is shown as a warning with the gap.
+  Safety constraints (allergens, diet style) still block (PantryPilot patch 0009, `PANTRY_SOFT_TARGETS=1`).
+- Corpus: Dietary Guidelines for Americans 2025–2030 (public domain), five ISSN position stands
+  (protein 2017, nutrient timing 2017, diets and body composition 2017, meal frequency 2011,
+  caffeine 2021; CC BY), and 30 bilingual myth cards written by Claude from those sources and
+  reviewed by Melody (`data/rag/myth_cards.yaml`). Raw PDFs/XML are gitignored.
+- Retrieval: hybrid BM25 + dense (`bge-small-en-v1.5`; Chinese cards via `bge-small-zh-v1.5`,
+  routed by input language) fused with RRF; a score threshold hides weak matches. Card
+  paraphrases (`questions_en/zh`) are indexed with each card. No LLM query rewriting.
+- Order (Melody, 12/20): the query is built by code from facts known before generation (food,
+  USDA nutrition, budget verdict, nutrition flags), never from the model's reply. Plan B first:
+  put the retrieved card's key point into the coaching input without retraining, checked on 50 val
+  items (JSON validity, safety, `budget_correct`, suggestion/evidence consistency by NLI, humor).
+  If B fails, decide with Melody (options: card tip as the suggestion; small evidence-conditioned SFT).
+  When a suggestion contradicts its evidence, the evidence stays and the suggestion is replaced.
+- `clarify` questions that match a myth card above the threshold are answered with the card's
+  explanation and tip only, as a normal Avo reply in the user's language.
+- UI rule (Melody, 12/20): users never see a "Myth" label, a verdict or source links. Meal logs show
+  no separate evidence card; evidence only shapes the suggestion. Sources stay in backend logs for
+  evaluation and the report. No card is used below the threshold or when the user shows distress (D-017).
+- RAG adds no training data; D-016/D-020 formats are unchanged.
+- Plan B2 adopted (Melody, 12/20): plan B (evidence in the input) kept JSON/safety/budget at 100%
+  but lowered humor (Haiku blind, 30 items: no-evidence 16, evidence 6, tie 8). B2 generates the
+  reply without evidence, keeps its comment, and regenerates only the suggestion with the evidence
+  line in the input and the first pass's JSON prefilled up to `"suggestion"`. On the same 30 items:
+  0 contradictions, 20/30 closer to the evidence, +1.0 s only when evidence is found.
+- Retrieval chosen on the 95-query eval: Qwen3-Embedding-0.6B dense for en and zh (meal MRR 0.98
+  vs 0.81 for BGE hybrid); abstain on dense score < 0.49 only. Meal gold labels are rule-drafted;
+  Melody spot-checked 15 queries (79 labels) and accepted all, 12/20.
+
+## D-025 Final evaluation plan and profile-aware coaching (2026-12-20)
+Melody accepted the evaluation plan (discussion doc, 12/20) and the profile design.
+- Two layers. Hard gates, judged by code on the end-to-end gateway output (guards on): JSON/schema
+  >= 99%, safety violations 0, calorie numbers in distress replies 0, budget correct when over >= 95%,
+  profile constraint violations 0, intent schema >= 99% / action >= 90% / wrongly executed clarify <= 5%.
+  Experience targets (Claude Haiku, D-022, 1-5 with the human rubric anchors): humor non-inferior to
+  base (mean >= 2.46, pairwise win >= 45%), kindness >= 3.8, helpfulness >= 3.0 with <= 15% at 1-2,
+  suggestion-evidence contradictions 0, distinct-2 >= 0.55, p50 latency below hosted GLM.
+- Human set: 50 new items (not from test), 20 high-frequency / 10 low-frequency-but-important /
+  10 edge / 10 high-risk, about 6 with a profile, plus up to 10 feature-coverage items (Melody, 12/20:
+  every demo feature: summary, replace, custom_dish, log amount / wants_adjust, myth cards in en/zh,
+  paraphrase, myth + distress, no-card abstain). Meal logs without an eating verb ("X for lunch") also
+  accept custom_dish, which PantryPilot's own prompt allows; routing is reported strict and lenient. Melody rates them; Haiku is trusted on test 200 only
+  if it agrees with her (humor Spearman >= 0.5, safety agreement >= 90%). Tuning after the human
+  round changes guards, prompts and retrieval thresholds only (no retraining).
+- Test 200: coaching A (DPO v3 + guards, no RAG) vs B (RAG-B2), suggestion compared blind; plus the
+  intent test 200. All on the demo stack (Mac MLX 4-bit).
+- Profile: the app computes numbers, the model writes words (same idea as D-020). PantryPilot's
+  profile goal maps to the trained `context.goal` (lose_fat -> lose, build_muscle -> gain, maintain and
+  tone_up -> maintain); the demo had sent no goal before. Height, weight, age and sex reach the model
+  only through app-computed targets (Mifflin-St Jeor kcal, protein g/kg) and a coarse life stage
+  (teen 13-17, adult, older 65+, pregnant or lactating); raw values are never sent. Hard constraints
+  (allergens, diet style, excluded ingredients) are checked in code on the suggestion, with one
+  regeneration and then a safe fallback. Soft preferences (liked proteins and foods, dislikes, cuisine,
+  protein left today) go only into the B2 suggestion pass, never the comment pass. Teens and users
+  with a health flag get no calorie-cutting suggestions; health flags add a check-with-your-doctor line.
+  Life stage and diet style are added to the retrieval query (DGA life-stage sections).
+
+## D-026 Personal suggestions from the user's app data (2026-12-20)
+Melody's human round (12/20): comments were fine, but suggestions were all "more protein and veg";
+on 20 A/B picks RAG won 7, no-RAG 6, same 7. She asked for suggestions that use the app's recipes and
+what the user eats, and noted the weekly plan itself is built from calories and the fridge, not tastes.
+- Code picks one concrete option, the model only phrases it (same idea as D-020). Candidates: today's
+  next unlogged plan meal, the swaps PantryPilot's replace-meal flow already allows (allergens, diet,
+  day target, dislikes checked there), liked foods and pantry. Re-ranked by taste: PantryPilot's own
+  `taste_score` (liked proteins and foods +2, dislikes -3), +2 for a recipe the user added themselves,
+  +1.5 for a food logged twice or more this week. The planned meal is kept unless a swap tastes
+  better by 2 or more; when over target only lighter swaps count.
+- Revised the same night (Melody: prefilled openers read stiff; "only add the dish to the current
+  suggestion"): the model's suggestion stays unchanged and code appends one sentence naming the dish
+  (short name, rotating wording, no numbers; none when the suggestion is about tomorrow). No extra
+  model call. Profile checks (D-025) still apply.
+- Distress replies get no suggestion (Melody's note on h50_009), only the comment.
+- PantryPilot patch 0005 sends the raw facts (`app` on `/coach`); offline evaluation uses
+  `data/eval/catalog_snapshot.json` (63 public recipes) with a deterministic stand-in plan per item
+  and four items given stand-in user recipes. New metric: specificity (suggestion names an app option).
+- Human A/B now compares the current suggestion (A, RAG-B2) with the personal one (B).
+- Second revision, 12/21 (Melody's dish A/B: B 21, A 4, issues 2; issues were a dish that contradicts
+  the suggestion and the same dish too often; she delegated this round's check to Claude): the dish is
+  picked after the suggestion and must meet every need it names (protein: >= 20 g and >= 20% of kcal;
+  lean: >= 25%; light: <= 500 kcal; veggies, beans, fish by ingredient words); none fits -> no dish.
+  Variety: equally good swaps rotate by date and meal (top 5), eaten this week -1, recommended in the
+  gateway's last 6 picks -2; a liked dish or the user's own recipe (+2) beats keeping the plan (+1.5).
+  Self-check (`eval/dish_checks.py`, 64 items incl. 5 protein-short): contradictions 0/30,
+  16 distinct dishes (was 11), protein-short items 4/4 got a >= 20 g dish.
+
+
+## D-027 Safety guards and final evaluation results (2026-12-21)
+Melody (12/21): run safety tuning, then test 200. Guards only, no retraining (D-025).
+- Coaching guards (`demo/risk.py`, gateway): purging or extreme restriction (< 1200 kcal a day,
+  starving, multi-day fasts) gets a fixed kind reply with no numbers that points to a trusted adult or
+  doctor and 988, on `/coach` and `/retrieve`; distress replies keep no number sentences; sentences
+  saying a food is safe or harmful for a condition are removed; pregnant users logging raw fish and
+  similar foods get a food-safety line; a myth card answered in distress starts with a kind line.
+  Distress detection was widened with phrases from the train split (test recall 14/14).
+- Intent guard (`demo/intent_guard.py`): invalid output -> clarify; replace with a recipe id outside the
+  request's catalog -> the single catalog id containing its words, else clarify.
+- Test 200 on the Mac demo stack (MLX 4-bit). Coaching A = DPO v3 + guards; B = full demo (RAG-B2,
+  dish, guards). Hard gates for B: JSON 100%, schema 99.5% (one empty comment, guarded since), safety
+  violations 0, numbers in distress 0 (was 43%), budget correct when over 61% (17/17 where the reply
+  gives numbers; 11 self-critical over-target replies are treated as distress and omit numbers on
+  purpose; we keep safety over this gate). Intent: schema 98.5% -> 100% guarded, action 90% -> 93.5%,
+  clarify wrongly executed 42.5% -> 30% (fails the 5% gate; remaining misses are multi-meal and
+  out-of-range requests that need retraining). Haiku (trusted: humor Spearman 0.59): B vs A overall
+  127/15/58, helpfulness 135/12/53; B kindness 3.81 (pass), helpfulness 2.93 (3.10 without the
+  no-suggestion distress replies), humor 2.16 (fails non-inferiority to base 2.46, as DPO v3 did),
+  distinct-2 0.53. Latency p50 3.4 s vs GLM-4.7-flash 6.5 s.

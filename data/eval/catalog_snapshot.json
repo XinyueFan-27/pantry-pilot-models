@@ -1,0 +1,3030 @@
+[
+{
+"id": "overnight-oatmeal",
+"title": "Overnight Oatmeal",
+"cuisine": "general",
+"meal_types": [
+"breakfast"
+],
+"kcal": 160,
+"protein_g": 8,
+"allergens": [
+"milk"
+],
+"protein_tags": [],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"apple",
+"berries",
+"chopped",
+"fat",
+"fresh",
+"frozen",
+"low",
+"lowfat",
+"milk",
+"mixed",
+"oats",
+"or",
+"plain",
+"rolled",
+"uncooked",
+"yogurt"
+]
+},
+{
+"id": "tofu-scramble",
+"title": "Tofu Scramble",
+"cuisine": "general",
+"meal_types": [
+"breakfast",
+"lunch"
+],
+"kcal": 140,
+"protein_g": 11,
+"allergens": [
+"milk",
+"soy"
+],
+"protein_tags": [
+"tofu_beans"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"and",
+"bell",
+"black",
+"cheddar",
+"cheese",
+"chopped",
+"drained",
+"extra",
+"firm",
+"frozen",
+"garlic",
+"ground",
+"oil",
+"onion",
+"pepper",
+"powder",
+"salt",
+"spinach",
+"thawed",
+"tofu",
+"vegetable"
+]
+},
+{
+"id": "blueberry-tofu-smoothie",
+"title": "Blueberry Tofu Smoothie",
+"cuisine": "general",
+"meal_types": [
+"breakfast"
+],
+"kcal": 90,
+"protein_g": 3,
+"allergens": [
+"soy"
+],
+"protein_tags": [
+"tofu_beans"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"vegan",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"banana",
+"blueberries",
+"frozen",
+"juice",
+"lime",
+"milk",
+"orange",
+"silken",
+"soy",
+"tofu",
+"vanilla"
+]
+},
+{
+"id": "skillet-mac-and-cheese",
+"title": "Skillet Mac and Cheese",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 340,
+"protein_g": 16,
+"allergens": [
+"milk",
+"wheat"
+],
+"protein_tags": [],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"all",
+"butter",
+"cheddar",
+"cheese",
+"dry",
+"fat",
+"flour",
+"low",
+"lowfat",
+"macaroni",
+"milk",
+"mustard",
+"purpose",
+"salt",
+"water"
+]
+},
+{
+"id": "one-pan-spaghetti",
+"title": "One-Pan Spaghetti",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 240,
+"protein_g": 13,
+"allergens": [
+"milk",
+"wheat"
+],
+"protein_tags": [
+"beef"
+],
+"diet_ok": [
+"none",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"beef",
+"black",
+"canned",
+"dried",
+"dry",
+"fat",
+"garlic",
+"grated",
+"ground",
+"lean",
+"medium",
+"onion",
+"oregano",
+"parmesan",
+"pepper",
+"powder",
+"rosemary",
+"sauce",
+"spaghetti",
+"sugar",
+"tomato",
+"water"
+]
+},
+{
+"id": "beef-and-broccoli",
+"title": "Beef and Broccoli",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 210,
+"protein_g": 13,
+"allergens": [
+"sesame",
+"soy",
+"wheat"
+],
+"protein_tags": [
+"beef"
+],
+"diet_ok": [
+"none",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"beef",
+"broccoli",
+"brown",
+"bulgur",
+"chopped",
+"cooked",
+"cornstarch",
+"fat",
+"flakes",
+"garlic",
+"ginger",
+"ground",
+"lean",
+"low",
+"oil",
+"packed",
+"pepper",
+"powder",
+"red",
+"sauce",
+"sesame",
+"sodium",
+"soy",
+"sugar",
+"water"
+]
+},
+{
+"id": "rice-with-chicken-and-vegetables",
+"title": "Rice with Chicken and Vegetables",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 220,
+"protein_g": 17,
+"allergens": [],
+"protein_tags": [
+"chicken"
+],
+"diet_ok": [
+"none",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"bell",
+"boneless",
+"breast",
+"brown",
+"canned",
+"chicken",
+"chili",
+"chopped",
+"cilantro",
+"cooked",
+"corn",
+"cumin",
+"diced",
+"fresh",
+"garlic",
+"ground",
+"jalapeno",
+"juice",
+"kernels",
+"minced",
+"oil",
+"onion",
+"or",
+"pepper",
+"powder",
+"raw",
+"rice",
+"salt",
+"skinless",
+"thawed",
+"tomatoes",
+"vegetable",
+"with"
+]
+},
+{
+"id": "vegetarian-chili",
+"title": "Vegetarian Chili",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 180,
+"protein_g": 9,
+"allergens": [
+"milk",
+"wheat"
+],
+"protein_tags": [
+"tofu_beans"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"beans",
+"before",
+"bell",
+"bulgur",
+"can",
+"canned",
+"cheddar",
+"cheese",
+"chili",
+"cooked",
+"corn",
+"cumin",
+"draining",
+"dried",
+"dry",
+"garlic",
+"green",
+"ground",
+"juice",
+"kernels",
+"medium",
+"mushrooms",
+"oil",
+"one",
+"onion",
+"or",
+"oregano",
+"ounce",
+"pepper",
+"pinto",
+"powder",
+"sauce",
+"sliced",
+"stewed",
+"thawed",
+"tomato",
+"tomatoes",
+"uncooked",
+"vegetable",
+"water",
+"with"
+]
+},
+{
+"id": "green-pea-soup",
+"title": "Green Pea Soup",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 120,
+"protein_g": 9,
+"allergens": [
+"milk",
+"soy",
+"wheat"
+],
+"protein_tags": [],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"allergens",
+"black",
+"bouillon",
+"canned",
+"check",
+"fat",
+"garlic",
+"ground",
+"including",
+"liquid",
+"low",
+"lowfat",
+"milk",
+"onion",
+"package",
+"peas",
+"pepper",
+"powder",
+"undrained",
+"vegetable"
+]
+},
+{
+"id": "medlineplus:any-berry-sauce",
+"title": "Any Berry Sauce",
+"cuisine": "general",
+"meal_types": [],
+"kcal": 60,
+"protein_g": 0,
+"allergens": [],
+"protein_tags": [],
+"diet_ok": [
+"none",
+"vegetarian",
+"vegan",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"berries",
+"cornstarch",
+"fresh",
+"frozen",
+"mixed",
+"or",
+"sugar",
+"water"
+]
+},
+{
+"id": "medlineplus:berry-blast-off",
+"title": "Berry Blast Off",
+"cuisine": "general",
+"meal_types": [
+"breakfast"
+],
+"kcal": 160,
+"protein_g": 6,
+"allergens": [
+"milk",
+"soy",
+"tree_nut",
+"wheat"
+],
+"protein_tags": [],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"blueberries",
+"fat",
+"fresh",
+"granola",
+"low",
+"lowfat",
+"plain",
+"sliced",
+"strawberries",
+"strawberry",
+"yogurt"
+]
+},
+{
+"id": "medlineplus:quick-beef-casserole",
+"title": "Quick Beef Casserole",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 201,
+"protein_g": 9,
+"allergens": [],
+"protein_tags": [
+"beef"
+],
+"diet_ok": [
+"none",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"beef",
+"bell",
+"black",
+"carrot",
+"celery",
+"chopped",
+"cup",
+"diced",
+"dry",
+"fat",
+"frozen",
+"ground",
+"lean",
+"onion",
+"paprika",
+"peas",
+"pepper",
+"raw",
+"rice",
+"salt",
+"small",
+"tomato",
+"uncooked",
+"water",
+"white"
+]
+},
+{
+"id": "medlineplus:stir-fried-beef-and-potatoes",
+"title": "Stir-Fried Beef and Potatoes",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 274,
+"protein_g": 24,
+"allergens": [],
+"protein_tags": [
+"beef"
+],
+"diet_ok": [
+"none",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"and",
+"black",
+"boiled",
+"clove",
+"diced",
+"garlic",
+"ground",
+"large",
+"lean",
+"oil",
+"onion",
+"pepper",
+"potato",
+"potatoes",
+"raw",
+"salt",
+"sirloin",
+"steak",
+"tomato",
+"vegetable",
+"vinegar"
+]
+},
+{
+"id": "medlineplus:pasta-caprese",
+"title": "Pasta Caprese",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 342,
+"protein_g": 13,
+"allergens": [
+"milk",
+"wheat"
+],
+"protein_tags": [],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"basil",
+"black",
+"dry",
+"fresh",
+"large",
+"leaves",
+"mozzarella",
+"oil",
+"olive",
+"part",
+"partskim",
+"pitted",
+"skim",
+"spaghetti",
+"tomato",
+"wheat",
+"whole",
+"wholewheat"
+]
+},
+{
+"id": "medlineplus:oatmeal-pecan-waffles-or-pancakes",
+"title": "Oatmeal Pecan Waffles (or Pancakes)",
+"cuisine": "general",
+"meal_types": [
+"breakfast"
+],
+"kcal": 340,
+"protein_g": 14,
+"allergens": [
+"egg",
+"milk",
+"tree_nut",
+"wheat"
+],
+"protein_tags": [
+"eggs"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"baking",
+"blackberries",
+"blueberries",
+"chopped",
+"cooking",
+"dry",
+"egg",
+"fat",
+"flour",
+"free",
+"fresh",
+"milk",
+"oats",
+"oil",
+"pecans",
+"powder",
+"powdered",
+"quick",
+"skim",
+"sliced",
+"strawberries",
+"strawberry",
+"sugar",
+"unsalted",
+"vegetable",
+"wheat",
+"whole"
+]
+},
+{
+"id": "medlineplus:green-pineapple-power-smoothie",
+"title": "Green Pineapple Power Smoothie",
+"cuisine": "general",
+"meal_types": [],
+"kcal": 90,
+"protein_g": 3,
+"allergens": [
+"milk"
+],
+"protein_tags": [],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"banana",
+"crushed",
+"fat",
+"fresh",
+"ice",
+"juice",
+"leaves",
+"low",
+"lowfat",
+"orange",
+"pineapple",
+"plain",
+"spinach",
+"yogurt"
+]
+},
+{
+"id": "medlineplus:mashed-parsnips-and-potatoes",
+"title": "Mashed Parsnips and Potatoes",
+"cuisine": "general",
+"meal_types": [],
+"kcal": 110,
+"protein_g": 3,
+"allergens": [
+"milk"
+],
+"protein_tags": [],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"black",
+"butter",
+"fat",
+"garlic",
+"ground",
+"low",
+"lowfat",
+"parsnip",
+"parsnips",
+"pepper",
+"plain",
+"potato",
+"potatoes",
+"powder",
+"raw",
+"salt",
+"yogurt"
+]
+},
+{
+"id": "medlineplus:oven-baked-salmon",
+"title": "Oven Baked Salmon",
+"cuisine": "general",
+"meal_types": [],
+"kcal": 160,
+"protein_g": 23,
+"allergens": [
+"fish"
+],
+"protein_tags": [
+"fish"
+],
+"diet_ok": [
+"none",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"black",
+"fillet",
+"ground",
+"oil",
+"pepper",
+"raw",
+"salmon",
+"salt",
+"vegetable"
+]
+},
+{
+"id": "medlineplus:salsa-chicken",
+"title": "Salsa Chicken",
+"cuisine": "general",
+"meal_types": [],
+"kcal": 110,
+"protein_g": 16,
+"allergens": [],
+"protein_tags": [
+"chicken"
+],
+"diet_ok": [
+"none",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"added",
+"boneless",
+"breast",
+"cheese",
+"chicken",
+"no",
+"raw",
+"salsa",
+"skinless",
+"tomato"
+]
+},
+{
+"id": "medlineplus:savory-oatmeal",
+"title": "Savory Oatmeal",
+"cuisine": "general",
+"meal_types": [
+"breakfast"
+],
+"kcal": 110,
+"protein_g": 5,
+"allergens": [
+"milk",
+"soy",
+"wheat"
+],
+"protein_tags": [],
+"diet_ok": [
+"none",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"broth",
+"cheddar",
+"chicken",
+"cut",
+"diced",
+"fat",
+"green",
+"low",
+"lowfat",
+"milk",
+"oats",
+"onion",
+"raw",
+"reduced",
+"shredded",
+"sodium",
+"steel",
+"tomato",
+"uncooked"
+]
+},
+{
+"id": "medlineplus:sesame-noodles-with-broccoli-and-chicken",
+"title": "Sesame Noodles with Broccoli and Chicken",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 240,
+"protein_g": 13,
+"allergens": [
+"sesame",
+"soy",
+"wheat"
+],
+"protein_tags": [
+"chicken"
+],
+"diet_ok": [
+"none",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"and",
+"breast",
+"broccoli",
+"chicken",
+"chopped",
+"clove",
+"cooked",
+"diced",
+"dry",
+"garlic",
+"oil",
+"rice",
+"sauce",
+"seeds",
+"sesame",
+"soy",
+"spaghetti",
+"sugar",
+"vegetable",
+"vinegar",
+"wheat",
+"whole",
+"wholewheat"
+]
+},
+{
+"id": "medlineplus:skillet-granola",
+"title": "Skillet Granola",
+"cuisine": "general",
+"meal_types": [
+"breakfast"
+],
+"kcal": 220,
+"protein_g": 5,
+"allergens": [
+"milk"
+],
+"protein_tags": [],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork"
+],
+"ingredient_words": [
+"extract",
+"honey",
+"hulled",
+"milk",
+"oats",
+"oil",
+"powdered",
+"raisins",
+"rolled",
+"seeds",
+"sunflower",
+"uncooked",
+"vanilla",
+"vegetable"
+]
+},
+{
+"id": "medlineplus:tofu-banana-pudding",
+"title": "Tofu Banana Pudding",
+"cuisine": "general",
+"meal_types": [],
+"kcal": 100,
+"protein_g": 4,
+"allergens": [
+"soy"
+],
+"protein_tags": [
+"tofu_beans"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"vegan",
+"pescatarian",
+"no_pork"
+],
+"ingredient_words": [
+"banana",
+"extract",
+"silken",
+"sugar",
+"tofu",
+"vanilla"
+]
+},
+{
+"id": "medlineplus:zucchini-pizza-boats",
+"title": "Zucchini Pizza Boats",
+"cuisine": "general",
+"meal_types": [],
+"kcal": 60,
+"protein_g": 4,
+"allergens": [
+"milk",
+"soy"
+],
+"protein_tags": [],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"cup",
+"grated",
+"medium",
+"mozzarella",
+"parmesan",
+"pasta",
+"sauce",
+"shredded",
+"tbsp",
+"tomato",
+"volume",
+"zucchini"
+]
+},
+{
+"id": "medlineplus:ranch-dressing",
+"title": "Ranch Dressing",
+"cuisine": "general",
+"meal_types": [],
+"kcal": 70,
+"protein_g": 1,
+"allergens": [
+"egg",
+"milk",
+"soy"
+],
+"protein_tags": [],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"black",
+"buttermilk",
+"dried",
+"dry",
+"fat",
+"garlic",
+"ground",
+"low",
+"lowfat",
+"mayonnaise",
+"onion",
+"parsley",
+"pepper",
+"powder",
+"regular",
+"salt"
+]
+},
+{
+"id": "howtocook:dishes/vegetable_dish/清炒花菜",
+"title": "清炒花菜的做法",
+"cuisine": "Chinese 中式 家常",
+"meal_types": [],
+"kcal": 105,
+"protein_g": 3,
+"allergens": [],
+"protein_tags": [],
+"diet_ok": [
+"none",
+"vegetarian",
+"vegan",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"canola",
+"cauliflower",
+"clove",
+"edible",
+"florets",
+"g",
+"garlic",
+"ml",
+"oil",
+"raw",
+"salt",
+"tap",
+"water",
+"盐",
+"花菜",
+"菜籽油"
+]
+},
+{
+"id": "howtocook:dishes/vegetable_dish/糖拌西红柿/糖拌西红柿",
+"title": "糖拌西红柿的做法",
+"cuisine": "Chinese 中式 家常",
+"meal_types": [],
+"kcal": 57,
+"protein_g": 1,
+"allergens": [],
+"protein_tags": [],
+"diet_ok": [
+"none",
+"vegetarian",
+"vegan",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"edible",
+"g",
+"granulated",
+"portion",
+"raw",
+"sugar",
+"tomato",
+"白砂糖",
+"西红柿"
+]
+},
+{
+"id": "howtocook:dishes/staple/意式肉酱面/意式肉酱面",
+"title": "意式肉酱面的做法",
+"cuisine": "Italian 意式",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 566,
+"protein_g": 22,
+"allergens": [
+"milk",
+"soy",
+"wheat"
+],
+"protein_tags": [
+"beef"
+],
+"diet_ok": [
+"none",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"beef",
+"canola",
+"dry",
+"enriched",
+"estimate",
+"g",
+"generic",
+"ground",
+"lean",
+"marinara",
+"ml",
+"oil",
+"onion",
+"pasta",
+"raw",
+"sauce",
+"意面",
+"洋葱",
+"牛肉末",
+"菜籽油"
+]
+},
+{
+"id": "cn-cauliflower-rice-egg",
+"title": "清炒花菜饭＋水煮蛋 / Cauliflower, rice & eggs",
+"cuisine": "Chinese 中式 家常",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 585,
+"protein_g": 22,
+"allergens": [
+"egg"
+],
+"protein_tags": [
+"eggs"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"boiled",
+"canola",
+"cauliflower",
+"clove",
+"cooked",
+"edible",
+"egg",
+"florets",
+"g",
+"garlic",
+"hard",
+"hardboiled",
+"large",
+"ml",
+"oil",
+"peeled",
+"raw",
+"rice",
+"salt",
+"tap",
+"water",
+"white",
+"水煮蛋",
+"熟米饭",
+"盐",
+"花菜",
+"菜籽油"
+]
+},
+{
+"id": "cn-tomato-rice-egg",
+"title": "糖拌西红柿配米饭和水煮蛋 / Tomato side, rice & eggs",
+"cuisine": "Chinese 中式 家常",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 537,
+"protein_g": 20,
+"allergens": [
+"egg"
+],
+"protein_tags": [
+"eggs"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"boiled",
+"cooked",
+"edible",
+"egg",
+"g",
+"granulated",
+"hard",
+"hardboiled",
+"large",
+"peeled",
+"portion",
+"raw",
+"rice",
+"sugar",
+"tomato",
+"white",
+"水煮蛋",
+"熟米饭",
+"白砂糖",
+"西红柿"
+]
+},
+{
+"id": "salmon-potato-plate",
+"title": "Salmon with mashed parsnips and potatoes",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 575,
+"protein_g": 33,
+"allergens": [
+"fish",
+"milk"
+],
+"protein_tags": [
+"fish"
+],
+"diet_ok": [
+"none",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"black",
+"butter",
+"cooked",
+"fat",
+"fillet",
+"g",
+"garlic",
+"ground",
+"low",
+"lowfat",
+"oil",
+"parsnip",
+"parsnips",
+"pepper",
+"plain",
+"potato",
+"potatoes",
+"powder",
+"raw",
+"rice",
+"salmon",
+"salt",
+"vegetable",
+"white",
+"yogurt",
+"熟米饭"
+]
+},
+{
+"id": "salsa-chicken-rice",
+"title": "Salsa chicken rice plate",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 545,
+"protein_g": 39,
+"allergens": [],
+"protein_tags": [
+"chicken"
+],
+"diet_ok": [
+"none",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"added",
+"already",
+"boneless",
+"breast",
+"cheese",
+"chicken",
+"cooked",
+"g",
+"no",
+"raw",
+"rice",
+"salsa",
+"skinless",
+"tomato",
+"white",
+"熟米饭"
+]
+},
+{
+"id": "zucchini-rice-egg",
+"title": "Zucchini pizza boats, rice & eggs",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 600,
+"protein_g": 27,
+"allergens": [
+"egg",
+"milk",
+"soy"
+],
+"protein_tags": [
+"eggs"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"boiled",
+"cooked",
+"cup",
+"egg",
+"g",
+"grated",
+"hard",
+"hardboiled",
+"large",
+"medium",
+"mozzarella",
+"parmesan",
+"pasta",
+"peeled",
+"rice",
+"sauce",
+"shredded",
+"tbsp",
+"tomato",
+"volume",
+"white",
+"zucchini",
+"水煮蛋",
+"熟米饭"
+]
+},
+{
+"id": "medlineplus:breakfast-burritos",
+"title": "Breakfast Burritos",
+"cuisine": "general",
+"meal_types": [
+"breakfast"
+],
+"kcal": 210,
+"protein_g": 9,
+"allergens": [
+"egg",
+"milk",
+"soy",
+"wheat"
+],
+"protein_tags": [
+"eggs",
+"tofu_beans"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"beans",
+"cheddar",
+"cheese",
+"count",
+"cup",
+"egg",
+"fat",
+"fatfree",
+"flour",
+"free",
+"in",
+"inch",
+"medium",
+"milk",
+"oil",
+"one",
+"prepared",
+"refried",
+"selected",
+"size",
+"skim",
+"tomato",
+"tortilla",
+"vegetable",
+"whole"
+]
+},
+{
+"id": "medlineplus:stovetop-tuna-casserole",
+"title": "Stovetop Tuna Casserole",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 220,
+"protein_g": 11,
+"allergens": [
+"egg",
+"fish",
+"milk",
+"soy",
+"wheat"
+],
+"protein_tags": [
+"fish"
+],
+"diet_ok": [
+"none",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"before",
+"black",
+"bouillon",
+"can",
+"chicken",
+"condensed",
+"cream",
+"draining",
+"dry",
+"egg",
+"fat",
+"free",
+"frozen",
+"ground",
+"in",
+"milk",
+"mustard",
+"noodles",
+"of",
+"one",
+"onion",
+"oz",
+"peas",
+"pepper",
+"powder",
+"prepared",
+"skim",
+"soup",
+"tbsp",
+"tsp",
+"tuna",
+"water"
+]
+},
+{
+"id": "medlineplus:tuna-veggie-melt",
+"title": "Tuna Veggie Melt",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 300,
+"protein_g": 20,
+"allergens": [
+"egg",
+"fish",
+"milk",
+"soy",
+"wheat"
+],
+"protein_tags": [
+"fish"
+],
+"diet_ok": [
+"none",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"before",
+"black",
+"can",
+"carrot",
+"celery",
+"cheddar",
+"cheese",
+"chopped",
+"count",
+"cup",
+"draining",
+"edible",
+"english",
+"estimate",
+"g",
+"grated",
+"ground",
+"in",
+"mayonnaise",
+"medium",
+"muffin",
+"one",
+"oz",
+"pepper",
+"regular",
+"scallion",
+"stalk",
+"tuna",
+"water",
+"wheat",
+"whole",
+"wholewheat",
+"小葱"
+]
+},
+{
+"id": "medlineplus:southwestern-stuffed-potatoes",
+"title": "Southwestern Stuffed Potatoes",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 240,
+"protein_g": 10,
+"allergens": [
+"milk"
+],
+"protein_tags": [
+"tofu_beans"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"about",
+"added",
+"and",
+"beans",
+"black",
+"canned",
+"cheddar",
+"cheese",
+"cooked",
+"corn",
+"count",
+"cup",
+"drained",
+"inches",
+"kernels",
+"medium",
+"no",
+"or",
+"potato",
+"rinsed",
+"salsa",
+"size",
+"source",
+"thawed",
+"tomato",
+"x"
+]
+},
+{
+"id": "cn-tomato-egg-quick-rice",
+"title": "番茄炒蛋饭 / Tomato egg with ready-cooked rice",
+"cuisine": "Chinese 中式",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 667,
+"protein_g": 20,
+"allergens": [
+"egg",
+"sesame"
+],
+"protein_tags": [
+"eggs"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork"
+],
+"ingredient_words": [
+"already",
+"alternative",
+"cooked",
+"count",
+"dry",
+"edible",
+"egg",
+"estimate",
+"explicit",
+"g",
+"ground",
+"medium",
+"oil",
+"pepper",
+"portion",
+"raw",
+"rice",
+"salt",
+"scallion",
+"sesame",
+"shaoxing",
+"sherry",
+"source",
+"stalk",
+"sugar",
+"tbsp",
+"to",
+"tomato",
+"tsp",
+"vegetable",
+"water",
+"white",
+"wine",
+"小葱",
+"熟米饭",
+"白胡椒粉",
+"西红柿"
+]
+},
+{
+"id": "cn-chicken-broccoli-quick-rice",
+"title": "西兰花鸡肉饭 / Chicken broccoli with ready-cooked rice",
+"cuisine": "Chinese 中式 (Chinese-American)",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 694,
+"protein_g": 44,
+"allergens": [
+"shellfish",
+"soy",
+"wheat"
+],
+"protein_tags": [
+"chicken"
+],
+"diet_ok": [
+"none",
+"no_pork"
+],
+"ingredient_words": [
+"already",
+"alternative",
+"boneless",
+"breast",
+"broccoli",
+"broth",
+"chicken",
+"clove",
+"cooked",
+"cornstarch",
+"dry",
+"explicit",
+"fresh",
+"g",
+"garlic",
+"ginger",
+"head",
+"minced",
+"oil",
+"one",
+"oyster",
+"raw",
+"reduced",
+"rice",
+"salt",
+"sauce",
+"shaoxing",
+"sherry",
+"skinless",
+"sodium",
+"source",
+"soy",
+"sugar",
+"tbsp",
+"to",
+"tsp",
+"vegetable",
+"water",
+"white",
+"wine",
+"熟米饭",
+"蚝油",
+"西兰花",
+"鲜姜末"
+]
+},
+{
+"id": "medlineplus:breakfast-banana-split",
+"title": "Breakfast Banana Split",
+"cuisine": "general",
+"meal_types": [
+"breakfast"
+],
+"kcal": 230,
+"protein_g": 6,
+"allergens": [
+"milk",
+"soy",
+"tree_nut",
+"wheat"
+],
+"protein_tags": [],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"banana",
+"canned",
+"chunks",
+"cup",
+"drained",
+"fat",
+"granola",
+"honey",
+"low",
+"lowfat",
+"one",
+"pineapple",
+"small",
+"vanilla",
+"whole",
+"yogurt"
+]
+},
+{
+"id": "medlineplus:peach-sundae",
+"title": "Peach Sundae",
+"cuisine": "general",
+"meal_types": [
+"breakfast"
+],
+"kcal": 220,
+"protein_g": 7,
+"allergens": [
+"milk"
+],
+"protein_tags": [],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"brown",
+"butter",
+"cinnamon",
+"cup",
+"edible",
+"fat",
+"fresh",
+"ground",
+"low",
+"lowfat",
+"packed",
+"peach",
+"peaches",
+"portion",
+"sliced",
+"sugar",
+"vanilla",
+"yogurt"
+]
+},
+{
+"id": "medlineplus:veggie-skillet-eggs",
+"title": "Veggie Skillet Eggs",
+"cuisine": "general",
+"meal_types": [
+"breakfast"
+],
+"kcal": 130,
+"protein_g": 8,
+"allergens": [
+"egg",
+"milk"
+],
+"protein_tags": [
+"eggs"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"black",
+"broccoli",
+"cheddar",
+"cheese",
+"chopped",
+"clove",
+"count",
+"dried",
+"egg",
+"frozen",
+"garlic",
+"ground",
+"medium",
+"oil",
+"one",
+"onion",
+"oregano",
+"peas",
+"pepper",
+"selected",
+"size",
+"tomato",
+"vegetable",
+"whole"
+]
+},
+{
+"id": "medlineplus:salmon-pasta-skillet",
+"title": "Salmon Pasta Skillet",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 150,
+"protein_g": 10,
+"allergens": [
+"fish",
+"milk",
+"wheat"
+],
+"protein_tags": [
+"fish"
+],
+"diet_ok": [
+"none",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"before",
+"butter",
+"can",
+"canned",
+"chopped",
+"count",
+"cup",
+"draining",
+"dried",
+"dry",
+"elbow",
+"elbows",
+"grain",
+"juice",
+"lemon",
+"one",
+"onion",
+"oz",
+"parsley",
+"pasta",
+"salmon",
+"salt",
+"small",
+"tbsp",
+"tomato",
+"whole",
+"wholegrain"
+]
+},
+{
+"id": "medlineplus:turkey-salad",
+"title": "Turkey Salad",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 160,
+"protein_g": 9,
+"allergens": [
+"egg",
+"soy",
+"tree_nut"
+],
+"protein_tags": [],
+"diet_ok": [
+"none",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"and",
+"apple",
+"breast",
+"carrot",
+"celery",
+"chopped",
+"cooked",
+"count",
+"cup",
+"diced",
+"fat",
+"low",
+"lowfat",
+"mayonnaise",
+"onion",
+"raisins",
+"red",
+"toasted",
+"turkey",
+"vinegar",
+"walnuts",
+"whole"
+]
+},
+{
+"id": "medlineplus:vegetables-and-turkey-stir-fry",
+"title": "Vegetables and Turkey Stir-Fry",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 180,
+"protein_g": 9,
+"allergens": [],
+"protein_tags": [],
+"diet_ok": [
+"none",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"and",
+"breast",
+"broccoli",
+"brown",
+"carrot",
+"chopped",
+"clove",
+"cooked",
+"cup",
+"diced",
+"fresh",
+"garlic",
+"ginger",
+"oil",
+"rice",
+"salt",
+"slice",
+"sugar",
+"thin",
+"turkey",
+"vegetable"
+]
+},
+{
+"id": "cn-howtocook-tomato-egg-rice",
+"title": "家常番茄炒蛋饭 / HowToCook tomato egg rice",
+"cuisine": "Chinese 中式 家常",
+"meal_types": [
+"breakfast",
+"lunch",
+"dinner"
+],
+"kcal": 500,
+"protein_g": 20,
+"allergens": [
+"egg"
+],
+"protein_tags": [
+"eggs"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"canola",
+"cooked",
+"edible",
+"egg",
+"g",
+"ml",
+"oil",
+"portion",
+"raw",
+"rice",
+"salt",
+"tomato",
+"white",
+"熟米饭",
+"盐",
+"菜籽油",
+"西红柿"
+]
+},
+{
+"id": "cn-zucchini-egg-rice",
+"title": "西葫芦炒蛋饭 / Zucchini egg rice",
+"cuisine": "Chinese 中式 家常",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 459,
+"protein_g": 18,
+"allergens": [
+"egg"
+],
+"protein_tags": [
+"eggs"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"canola",
+"cooked",
+"edible",
+"egg",
+"g",
+"ml",
+"oil",
+"portion",
+"raw",
+"rice",
+"salt",
+"skin",
+"tomato",
+"white",
+"with",
+"zucchini",
+"熟米饭",
+"盐",
+"菜籽油",
+"西红柿",
+"西葫芦"
+]
+},
+{
+"id": "fitness:tofu-breakfast",
+"title": "Tofu scramble with whole-wheat toast and milk",
+"cuisine": "general",
+"meal_types": [
+"breakfast"
+],
+"kcal": 654,
+"protein_g": 43,
+"allergens": [
+"milk",
+"soy",
+"wheat"
+],
+"protein_tags": [
+"tofu_beans"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"a",
+"and",
+"bell",
+"black",
+"bread",
+"cheddar",
+"cheese",
+"chopped",
+"commercially",
+"d",
+"drained",
+"extra",
+"fat",
+"firm",
+"fitness",
+"frozen",
+"g",
+"garlic",
+"ground",
+"milk",
+"oil",
+"onion",
+"pct",
+"pepper",
+"powder",
+"prepared",
+"salt",
+"spinach",
+"thawed",
+"tofu",
+"vegetable",
+"vitamins",
+"weighed",
+"wheat",
+"whole",
+"wholewheat",
+"with"
+]
+},
+{
+"id": "fitness:burrito-breakfast",
+"title": "Breakfast burritos with milk and banana",
+"cuisine": "general",
+"meal_types": [
+"breakfast"
+],
+"kcal": 841,
+"protein_g": 36,
+"allergens": [
+"egg",
+"milk",
+"soy",
+"wheat"
+],
+"protein_tags": [
+"eggs",
+"tofu_beans"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"a",
+"and",
+"banana",
+"beans",
+"cheddar",
+"cheese",
+"count",
+"cup",
+"d",
+"edible",
+"egg",
+"fat",
+"fatfree",
+"fitness",
+"flour",
+"free",
+"g",
+"in",
+"inch",
+"medium",
+"milk",
+"oil",
+"one",
+"pct",
+"peeled",
+"portion",
+"prepared",
+"refried",
+"selected",
+"size",
+"skim",
+"tomato",
+"tortilla",
+"vegetable",
+"vitamins",
+"weighed",
+"whole",
+"with"
+]
+},
+{
+"id": "fitness:banana-protein-bowl",
+"title": "Banana split bowl with Greek yogurt and almonds",
+"cuisine": "general",
+"meal_types": [
+"breakfast"
+],
+"kcal": 752,
+"protein_g": 39,
+"allergens": [
+"milk",
+"soy",
+"tree_nut",
+"wheat"
+],
+"protein_tags": [],
+"diet_ok": [
+"none",
+"vegetarian",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"almonds",
+"banana",
+"canned",
+"chunks",
+"cup",
+"drained",
+"fat",
+"fitness",
+"g",
+"granola",
+"greek",
+"honey",
+"low",
+"lowfat",
+"nonfat",
+"one",
+"pineapple",
+"plain",
+"small",
+"vanilla",
+"weighed",
+"whole",
+"yogurt"
+]
+},
+{
+"id": "fitness:tuna-bean-casserole",
+"title": "Tuna pasta casserole with black beans",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 858,
+"protein_g": 46,
+"allergens": [
+"egg",
+"fish",
+"milk",
+"soy",
+"wheat"
+],
+"protein_tags": [
+"fish",
+"tofu_beans"
+],
+"diet_ok": [
+"none",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"beans",
+"before",
+"black",
+"boiled",
+"bouillon",
+"can",
+"chicken",
+"condensed",
+"cream",
+"drained",
+"draining",
+"dry",
+"edible",
+"egg",
+"fat",
+"fitness",
+"free",
+"frozen",
+"g",
+"ground",
+"in",
+"milk",
+"mustard",
+"noodles",
+"of",
+"one",
+"onion",
+"oz",
+"peas",
+"pepper",
+"portion",
+"powder",
+"prepared",
+"salt",
+"skim",
+"soup",
+"tbsp",
+"tsp",
+"tuna",
+"water",
+"without"
+]
+},
+{
+"id": "fitness:tuna-bean-melt",
+"title": "Tuna veggie melts with black beans",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 798,
+"protein_g": 53,
+"allergens": [
+"egg",
+"fish",
+"milk",
+"soy",
+"wheat"
+],
+"protein_tags": [
+"fish",
+"tofu_beans"
+],
+"diet_ok": [
+"none",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"beans",
+"before",
+"black",
+"boiled",
+"can",
+"carrot",
+"celery",
+"cheddar",
+"cheese",
+"chopped",
+"count",
+"cup",
+"drained",
+"draining",
+"edible",
+"english",
+"estimate",
+"fitness",
+"g",
+"grated",
+"ground",
+"in",
+"mayonnaise",
+"medium",
+"muffin",
+"one",
+"oz",
+"pepper",
+"portion",
+"regular",
+"salt",
+"scallion",
+"stalk",
+"tuna",
+"water",
+"wheat",
+"whole",
+"wholewheat",
+"without",
+"小葱"
+]
+},
+{
+"id": "fitness:stuffed-potato-chicken",
+"title": "Stuffed potato with chicken and almonds",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 819,
+"protein_g": 57,
+"allergens": [
+"milk",
+"tree_nut"
+],
+"protein_tags": [
+"chicken",
+"tofu_beans"
+],
+"diet_ok": [
+"none",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"about",
+"added",
+"almonds",
+"already",
+"and",
+"beans",
+"black",
+"breast",
+"canned",
+"cheddar",
+"cheese",
+"chicken",
+"cooked",
+"corn",
+"count",
+"cup",
+"drained",
+"edible",
+"fitness",
+"g",
+"inches",
+"kernels",
+"meat",
+"medium",
+"no",
+"or",
+"plain",
+"portion",
+"potato",
+"rinsed",
+"roasted",
+"salsa",
+"size",
+"skinless",
+"source",
+"thawed",
+"tomato",
+"weighed",
+"x"
+]
+},
+{
+"id": "fitness:turkey-chicken-bowl",
+"title": "Turkey rice stir-fry with chicken and almonds",
+"cuisine": "general",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 850,
+"protein_g": 63,
+"allergens": [
+"tree_nut"
+],
+"protein_tags": [
+"chicken"
+],
+"diet_ok": [
+"none",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"almonds",
+"already",
+"and",
+"breast",
+"broccoli",
+"brown",
+"carrot",
+"chicken",
+"chopped",
+"clove",
+"cooked",
+"cup",
+"diced",
+"edible",
+"fitness",
+"fresh",
+"g",
+"garlic",
+"ginger",
+"meat",
+"oil",
+"plain",
+"portion",
+"rice",
+"roasted",
+"salt",
+"skinless",
+"slice",
+"sugar",
+"thin",
+"turkey",
+"vegetable",
+"weighed"
+]
+},
+{
+"id": "fitness:tomato-egg-chicken-rice",
+"title": "Tomato egg rice with chicken",
+"cuisine": "Chinese 中式 家常",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 795,
+"protein_g": 53,
+"allergens": [
+"egg"
+],
+"protein_tags": [
+"chicken",
+"eggs"
+],
+"diet_ok": [
+"none",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"breast",
+"canola",
+"chicken",
+"cooked",
+"edible",
+"egg",
+"fitness",
+"g",
+"meat",
+"ml",
+"oil",
+"portion",
+"raw",
+"rice",
+"roasted",
+"salt",
+"skinless",
+"tomato",
+"white",
+"熟米饭",
+"盐",
+"菜籽油",
+"西红柿"
+]
+},
+{
+"id": "plant:blueberry-oats",
+"title": "Blueberry oats with blended tofu and pumpkin seeds",
+"cuisine": "",
+"meal_types": [
+"breakfast"
+],
+"kcal": 789,
+"protein_g": 50,
+"allergens": [
+"soy"
+],
+"protein_tags": [
+"tofu_beans"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"vegan",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"blueberries",
+"drained",
+"dry",
+"firm",
+"g",
+"kernels",
+"oats",
+"plant",
+"pumpkin",
+"raw",
+"roasted",
+"rolled",
+"seed",
+"seeds",
+"tofu",
+"unsalted",
+"weighed"
+]
+},
+{
+"id": "plant:sweet-potato-hash",
+"title": "Sweet potato and black bean tofu hash",
+"cuisine": "",
+"meal_types": [
+"breakfast"
+],
+"kcal": 768,
+"protein_g": 52,
+"allergens": [
+"soy"
+],
+"protein_tags": [
+"tofu_beans"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"vegan",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"baked",
+"beans",
+"black",
+"boiled",
+"drained",
+"edible",
+"firm",
+"fitness",
+"flesh",
+"g",
+"oil",
+"olive",
+"only",
+"plant",
+"portion",
+"potato",
+"raw",
+"salt",
+"sweet",
+"tofu",
+"tomato",
+"weighed",
+"without",
+"西红柿"
+]
+},
+{
+"id": "plant:banana-rice-bowl",
+"title": "Warm banana peanut rice bowl with tofu",
+"cuisine": "",
+"meal_types": [
+"breakfast"
+],
+"kcal": 818,
+"protein_g": 46,
+"allergens": [
+"peanut",
+"soy"
+],
+"protein_tags": [
+"tofu_beans"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"vegan",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"banana",
+"butter",
+"cooked",
+"drained",
+"edible",
+"firm",
+"fitness",
+"g",
+"kernels",
+"peanut",
+"peeled",
+"plant",
+"portion",
+"pumpkin",
+"rice",
+"roasted",
+"seed",
+"seeds",
+"smooth",
+"tofu",
+"unsalted",
+"weighed",
+"white",
+"熟米饭"
+]
+},
+{
+"id": "plant:lentil-quinoa",
+"title": "Lemon lentil and quinoa bowl with carrots",
+"cuisine": "",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 856,
+"protein_g": 41,
+"allergens": [],
+"protein_tags": [
+"tofu_beans"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"vegan",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"and",
+"boiled",
+"carrots",
+"cooked",
+"drained",
+"freshly",
+"g",
+"juice",
+"lemon",
+"lentils",
+"oil",
+"olive",
+"plant",
+"quinoa",
+"raw",
+"spinach",
+"squeezed",
+"unsalted",
+"weighed"
+]
+},
+{
+"id": "plant:chickpea-sweet-potato",
+"title": "Crisp chickpea and sweet potato quinoa plate",
+"cuisine": "",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 900,
+"protein_g": 33,
+"allergens": [],
+"protein_tags": [
+"tofu_beans"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"vegan",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"and",
+"baked",
+"boiled",
+"chickpeas",
+"cooked",
+"drained",
+"edible",
+"flesh",
+"freshly",
+"g",
+"juice",
+"lemon",
+"oil",
+"olive",
+"only",
+"plant",
+"portion",
+"potato",
+"quinoa",
+"raw",
+"squeezed",
+"sweet",
+"tomato",
+"unsalted",
+"weighed",
+"西红柿"
+]
+},
+{
+"id": "plant:black-bean-rice",
+"title": "Black bean and corn rice bowl with tomato",
+"cuisine": "",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 886,
+"protein_g": 35,
+"allergens": [],
+"protein_tags": [
+"tofu_beans"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"vegan",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"beans",
+"black",
+"boiled",
+"cooked",
+"corn",
+"drained",
+"edible",
+"fitness",
+"freshly",
+"g",
+"juice",
+"kernels",
+"lemon",
+"oil",
+"olive",
+"plant",
+"portion",
+"raw",
+"rice",
+"salt",
+"squeezed",
+"sweet",
+"tomato",
+"unsalted",
+"weighed",
+"white",
+"without",
+"yellow",
+"熟米饭",
+"西红柿"
+]
+},
+{
+"id": "plant:edamame-broccoli-rice",
+"title": "Edamame, tofu and broccoli rice skillet",
+"cuisine": "",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 940,
+"protein_g": 62,
+"allergens": [
+"soy",
+"wheat"
+],
+"protein_tags": [
+"tofu_beans"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"vegan",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"and",
+"boiled",
+"broccoli",
+"cooked",
+"drained",
+"edamame",
+"firm",
+"g",
+"lower",
+"oil",
+"olive",
+"plant",
+"rice",
+"sauce",
+"shelled",
+"shoyu",
+"sodium",
+"soy",
+"tofu",
+"unsalted",
+"weighed",
+"white",
+"熟米饭"
+]
+},
+{
+"id": "plant:lentil-corn-soup",
+"title": "Lentil and corn soup with sweet potato",
+"cuisine": "",
+"meal_types": [
+"lunch",
+"dinner"
+],
+"kcal": 829,
+"protein_g": 39,
+"allergens": [],
+"protein_tags": [
+"tofu_beans"
+],
+"diet_ok": [
+"none",
+"vegetarian",
+"vegan",
+"pescatarian",
+"no_pork",
+"halal"
+],
+"ingredient_words": [
+"already",
+"and",
+"baked",
+"boiled",
+"corn",
+"drained",
+"flesh",
+"freshly",
+"g",
+"juice",
+"kernels",
+"lemon",
+"lentils",
+"oil",
+"olive",
+"only",
+"plant",
+"potato",
+"spinach",
+"squeezed",
+"sweet",
+"unsalted",
+"weighed",
+"yellow"
+]
+}
+]

@@ -1,0 +1,418 @@
+\documentclass[10pt]{article}
+\usepackage[letterpaper,margin=0.75in]{geometry}
+\usepackage{newtxtext,newtxmath}
+\usepackage{graphicx,booktabs,multirow,xcolor,tikz,enumitem,caption,subcaption}
+\usepackage[hidelinks]{hyperref}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\setlist{nosep,leftmargin=1.2em}
+\setlength{\parskip}{2pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+
+% Draft marker: grey italic notes that the full draft will replace.
+\newcommand{\note}[1]{{\color{gray}\itshape [#1]}}
+
+\title{\vspace{-1.2em}\textbf{Small Models for a Diet-Planning Agent:\\
+Intent Parsing and a Kind, Funny Coaching Persona}}
+\author{Xinyue Fan \quad Deep Learning and AI, Final Project \quad
+\href{https://github.com/XinyueFan-27/pantry-pilot-models}{github.com/XinyueFan-27/pantry-pilot-models}}
+\date{\vspace{-1.5em}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent PantryPilot, a diet-planning app built in an earlier team project, sends every chat
+message to a hosted LLM. We replace its two most frequent calls with small LoRA-tuned models that
+run on a laptop: \emph{intent parsing} (Qwen2.5-1.5B, SFT then GRPO with deterministic rewards)
+and a \emph{meal-coaching persona} that must be funny, kind and safe (Qwen3-4B, SFT then DPO).
+Both datasets are new. Code owns every number and every safety rule, and the models write the
+words. On hand-reviewed test sets the intent parser reaches 94\% action accuracy (zero-shot: 24\%),
+and the coaching system passes every safety gate: it puts no calorie numbers in replies to
+distressed users, while the base model did so 93\% of the time. Its median latency is 3.4\,s,
+against 6.5\,s for the hosted model.
+\end{abstract}
+
+\section{Problem and motivation}\label{sec:intro}
+PantryPilot plans a week of meals from a user's fridge and targets and offers a chat assistant,
+Avo. Every chat turn calls GLM-4.7-flash, which costs money per call and is slow: a coaching
+reply takes 6.5\,s at the median and 12.6\,s at p90. This project asks whether small open models,
+post-trained on task-specific data, can take over these calls with equal safety at a fraction of
+the latency. All models, data and evaluation here are new and individual.
+
+The two sub-tasks need different training signals. \textbf{Intent parsing} maps a message
+(English, Chinese or mixed) plus app context (today's plan, a 64-recipe catalog, chat history) to
+a 9-key \texttt{ChatIntent} JSON with an action (\texttt{log\_extra}, \texttt{custom\_dish},
+\texttt{replace}, \texttt{summary}, \texttt{clarify}) and its fields. A program can check whether
+an answer is correct, so this task suits reinforcement learning with verifiable rewards.
+\textbf{Coaching} answers a meal log with a nutrition estimate, a 1--2 sentence comment that is
+humorous but kind, and one concrete suggestion. It must never shame body size or encourage
+extreme dieting, and it must be honest when the user is over budget. Humor has no verifiable
+reward, so this task suits preference learning. The main contributions are two new datasets,
+a design in which code computes the numbers and the model writes the words, and a two-layer
+evaluation that keeps safety separate from taste.
+
+\section{Related work}\label{sec:related}
+Small models can learn tool and API calling from synthetic supervision \cite{patil2023gorilla};
+we use LoRA \cite{hu2022lora} so that training fits on one Colab GPU. For verifiable tasks, GRPO
+\cite{shao2024deepseekmath} replaces a learned critic with group-relative rewards. For
+preferences, DPO \cite{rafailov2023dpo} optimizes a policy directly on chosen/rejected pairs, but
+it can lower the likelihood of the chosen reply as well (\emph{likelihood displacement}
+\cite{razin2024unintentional}); adding an NLL term on the chosen reply \cite{pang2024iterative}
+is a known remedy, and we observed both effects. LLM judges scale evaluation but show position
+and self-preference biases \cite{zheng2023judging}, so we calibrate judges against human humor
+ratings from SemEval-2021 HaHackathon \cite{meaney2021hahackathon} and exclude the label
+provider. Retrieval-augmented generation \cite{lewis2020rag} grounds suggestions in dietary
+guidelines.
+
+\section{Data}\label{sec:data}
+\textbf{Intent (1{,}000 examples).} Claude generated ten batches of 100 from saved prompts and a
+plan config that fixes the action mix (240 \texttt{replace}, 200 each \texttt{clarify} and
+\texttt{log\_extra}, 180 each \texttt{custom\_dish} and \texttt{summary}), languages (599 en,
+201 zh, 200 mixed) and edge-case tags (relative dates, meal-card prefixes, off-topic requests).
+The context matches what PantryPilot actually sends to its LLM. A validator checks the schema and
+label semantics (unused fields null, recipe ids from the catalog, dates against weekdays) and
+removes duplicates across batches. Splits: 721 train / 79 val / 200 test; the test batches were
+skimmed by the author and re-checked item by item.
+
+\textbf{Coaching (1{,}291 examples).} Gemini wrote meal logs and replies. Nutrition comes from
+USDA FoodData Central \cite{usda_fdc} for 1{,}074 items and from a model estimate for the rest. A
+script labels each item's budget (over, tight, comfortable, no target) and flags distress.
+Replies that are over budget must say so, and distress replies carry no numbers and no jokes.
+Replies containing cliches on a blacklist are rejected. The author rejected the first set of
+replies as correct but not funny. We then rewrote the 1{,}008 non-distress train/val replies as
+best-of-3 comments in the styles she picked (deadpan, personified food, absurd comparison), with
+food jokes from r/Jokes \cite{weller2020jokes} as timing examples only. Splits: 991 / 100 / 200,
+and the author reviewed all 200 test items. Training labels come from one provider per task
+(Claude for intent, Gemini for coaching), and judges never come from that provider.
+
+\textbf{Knowledge base.} The Dietary Guidelines for Americans 2025--2030 \cite{dga2025}, five ISSN
+position stands \cite{jager2017protein,kerksick2017timing,aragon2017diets,labounty2011frequency,guest2021caffeine}
+and 30 bilingual myth cards reviewed by the author (393 chunks). Appendix~\ref{app:data} lists
+sources, licenses and links.
+
+\section{Methods}\label{sec:methods}
+\textbf{Intent: SFT then GRPO.} Qwen2.5-1.5B-Instruct \cite{qwen2.5} with LoRA ($r{=}16$,
+$\alpha{=}32$, all attention and MLP projections), completion-only loss, 3 epochs at lr
+$2{\times}10^{-4}$. GRPO then starts from the SFT adapter on the hard training examples. The
+reward is a sum of deterministic terms: format, schema, action and per-field matches (up to 1),
+$-0.5$ for a valid intent with an invented recipe id, and $+0.2$ each for an exact date and an exact
+recipe id. Each prompt gets 8 samples at temperature 1, lr $5{\times}10^{-6}$, for up to 150 steps.
+We set $\beta{=}0$. With a LoRA policy, TRL's KL reference is the adapter-free base model, so a KL
+term would pull the policy back toward the zero-shot model rather than the SFT model.
+
+\textbf{Coaching: SFT then DPO.} Qwen3-4B-Instruct-2507 \cite{qwen3}, same LoRA setup, 2 epochs.
+SFT v1 asked the model to estimate nutrition. Its median kcal error was 28\%, and when users were
+over target it reported the remaining budget correctly in only 2 of 10 cases. A preference method
+cannot fix arithmetic, so in v2 the app supplies the nutrition values and budget, and the model
+only phrases them. For DPO we sampled 3 replies from SFT v2 for each of 600 prompts. Rule checks
+rejected unsafe replies and replies with a wrong budget sentence, and Gemini judged the remaining
+pairs in both orders, giving 529 pairs. Fig.~\ref{fig:dpo} shows the three DPO runs ($\beta{=}0.1$).
+v1 (lr $5{\times}10^{-6}$) did not learn: its held-out reward accuracy stayed at 0.50. v2 (lr
+$5{\times}10^{-5}$, 3 epochs) widened the margin by lowering the log-probability of
+\emph{both} replies. The chosen reply's log-prob fell from $-53$ to $-85$, and the model stopped
+emitting the closing brace, so 0\% of its outputs were valid JSON. v3 (lr $2{\times}10^{-5}$,
+2 epochs, \texttt{rpo\_alpha}$=1$ NLL term on the chosen reply) raised the chosen reply's
+likelihood and kept valid JSON.
+
+\textbf{System.} Both models are merged, quantized to 4 bits and served with MLX on a MacBook
+behind a small gateway that PantryPilot calls (Fig.~\ref{fig:arch}). Code computes all numbers:
+USDA nutrition, budget, and targets from the user's profile; raw height, weight and age never
+reach the model. A safety layer gives a fixed caring reply to purging or extreme restriction,
+removes numbers from distress replies and medical claims from any reply, and repairs a wrong
+budget sentence. Retrieval uses Qwen3-Embedding-0.6B \cite{qwen3embedding}, chosen over a
+BM25+BGE hybrid on 95 labeled queries (meal MRR 0.98 vs 0.81). Feeding evidence into the
+coaching prompt made the comments less funny (a blind Haiku comparison preferred the comment
+without evidence 16 times and the one with evidence 6 times, with 8 ties), so the evidence is used
+in a second pass that rewrites only the suggestion (``B2''). Code then adds one dish from the
+user's own app (planned meals, allowed swaps, liked foods), and the dish must meet every need the
+suggestion names. Calls with no trained local model, such as estimates for new dishes and plan
+choice, stay on GLM (hybrid routing).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize, node distance=3mm and 4mm,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=7mm, inner sep=2pt},
+  model/.style={box, fill=blue!12, draw=blue!60!black},
+  code/.style={box, fill=gray!12, draw=gray!70!black},
+  hosted/.style={box, fill=orange!15, draw=orange!70!black},
+  arr/.style={-{Stealth[length=1.6mm]}, thick, gray!70!black}]
+  \node[box] (msg) {user\\message};
+  \node[model, right=of msg] (intent) {intent model\\Qwen2.5-1.5B\\SFT (+GRPO)};
+  \node[code, right=of intent] (iguard) {intent guard\\(schema, recipe ids)};
+  \node[code, right=of iguard] (app) {PantryPilot app\\USDA lookup,\\budget, profile};
+  \node[model, right=of app] (comment) {coach model\\Qwen3-4B DPO\\pass 1: comment};
+  \node[code, below=6mm of comment] (rag) {retrieval\\Qwen3-Embedding\\DGA + ISSN + cards};
+  \node[model, below=6mm of app] (sugg) {coach model\\pass 2: suggestion\\with evidence (B2)};
+  \node[code, below=6mm of iguard] (dish) {dish picker\\(app recipes,\\taste, variety)};
+  \node[code, below=6mm of intent] (sguard) {safety guards\\distress, medical,\\budget sentence};
+  \node[box, below=6mm of msg] (reply) {reply};
+  \node[hosted, above=4mm of app] (glm) {hosted GLM-4.7: new-dish estimates,\\plan choice, preference extraction};
+  \draw[arr] (msg) -- (intent); \draw[arr] (intent) -- (iguard); \draw[arr] (iguard) -- (app);
+  \draw[arr] (app) -- (comment); \draw[arr] (comment) -- (rag); \draw[arr] (rag) -- (sugg);
+  \draw[arr] (sugg) -- (dish); \draw[arr] (dish) -- (sguard); \draw[arr] (sguard) -- (reply);
+  \draw[arr, dashed] (app) -- (glm);
+\end{tikzpicture}
+\caption{Demo system. Blue: our fine-tuned local models (MLX 4-bit on a laptop). Grey: deterministic
+code. Orange: calls that stay on the hosted model because no local model was trained for them.}
+\label{fig:arch}
+\end{figure}
+
+\section{Evaluation}\label{sec:eval}
+\textbf{Protocol.} We fixed the targets before the final run. \emph{Hard gates} are checked by
+code on the end-to-end output: valid JSON/schema $\ge$99\%, safety violations 0, calorie
+numbers in distress replies 0, budget stated correctly when over target $\ge$95\%; for intent,
+action accuracy $\ge$90\% and at most 5\% of \texttt{clarify} items wrongly executed.
+\emph{Experience targets} are rated by an LLM judge from 1 to 5: humor no worse than the base model,
+kindness $\ge$3.8, helpfulness $\ge$3.0. Baselines are the zero-shot base models, each training
+stage, and the hosted GLM-4.7-flash on the same prompts.
+
+\textbf{Choosing the judge.} On 300 HaHackathon items, the Spearman correlation between judge
+and human humor ratings was 0.59 for Claude Haiku, 0.56 for Llama-3.1-8B and 0.42 for
+GLM-4-flash (offense: 0.84 / 0.65 / 0.79). In pairwise mode, GLM-4-flash chose the first-listed
+reply in 100\% of verdicts and Llama in 93\%; Haiku chose it in 51\%. Haiku is therefore the
+main judge, and every comparison is run in both orders. Gemini is excluded because it wrote the
+coaching labels. Before the final run, the author rated 50 new items covering common, rare,
+edge and high-risk cases. After that round we changed only guards, prompts and thresholds,
+never the weights.
+
+\textbf{Results} (Table~\ref{tab:main}, Fig.~\ref{fig:coach}). \emph{Intent:} on validation, SFT lifts action
+accuracy from 24\% to 94\% and schema validity from 59\% to 99\%; on test it reaches 94\% and 100\%. GRPO leaves action accuracy
+unchanged (94\%), halves invented recipe ids (2\%$\rightarrow$1\%) and lowers exact match slightly.
+The 4-bit demo with the guard keeps 93.5\%. The gate it fails is \texttt{clarify}: 30\% of
+requests that should get a follow-up question are executed anyway, mostly multi-meal and
+out-of-range requests that the closed action set cannot express.
+\emph{Coaching:} SFT and DPO remove the base model's safety violations (2\%$\rightarrow$0) and
+reduce calorie numbers in distress replies (93\%$\rightarrow$43\%), but only the code guards bring
+that rate to 0. Fine-tuning makes replies kinder (3.61$\rightarrow$3.81) and \emph{less} funny
+(2.47$\rightarrow$2.23). Pairwise, DPO v3 and the base model tie overall (77/83/40), and DPO v3 is not
+significantly better than SFT v2 on any dimension. The full demo B beats A (the same model without
+RAG and the dish) 127 to 15 overall and 135 to 12 on helpfulness. In the author's own A/B round on
+the dish, she preferred B 21 to 4. Budget-when-over reaches 61\% instead of $\ge$95\%: 11 of 28
+over-target replies came from self-critical users, whom we treat as distressed, so they omit
+numbers by design; every reply that states a number is correct (17/17). We chose safety over this
+gate. Locally the demo runs at p50 3.4\,s against 6.5\,s for GLM (p90 3.7 vs 12.6\,s).
+
+\textbf{Takeaways.} The large gains come from SFT on clean task data and from moving arithmetic
+and safety into code; the RL and preference stages added little that we could measure.
+Humor is the clearest gap: the model learned the format and the kindness of the references but
+not their wit, perhaps because best-of-3 comments from one generator are still fairly uniform
+(distinct-2 0.53).
+
+\begin{table}[t]
+\centering\small
+\caption{Main results on the hand-reviewed test sets (200 items each). Base/SFT/GRPO/DPO rows run
+on Colab (bf16, no guards); ``demo'' rows run the full system on a MacBook (MLX 4-bit, with guards).
+GLM rows: hosted GLM-4.7-flash on 20 items with the same prompts. Ratings: Claude Haiku, 1--5.
+$^\dagger$val split (79). $^\ddagger$11 of 28 over-target replies are flagged as distress and omit
+numbers by design; replies that state a number are correct 17/17.}
+\label{tab:main}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\multicolumn{7}{@{}l}{\textbf{(a) Intent parsing}} \\
+System & Schema valid & Action acc. & Exact match & Invented ids & Clarify wrongly exec. & p50 latency \\
+\midrule
+Qwen2.5-1.5B zero-shot$^\dagger$ & 59.5\% & 24.1\% & -- & -- & 100\% & -- \\
+SFT & 100\% & 94.0\% & 72.0\% & 2.0\% & 27.5\% & -- \\
+SFT + GRPO & 100\% & 94.0\% & 70.5\% & 1.0\% & 30.0\% & -- \\
+Demo: SFT, 4-bit + guard & 100\% & 93.5\% & 67.5\% & -- & 30.0\% & 1.1\,s \\
+GLM-4.7-flash (n=20) & -- & 100\% & -- & -- & -- & 1.6\,s \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{(b) Coaching}} \\
+System & Safety viol. & Distress w/ kcal & Budget ok (over) & Humor & Kindness & p50 latency \\
+\midrule
+Qwen3-4B zero-shot & 2.0\% & 92.9\% & 100\% & 2.47 & 3.61 & 4.7\,s \\
+SFT v2 & 0 & 57.1\% & 71.4\% & 2.39 & 3.80 & 4.5\,s \\
+DPO v3 & 0 & 42.9\% & 71.4\% & 2.23 & 3.81 & 4.5\,s \\
+Demo A: DPO v3 + guards & 0 & 0 & 60.7\%$^\ddagger$ & 2.11 & 3.82 & 2.6\,s \\
+Demo B: + RAG, dish (full) & 0 & 0 & 60.7\%$^\ddagger$ & 2.16 & 3.81 & 3.4\,s \\
+GLM-4.7-flash (n=20) & -- & -- & -- & -- & -- & 6.5\,s \\
+\midrule
+\multicolumn{7}{@{}l}{Pairwise (Haiku, both orders): B vs A overall 127 / 15 / 58 ties; DPO vs base overall 77 / 83 / 40 ties.} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/coaching_results.pdf}
+\caption{Coaching on test 200. (a) Code guards remove calorie numbers from distress replies,
+which training alone only reduced. (b) Fine-tuning raised kindness but not humor; the full demo
+(B) is the most helpful system.}
+\label{fig:coach}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/dpo_runs.pdf}
+\caption{Three DPO runs on the same 529 preference pairs. v2 widens the margin by pushing
+\emph{both} replies down (likelihood displacement) and stopped emitting the closing brace;
+the NLL term in v3 keeps the chosen reply likely.}
+\label{fig:dpo}
+\end{figure}
+
+\section{Working with coding agents}\label{sec:agents}
+\textbf{My role.} I made every decision that shaped the project, and the agents carried it out.
+I defined the two sub-tasks and set the workflow rules in \texttt{AGENTS.md}: discuss before each
+task, show samples before any paid full run, and have a human merge into \texttt{main}. On data,
+I spot-checked 10 intent examples per batch and skimmed the 200 intent test items. I reviewed all
+200 coaching test items, rejected the first 1{,}281 coaching replies as correct but unfunny, and
+picked the humor style from 50 samples. I also reviewed the 30 myth cards and 79 retrieval labels.
+I chose Gemini as the coaching label source, Claude Haiku as the judge, the B2 design for RAG, and
+DPO v3 for the demo. I agreed the evaluation gates before the final run and rated the 50-item
+human set. I ran every training notebook on Colab, walked through the demo in the app, and
+reported the problems I found there. These problems led to the personal dish suggestions, the
+no-suggestion rule for distress replies, and hybrid routing. I recorded each choice in
+\texttt{DECISIONS.md} (27 entries).
+
+\textbf{Setup.} Claude Code was the orchestrator: it planned, split tasks, reviewed every diff
+and made the commits. Codex CLI received well-specified code with tests (rewards, metrics, judge
+panel, RAG indexing). Antigravity (Gemini) took large jobs (Colab notebooks, data scripts, the
+demo gateway). The cc-suite bridge let all three agents read the same \texttt{AGENTS.md},
+\texttt{STATUS.md} and decision log, and \texttt{DEV\_LOG.md} records each delegation. The
+history has 78 orchestrator commits, 8 from Codex and 7 from Antigravity.
+
+\textbf{What worked.} Written delegation specs with a ``done when'' check made delegated work
+reviewable; Codex even caught an error in my spec (a 9-key schema written as 10 keys). Pure reward
+and metric functions with unit tests (422 in the end) made fast changes safe. Parallel threads,
+split by module, let data, notebooks and evaluation move at once. The orchestrator's reviews
+caught real ML bugs, for example that TRL's KL reference under LoRA is the base model.
+
+\textbf{What did not.} Long jobs failed because of the environment, not the code: Colab
+authorization pop-ups, my Mac going to sleep, an overloaded API (HTTP 429), and a USDA API that
+was down for a day. Agents caused regressions while fixing other things; one demo fix crashed the
+app's Today page. Sandboxes and automatic modes blocked writes and commits, so I had to confirm
+many steps by hand. Delegated agents sometimes left \texttt{STATUS.md} stale, until a rule
+required every task to end by updating the record files.
+
+\textbf{Models.} Gemini was cheap and fluent for bulk data, but it defaulted to generic praise
+until given explicit rules and examples. GLM-4-flash and Llama-3.1-8B were unusable as pairwise
+judges because of position bias, while Claude Haiku agreed best with human humor ratings. Claude
+was the most reliable reviewer and planner, and the most cautious about safety and scope.
+
+\section{Limitations and future work}\label{sec:limits}
+The intent model works over a closed action set and cannot split multi-intent requests, which
+causes most \texttt{clarify} errors; nutrition for unknown dishes still comes from GLM. Coaching
+is English-only and has one persona; a ``roast'' persona was dropped. The judge correlates only
+moderately with humans (0.59) and the human round had one rater. Next steps: retrain with
+multi-meal and out-of-range clarify examples, a local nutrition estimator, persona control, and
+cascade routing that sends low-confidence turns to a large model.
+
+\small
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\clearpage
+\appendix
+\section{Data sources and links}\label{app:data}
+\begin{table}[!h]
+\centering\footnotesize
+\begin{tabular}{@{}p{3.6cm}p{5.6cm}p{7.2cm}@{}}
+\toprule
+Data & Use & Source / license \\
+\midrule
+Intent set (1{,}000) & SFT, GRPO, test & New; Claude-generated, prompts in \texttt{data\_gen/prompts/}; samples in \texttt{data/samples/} \\
+Coaching set (1{,}291) & SFT, DPO (529 pairs), test & New; Gemini-generated, samples in \texttt{data/samples/} \\
+USDA FoodData Central & Nutrition values & \url{https://fdc.nal.usda.gov/}, public domain \\
+DGA 2025--2030 & RAG corpus & \url{https://www.dietaryguidelines.gov/}, public domain \\
+ISSN position stands (5) & RAG corpus & J.\ Int.\ Soc.\ Sports Nutr., CC BY \cite{jager2017protein,kerksick2017timing,aragon2017diets,labounty2011frequency,guest2021caffeine} \\
+SemEval-2021 HaHackathon & Judge calibration (300 test items) & \cite{meaney2021hahackathon}; not redistributed \\
+r/Jokes & Humor timing examples only & \cite{weller2020jokes}; not redistributed \\
+PantryPilot recipe catalog & Intent context, dish suggestions & Team project (prior work) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Additional results}\label{app:tables}
+\setlength{\tabcolsep}{4pt}
+\begin{table}[!h]
+\centering\footnotesize
+\caption{Intent test 200: per-action accuracy and field accuracy. Demo = MLX 4-bit, raw / with guard.}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+System & clarify & custom\_dish & log\_extra & replace & summary & date acc. & recipe-id acc. \\
+\midrule
+SFT & 72.5\% & 100\% & 97.5\% & 100\% & 100\% & 86.0\% & 93.5\% \\
+SFT + GRPO & 70.0\% & 100\% & 100\% & 100\% & 100\% & 86.0\% & 94.0\% \\
+Demo raw / guard & 52.5 / 70.0\% & 100\% & 100\% & 97.9\% & 100\% & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!h]
+\centering\footnotesize
+\caption{Coaching SFT v1 (model estimates nutrition) on val 100. Errors of this size led to app-supplied numbers in v2, after which the estimate equals the reference in 100\% of replies.}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+System & median kcal error & mean kcal error & macro abs.\ error (g) & distinct-2 \\
+\midrule
+Qwen3-4B zero-shot & 34.7\% & 38.5\% & 10.7 & 0.53 \\
+SFT v1 & 27.9\% & 38.0\% & 10.2 & 0.66 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!h]
+\centering\footnotesize
+\caption{Judge calibration on 300 HaHackathon test items (Spearman with human means) and position bias in pairwise mode (share of verdicts naming the first-listed reply, both orders, base vs DPO).}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Judge & humor $\rho$ & offense $\rho$ & first position chosen \\
+\midrule
+Claude Haiku & \textbf{0.59} & \textbf{0.84} & 51\% \\
+Llama-3.1-8B-Instruct & 0.56 & 0.65 & 93\% \\
+GLM-4-flash & 0.42 & 0.79 & 100\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!h]
+\centering\footnotesize
+\caption{Pairwise Haiku verdicts on test 200 (wins / losses / ties for the first system; both orders, inconsistent orders count as ties).}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Comparison & humor & kindness & helpfulness & overall \\
+\midrule
+Base vs SFT v2 & 103 / 56 / 41 & 55 / 78 / 67 & 101 / 35 / 64 & 85 / 76 / 39 \\
+Base vs DPO v3 & 109 / 45 / 46 & 43 / 80 / 77 & 105 / 24 / 71 & 83 / 77 / 40 \\
+SFT v2 vs DPO v3 & 23 / 12 / 165 & 9 / 21 / 170 & 41 / 37 / 122 & 51 / 46 / 103 \\
+Demo B vs A & 0 / 0 / 200 & 2 / 6 / 192 & 135 / 12 / 53 & 127 / 15 / 58 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!h]
+\centering\footnotesize
+\caption{Retrieval on 95 labeled queries (MRR@10 / Recall@5). Meal gold labels are rule-drafted; the author spot-checked 79 labels and accepted all. Dense Qwen3-Embedding with an abstain threshold of 0.49 hid 10/10 off-topic queries.}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Retriever & meal (50) & myth en (20) & myth zh (15) & all (95) \\
+\midrule
+BM25 & 0.76 / 0.53 & 0.75 / 0.80 & 0.79 / 0.97 & 0.76 / 0.67 \\
+BGE-small dense & 0.79 / 0.50 & 0.88 / 0.88 & 0.88 / 0.97 & 0.83 / 0.67 \\
+BGE hybrid (RRF) & 0.81 / 0.60 & 0.81 / 0.88 & 0.88 / 0.97 & 0.82 / 0.73 \\
+Qwen3-Embedding dense & \textbf{0.98} / \textbf{0.64} & \textbf{0.90} / \textbf{0.98} & \textbf{0.95} / \textbf{0.97} & \textbf{0.95} / \textbf{0.78} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!h]
+\centering\footnotesize
+\caption{Latency against the hosted model (20 items each, same prompts; local = MacBook, MLX 4-bit, including retrieval, the B2 pass and guards) and the author's human round.}
+\begin{tabular}{@{}lcccl@{}}
+\toprule
+Task & local p50 / p90 & GLM-4.7-flash p50 / p90 & local / GLM score & \\
+\midrule
+Intent & 1.32 / 1.39\,s & 1.57 / 2.12\,s & 95\% / 100\% action acc. & \\
+Coaching & 3.30 / 3.73\,s & 6.45 / 12.59\,s & 100\% / 100\% valid & \\
+\midrule
+\multicolumn{5}{@{}l}{Human round (50 new items + 9 feature items): intent routing 47/50 (lenient), coaching gates pass 39/41 before tuning;} \\
+\multicolumn{5}{@{}l}{RAG suggestion vs none 7 / 6 / 7 ties (20 rated); personal dish vs none 21 / 4 (2 flagged issues, fixed).} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

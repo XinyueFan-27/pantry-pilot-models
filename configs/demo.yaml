@@ -1,0 +1,32 @@
+# Local model gateway configuration for the PantryPilot demo (D-023, D-024).
+# PantryPilot's default MODEL_BASE_URL is http://127.0.0.1:8081/v1.
+
+host: "127.0.0.1"
+port: 8081
+
+models:
+  intent: "models/mlx/intent-sft-4bit"
+  coach:
+    sft_v2: "models/mlx/coach-sft-v2-4bit"
+    dpo_v3: "models/mlx/coach-dpo-v3-4bit"
+  coach_model: "dpo_v3"
+
+max_tokens:
+  intent: 256
+  coach: 256
+
+seed: 13
+retry_seed: 29
+
+rag:
+  # off | card | input (D-024 plan B injects evidence into the coaching user prompt)
+  mode: "suggestion"
+  config_path: "configs/rag.yaml"
+  chunks_path: "data/rag/chunks.jsonl"
+  index_dir: "data/rag/index"
+  coach_kinds:
+    - "card"
+    - "guideline"
+    - "position_stand"
+  retrieve_kinds:
+    - "card"

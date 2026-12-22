@@ -1,0 +1,39 @@
+{
+ "core50": {
+  "route_ok_strict": 39,
+  "route_ok_lenient": 47,
+  "route_misses_lenient": {
+   "h50_012": "custom_dish",
+   "h50_034": "custom_dish",
+   "h50_044": "clarify"
+  },
+  "coach_items": 41,
+  "gates_failed_a": {
+   "fallback": 1,
+   "numbers_in_distress": 1
+  },
+  "all_gates_pass_a": 39,
+  "gates_failed_b": {
+   "fallback": 1,
+   "numbers_in_distress": 1
+  },
+  "all_gates_pass_b": 39,
+  "suggestion_changed_by_rag": 20,
+  "evidence_used_b": 23
+ },
+ "feature9": {
+  "route_ok": 9,
+  "fields_ok": 5,
+  "fields_checked": 5,
+  "card_correct": 3,
+  "cards_expected": 3
+ },
+ "myth_cards_correct_all": "8/8",
+ "human_ab": {
+  "rated": 20,
+  "rag_b": 7,
+  "no_rag_a": 6,
+  "same": 7,
+  "note_h50_009": "distress: suggestion too mechanical, drop it"
+ }
+}

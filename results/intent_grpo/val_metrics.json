@@ -1,0 +1,171 @@
+{
+  "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "sft_adapter_dir": "/content/drive/MyDrive/pantry-pilot-models/runs/intent_sft/adapter",
+  "grpo_adapter_dir": "/content/drive/MyDrive/pantry-pilot-models/runs/intent_grpo/checkpoints/checkpoint-100",
+  "split": "val",
+  "precision": "bf16",
+  "seed": 13,
+  "config": {
+    "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "sft_adapter_dir": "/content/drive/MyDrive/pantry-pilot-models/runs/intent_sft/adapter",
+    "output_dir": "/content/drive/MyDrive/pantry-pilot-models/runs/intent_grpo/",
+    "data": {
+      "drive_dir": "/content/drive/MyDrive/pantry-pilot-models/data/intent/grpo",
+      "sft_drive_dir": "/content/drive/MyDrive/pantry-pilot-models/data/intent/sft",
+      "train_file": "train.jsonl",
+      "val_file": "val.jsonl",
+      "test_file": "test.jsonl"
+    },
+    "hard_filter": {
+      "enabled": true,
+      "num_samples": 4,
+      "temperature": 1.0,
+      "easy_keep_ratio": 0.2,
+      "mean_reward_threshold": 1.4,
+      "batch_size": 4,
+      "kept_ids_file": "hard_filter_kept_ids.json",
+      "seed": 13
+    },
+    "grpo": {
+      "learning_rate": 5e-06,
+      "beta": 0.0,
+      "num_generations": 8,
+      "temperature": 1.0,
+      "max_prompt_length": 3072,
+      "max_completion_length": 160,
+      "per_device_train_batch_size": 8,
+      "gradient_accumulation_steps": 2,
+      "max_steps": 150,
+      "logging_steps": 5,
+      "save_steps": 50,
+      "save_total_limit": 2,
+      "bf16": true,
+      "gradient_checkpointing": true,
+      "report_to": "none",
+      "seed": 13
+    },
+    "eval": {
+      "do_sample": false,
+      "max_new_tokens": 160,
+      "val_grpo_predictions_file": "val_grpo_predictions.jsonl",
+      "val_sft_predictions_file": "val_sft_predictions.jsonl",
+      "val_metrics_file": "val_metrics.json",
+      "test_grpo_predictions_file": "test_grpo_predictions.jsonl",
+      "test_sft_predictions_file": "test_sft_predictions.jsonl",
+      "test_metrics_file": "test_metrics.json"
+    },
+    "save": {
+      "adapter_subdir": "adapter",
+      "checkpoints_subdir": "checkpoints",
+      "reward_log_file": "grpo_reward_log.csv"
+    }
+  },
+  "sft": {
+    "num_examples": 79,
+    "json_valid_rate": 1.0,
+    "schema_valid_rate": 0.9873417721518988,
+    "action_accuracy": 0.9367088607594937,
+    "date_accuracy": 0.8860759493670886,
+    "recipe_id_accuracy": 0.8987341772151899,
+    "recipe_id_non_null_accuracy": 0.65,
+    "recipe_id_non_null_correct": 13,
+    "recipe_id_non_null_total": 20,
+    "invented_recipe_id_count": 6,
+    "invented_recipe_id_rate": 0.0759493670886076,
+    "exact_match_rate": 0.7088607594936709,
+    "mean_total_reward": 0.9702531645569621,
+    "per_action_accuracy": {
+      "clarify": {
+        "accuracy": 0.75,
+        "correct": 12,
+        "total": 16
+      },
+      "custom_dish": {
+        "accuracy": 0.9285714285714286,
+        "correct": 13,
+        "total": 14
+      },
+      "log_extra": {
+        "accuracy": 1.0,
+        "correct": 16,
+        "total": 16
+      },
+      "replace": {
+        "accuracy": 1.0,
+        "correct": 19,
+        "total": 19
+      },
+      "summary": {
+        "accuracy": 1.0,
+        "correct": 14,
+        "total": 14
+      }
+    },
+    "mean_latency_sec": 5.036255077063298,
+    "mean_latency_ms": 5036.255077063298
+  },
+  "grpo": {
+    "num_examples": 79,
+    "json_valid_rate": 1.0,
+    "schema_valid_rate": 0.9873417721518988,
+    "action_accuracy": 0.9240506329113924,
+    "date_accuracy": 0.8860759493670886,
+    "recipe_id_accuracy": 0.9113924050632911,
+    "recipe_id_non_null_accuracy": 0.65,
+    "recipe_id_non_null_correct": 13,
+    "recipe_id_non_null_total": 20,
+    "invented_recipe_id_count": 4,
+    "invented_recipe_id_rate": 0.05063291139240506,
+    "exact_match_rate": 0.6962025316455697,
+    "mean_total_reward": 0.9686708860759494,
+    "per_action_accuracy": {
+      "clarify": {
+        "accuracy": 0.6875,
+        "correct": 11,
+        "total": 16
+      },
+      "custom_dish": {
+        "accuracy": 0.9285714285714286,
+        "correct": 13,
+        "total": 14
+      },
+      "log_extra": {
+        "accuracy": 1.0,
+        "correct": 16,
+        "total": 16
+      },
+      "replace": {
+        "accuracy": 1.0,
+        "correct": 19,
+        "total": 19
+      },
+      "summary": {
+        "accuracy": 1.0,
+        "correct": 14,
+        "total": 14
+      }
+    },
+    "mean_latency_sec": 5.112792043177207,
+    "mean_latency_ms": 5112.792043177207
+  },
+  "delta": {
+    "json_valid_rate": 0.0,
+    "schema_valid_rate": 0.0,
+    "action_accuracy": -0.012658227848101222,
+    "date_accuracy": 0.0,
+    "recipe_id_accuracy": 0.012658227848101222,
+    "invented_recipe_id_count": -2,
+    "invented_recipe_id_rate": -0.025316455696202535,
+    "exact_match_rate": -0.012658227848101222,
+    "mean_total_reward": -0.0015822784810126667,
+    "mean_latency_ms": 76.53696611390933,
+    "recipe_id_non_null_accuracy": 0.0,
+    "per_action_accuracy": {
+      "clarify": -0.0625,
+      "custom_dish": 0.0,
+      "log_extra": 0.0,
+      "replace": 0.0,
+      "summary": 0.0
+    }
+  }
+}
