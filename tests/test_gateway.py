@@ -692,3 +692,11 @@ def test_distress_comment_drops_numbers() -> None:
     payload = _sample_coach_payload(lang="en", message="I feel so fat, I'm such a failure")
     data = client.post("/coach", json=payload).json()
     assert data["comment"] == "It does not mean you are a failure."
+
+
+def test_support_endpoint_opener_only_for_distress() -> None:
+    client = TestClient(create_app({"rag": {"mode": "off"}}, FakeBackend([]), FakeBackend([])))
+    upset = client.post("/support", json={"query": "ugh I ate a whole pizza and I hate myself", "lang": "en"}).json()
+    assert upset["kind"] == "distress" and upset["reply"]
+    calm = client.post("/support", json={"query": "just had a slice of cheesecake", "lang": "en"}).json()
+    assert calm == {"reply": "", "kind": None}

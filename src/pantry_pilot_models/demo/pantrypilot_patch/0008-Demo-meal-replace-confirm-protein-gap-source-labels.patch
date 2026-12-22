@@ -1,0 +1,431 @@
+From e78f083b1b12b713064b5638543854358e65d97d Mon Sep 17 00:00:00 2001
+From: Melody Fan <Fanxy27@outlook.com>
+Date: Sun, 20 Dec 2026 23:39:56 -0500
+Subject: [PATCH] Demo: eaten food can replace a planned meal (confirm card),
+ protein gap in code, reply source labels
+
+---
+ app/chat.py             | 30 +++++++++++++--
+ app/daily.py            | 23 ++++++++++++
+ app/extras.py           |  1 +
+ app/local_coach.py      | 81 +++++++++++++++++++++++++++++++++++++++++
+ app/main.py             |  9 +++++
+ app/schemas.py          |  2 +
+ static/mobile/app.js    | 20 ++++++----
+ static/mobile/extras.js |  9 ++++-
+ static/mobile/style.css |  3 ++
+ tests/test_extras.py    | 24 ++++++++++++
+ 10 files changed, 189 insertions(+), 13 deletions(-)
+
+diff --git a/app/chat.py b/app/chat.py
+index fa9a4af..0d06887 100644
+--- a/app/chat.py
++++ b/app/chat.py
+@@ -23,6 +23,15 @@ MEAL_WORDS = {
+ MEAL_CONTEXT = re.compile(r'^For my (?:breakfast|lunch|dinner) on \d{4}-\d{2}-\d{2} \(now .*?\):\s*', re.I)
+ 
+ 
++def replaced_slot(view, text, carried=None, is_today=True):
++    """The planned, not yet logged meal that the message names as the one eaten ("早上吃了个香蕉"), or None."""
++    mentions = mentioned_meals(text)
++    meal = mentions[0] if len(mentions) == 1 else (carried if not mentions else None)
++    if not meal or not is_today:
++        return None
++    return next(({'meal': m['meal'], 'title': m['title']} for m in view['meals'] if m['meal'] == meal and not m.get('log')), None)
++
++
+ def mentioned_meals(text):
+     # The mobile client prepends the originating meal when Avo was opened from a meal sheet.
+     # A new explicit choice in the actual chat message takes precedence.
+@@ -112,13 +121,16 @@ def respond(store, catalog, model, payload, *, intent=None, preview_extra=None):
+             intent = intent.model_copy(update={'meal': mentions[0] if len(mentions) == 1 else None})
+     if store.state_token() != token:
+         raise Conflict('Plan, logs or settings changed while the assistant was responding. Refresh and retry.')
+-    date = intent.date or date
++    # Food already eaten is never in the future: an older chat can leave the model's date on tomorrow
++    # (after planning a dish for it). Past days stay as given, so "I had cake yesterday" is still refused.
++    date = (today if intent.action == 'log_extra' and (intent.date or date) > today else intent.date or date)
+     view = today_view(store, catalog, date, zone)
+     proposal = None
+     custom = None
+     extra = None
+     action = intent.action
+     asked = 0
++    used = set()   # demo (pantry-pilot-models): which local parts answered, shown under the reply
+     if action == 'replace' and view['plan_version'] is None:
+         action, text = 'clarify', 'There is no approved plan for this date. Generate and confirm a weekly plan first.'
+     elif action == 'replace' and intent.meal is None:
+@@ -139,30 +151,42 @@ def respond(store, catalog, model, payload, *, intent=None, preview_extra=None):
+     elif action == 'log_extra':
+         asked = (previous or {}).get('extra_questions', 0) if (previous or {}).get('last_action') == 'log_extra' else 0
+         action, text, extra = extra_reply(intent, date, today, payload.timezone or zone, preview_extra, asked)
++        carried = (previous or {}).get('replaces_meal') if asked else None
++        if extra and (slot := replaced_slot(view, payload.text, carried, date == today)):
++            extra = {**extra, 'replaces_meal': slot['meal'], 'replaces_title': slot['title']}
++            if not extra.get('asking'):
++                text += f" Log it as your {slot['meal']} (in place of the planned {slot['title']}) or as an extra?"
+         if extra and not extra.get('asking') and (coached := local_coach.coach_reply(store, payload.text, extra, intent.meal, catalog)):
+             text = coached + '\n\n' + text
++            used.add('coach')
+         elif extra and extra.get('asking') and (opener := local_coach.support_opener(payload.text)):
+             text = opener + '\n\n' + text
++            used.add('support')
+     elif action == 'custom_dish':
+         action, text, custom = custom_reply(store, catalog, view, intent, date, today)
+     elif action == 'summary':
+         text = 'Here is the saved plan and recorded intake for ' + date + '.' if view['plan_version'] else 'No approved plan exists for this date.'
+     elif (answer := local_coach.myth_reply(payload.text)):
+         text = answer
++        used.add('myth')
+     elif invalid_intent:
+         text = 'Could you rephrase that? To log something you ate, tell me the food and about how much.'
+     else:
+         text = 'I can show a dated meal plan or propose a replacement for one meal. Please specify the date and meal; use the profile form to change targets or restrictions.'
++    if local_coach.protein_question(payload.text) and (gap := local_coach.protein_gap(store, catalog, today, zone, payload.text)):
++        text = gap if action == 'clarify' else text + '\n\n' + gap
++        used.add('protein')
+     messages = (history + [{'role': 'user', 'content': payload.text}, {'role': 'assistant', 'content': text}])[-12:]
+     state = {'date': date, 'today': today, 'timezone': zone, 'messages': messages, 'last_action': action,
+              'last_proposal_id': None,
+              # Questions asked in a row while logging off-plan food: never more than 2 (handoff §4.2).
+-             'extra_questions': (asked + 1) if action == 'log_extra' and extra and extra.get('asking') else 0}
++             'extra_questions': (asked + 1) if action == 'log_extra' and extra and extra.get('asking') else 0,
++             'replaces_meal': extra.get('replaces_meal') if action == 'log_extra' and extra and extra.get('asking') else None}
+     saved = store.save_conversation(payload.conversation_id or uuid.uuid4().hex, payload.version, state, token, proposal)
+     proposal = saved.pop('proposal', None)
+     return {**saved, 'action': action, 'text': text, 'context': view, 'proposal': proposal,
+             'requires_confirmation': proposal is not None, 'custom': custom, 'extra': extra, 'model': model.name if model else None,
+-            'execution': 'model' if model else 'direct'}
++            'execution': 'model' if model else 'direct', 'sources': local_coach.reply_sources(model, extra, custom, used)}
+ 
+ 
+ def custom_reply(store, catalog, view, intent, date, today):
+diff --git a/app/daily.py b/app/daily.py
+index 44da28d..fd14e20 100644
+--- a/app/daily.py
++++ b/app/daily.py
+@@ -104,6 +104,29 @@ def put_log(store, catalog, payload):
+                            make_record, adjust_pantry)
+ 
+ 
++def put_replaced(store, catalog, date, zone, meal, plan_version, food):
++    """The planned meal was not eaten: `food` (logged as off-plan food) was eaten in its place.
++    Recorded as a zero portion with `replaced_by`, so the day counts the food once and not the meal."""
++    day = calendar.parse_date(date)
++    recipes = {r['id']: r for r in catalog['recipes']}
++
++    def make_record(plan, previous):
++        selected = next((m for m in plan['meals'] if m['day'] == day.isoweekday() and m['meal'] == meal), None)
++        if selected is None or selected['recipe_id'] not in recipes:
++            raise Conflict('The planned meal is unavailable. Review the plan before recording it.')
++        recipe = recipes[selected['recipe_id']]
++        return {'id': uuid.uuid4().hex, 'date': date, 'meal': meal, 'recipe_id': recipe['id'], 'title': recipe['title'],
++                'planned_servings': selected['servings'], 'plan_version': plan['version'],
++                'planned': nutrition(recipe, selected['servings']), 'portion': 0, 'replaced_by': food,
++                'timezone': zone, 'logged_at': calendar.utc_now().isoformat(),
++                'eaten': {key: 0.0 for key in NUTRIENTS}}
++
++    def give_back(pantry, previous, record):
++        return restore_pantry(pantry, previous.get('pantry_used') if previous else None), None
++
++    return store.write_log(date, calendar.monday(day).isoformat(), meal, plan_version, make_record, give_back)
++
++
+ def remaining_groceries(store, catalog, week_start=None, timezone=None):
+     """Groceries for the approved plan's unlogged meals from today on, against the current pantry.
+ 
+diff --git a/app/extras.py b/app/extras.py
+index fc17796..19c7fde 100644
+--- a/app/extras.py
++++ b/app/extras.py
+@@ -166,6 +166,7 @@ def build_extra(payload, zone):
+             'amount': payload.amount, 'unit': payload.unit, 'nutrition': {k: round(v, 1) for k, v in nutrition.items()},
+             'kcal_low': round(low, 1), 'kcal_high': round(high, 1), 'source': payload.source,
+             'source_ref': payload.source_ref, 'pantry_other_id': payload.take_other_id,
++            'replaces_meal': payload.replaces_meal,
+             'logged_at': calendar.utc_now().isoformat()}
+ 
+ 
+diff --git a/app/local_coach.py b/app/local_coach.py
+index 25a4c8f..9c8514e 100644
+--- a/app/local_coach.py
++++ b/app/local_coach.py
+@@ -187,3 +187,84 @@ def offline_matches(query):
+              'data_type': 'SR Legacy', 'per_100g': {k: round(v, 1) for k, v in food['per100g'].items()},
+              'serving': None, 'basis': '100 g', 'source': 'usda', 'measures': _MEASURES}
+             for _, key, food in scored[:5]]
++
++
++# ---------- Demo additions (pantry-pilot-models, 12/21) ----------
++import re as _re
++
++_PROTEIN_Q = _re.compile(
++    r'蛋白粉|补.{0,6}蛋白|蛋白(?:质)?.{0,6}(?:还差|差多少|够不够|够吗|缺多少|还需要|还要)|还(?:差|需要|要).{0,6}蛋白'
++    r'|protein\s+(?:powder|shake|scoop)s?|how\s+much\s+(?:more\s+)?protein|protein.{0,20}\b(?:left|short|still\s+need|missing)\b',
++    _re.I)
++SCOOP_G = 25  # protein per scoop of a typical whey powder
++
++
++def protein_question(message):
++    return enabled() and bool(message) and bool(_PROTEIN_Q.search(message))
++
++
++def protein_gap(store, catalog, date, zone, message):
++    """How much protein is still missing today, from targets, logs and the meals still planned (code, not a model)."""
++    from .daily import today_view
++    view = today_view(store, catalog, date, zone)
++    zh = bool(_re.search(r'[\u4e00-\u9fff]', message or ''))
++    if not view.get('targets') or not view.get('projected'):
++        return ('今天还没有确认的计划，所以算不出蛋白质还差多少。先在 Week 里生成并保存计划。' if zh else
++                "There's no confirmed plan for today, so I can't work out the protein gap yet. Plan the week first.")
++    target = view['targets']['protein_min']
++    expected = view['projected']['protein_g']
++    gap = round(target - expected)
++    if gap <= 0:
++        return (f'按今天的计划和已记录的食物，蛋白质预计 {round(expected)} g，已达到目标 {round(target)} g，不需要额外补蛋白粉。' if zh else
++                f"With today's plan and what you've logged, you're on track for {round(expected)} g of protein, which meets your "
++                f'{round(target)} g target. No protein powder needed.')
++    scoops = round(gap / SCOOP_G * 2) / 2
++    scoop_text = f'{scoops:g}'
++    return (f'按今天的计划（包括还没吃的餐）和已记录的食物，蛋白质预计 {round(expected)} g，目标 {round(target)} g，'
++            f'还差约 {gap} g，大约 {scoop_text} 勺蛋白粉（按每勺 {SCOOP_G} g 蛋白质算）。'
++            '如果你把某一餐换成了别的菜，确认换菜后再问我一次，数字会按新菜重算。' if zh else
++            f"With today's plan (including meals still to come) and what you've logged, you're on track for {round(expected)} g "
++            f'of protein against a {round(target)} g target: about {gap} g short, roughly {scoop_text} scoop(s) of protein powder '
++            f'at {SCOOP_G} g per scoop. If you swap a meal, ask again after confirming it and I will recount.')
++
++
++_LABELS = None
++
++
++def _labels():
++    """Display names of the local models, read once from the gateway."""
++    global _LABELS
++    if _LABELS is None:
++        try:
++            health = httpx.get(_base() + '/health', timeout=2, trust_env=False).json()
++        except (httpx.HTTPError, ValueError):
++            health = {}
++        intent = 'Qwen2.5-1.5B SFT' if 'intent' in str(health.get('intent_model', 'intent')) else health.get('intent_model')
++        coach = {'dpo_v3': 'Qwen3-4B DPO v3', 'sft_v2': 'Qwen3-4B SFT v2'}.get(health.get('coach_model'), health.get('coach_model') or 'local')
++        _LABELS = {'intent': intent, 'coach': coach}
++    return _LABELS
++
++
++def reply_sources(model, extra, custom, used):
++    """Which models and data produced one chat reply, for the small line under it (demo transparency)."""
++    if not enabled():
++        return []
++    labels = _labels()
++    glm = getattr(getattr(model, 'glm', None), 'name', None) or (model.name if getattr(model, 'provider', '') == 'BigModel' else None)
++    out = []
++    if model is not None:
++        out.append(f"Intent: local {labels['intent']}" if getattr(model, 'provider', '') in ('local', 'hybrid') else f'Intent: {model.name}')
++    if 'coach' in used:
++        out.append(f"Comment: local {labels['coach']} + knowledge cards")
++    if 'myth' in used:
++        out.append('Answer: knowledge card (local retrieval)')
++    if 'support' in used:
++        out.append('Opener: safety rules (code)')
++    if 'protein' in used:
++        out.append('Protein: calculated in code')
++    if extra and extra.get('source'):
++        out.append({'database': 'Nutrition: USDA', 'estimate': f'Nutrition estimate: {glm or "hosted model"}',
++                    'label': 'Nutrition: your numbers', 'user_recipe': 'Nutrition: your dish'}.get(extra['source'], f"Nutrition: {extra['source']}"))
++    if custom:
++        out.append('Dish: catalog match' if custom.get('match') else f'Dish estimate: {glm or "hosted model"} + USDA')
++    return out
+diff --git a/app/main.py b/app/main.py
+index bcfb17a..efccfc2 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -587,6 +587,9 @@ def create_app(catalog=None, db_path=None, model=None, nutrition_http=None, demo
+         record = build_extra(payload, zone)
+         take = (payload.take_other_id, payload.take_amount or 1) if payload.take_other_id else None
+         saved = store.write_extra(record, monday(day).isoformat(), payload.plan_version, take)
++        if payload.replaces_meal and payload.plan_version:
++            from .daily import put_replaced
++            put_replaced(store, cat(), payload.date, zone, payload.replaces_meal, payload.plan_version, record['name'])
+         result = after_extra(store, cat(), payload.date, zone, payload.wants_adjust)
+         store.log_event('extra_logged', source=record['source'], adjust_offered=bool(result.get('adjustment')))
+         return {'extra': saved, **result}
+@@ -596,6 +599,12 @@ def create_app(catalog=None, db_path=None, model=None, nutrition_http=None, demo
+         record = store.extra(key)
+         today, _, _ = daily_context(None, timezone or record.get('timezone'))
+         result = store.delete_extra(key, today.isoformat())
++        if record.get('replaces_meal'):
++            # The planned meal comes back when the food that replaced it is undone.
++            log = next((r for r in store.day_snapshot(record['date'], monday(today).isoformat())['logs']
++                        if r.get('meal') == record['replaces_meal'] and r.get('replaced_by')), None)
++            if log:
++                store.delete_log(record['date'], monday(today).isoformat(), record['replaces_meal'], log['plan_version'])
+         store.log_event('extra_undone', source=record.get('source'))
+         return result
+ 
+diff --git a/app/schemas.py b/app/schemas.py
+index 02e982c..58fb550 100644
+--- a/app/schemas.py
++++ b/app/schemas.py
+@@ -503,6 +503,8 @@ class ExtraSave(StrictModel):
+     take_other_id: str | None = Field(default=None, max_length=40)
+     take_amount: float | None = Field(default=None, gt=0, le=10000)
+     wants_adjust: bool = True
++    # Demo (pantry-pilot-models): "早上吃了个香蕉" means this was breakfast, not a snack on top of it.
++    replaces_meal: Literal['breakfast', 'lunch', 'dinner'] | None = None
+ 
+     @field_validator('date')
+     @classmethod
+diff --git a/static/mobile/app.js b/static/mobile/app.js
+index 9c4cce0..164df60 100644
+--- a/static/mobile/app.js
++++ b/static/mobile/app.js
+@@ -39,6 +39,8 @@ const num = (n, d = 0) => (n === null || n === undefined || Number.isNaN(+n)) ?
+   : (+n).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+ const money = n => `$${(+n || 0).toFixed(2)}`;
+ const portionLabel = p => ([...PORTIONS, ...MORE_PORTIONS].find(([v]) => v === +p) || [0, `${p}×`])[1];
++// A planned meal replaced by what was actually eaten (logged as off-plan food) shows that food instead of a portion.
++const logLabel = log => log.replaced_by ? `Had ${log.replaced_by} instead` : logLabel(log);
+ const servingsLabel = s => `${num(s, 2)} serving${+s === 1 ? '' : 's'}`;
+ const parseDate = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+ const isoDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+@@ -326,10 +328,10 @@ function mealRow(m, t) {
+   const swapped = log && log.recipe_id !== m.recipe_id;
+   const title = swapped ? log.title : m.title;
+   const facts = log
+-    ? `${portionLabel(log.portion)} of ${servingsLabel(log.planned_servings)} · ${num(log.eaten.kcal)} kcal · ${num(log.eaten.protein_g)} g protein`
++    ? `${logLabel(log)} of ${servingsLabel(log.planned_servings)} · ${num(log.eaten.kcal)} kcal · ${num(log.eaten.protein_g)} g protein`
+     : `${servingsLabel(m.servings)} · ${num(m.planned.kcal)} kcal · ${num(m.planned.protein_g)} g protein`;
+   const btn = !t.editable ? '' : log
+-    ? `<button class="log-btn done" type="button" data-open="${m.meal}" aria-label="${cap(m.meal)} logged: ${portionLabel(log.portion)}. Change">${ICONS.check}${portionLabel(log.portion)}</button>`
++    ? `<button class="log-btn done" type="button" data-open="${m.meal}" aria-label="${cap(m.meal)} logged: ${logLabel(log)}. Change">${ICONS.check}${logLabel(log)}</button>`
+     : `<button class="log-btn" type="button" data-log="${m.meal}" aria-label="Log ${m.meal} as a full portion">${ICONS.ring}Log</button>`;
+   return `<div class="meal${log ? ' logged' : ''}">
+     <a class="meal-link" href="#/meal/${m.meal}"><span class="icon ${m.meal}">${ICONS[m.meal]}</span>
+@@ -480,10 +482,10 @@ async function renderMeal(arg) {
+         <p class="sub" style="margin-bottom:0">Planned ${servingsLabel(m.servings)} · ${esc(allergens)}${r.minutes ? ` · ${r.minutes} min` : ''}</p>
+         <div class="stats"><div><b>${num(m.planned.kcal)}</b><span>kcal</span></div><div><b>${num(m.planned.protein_g)} g</b><span>protein</span></div>
+           <div><b>${num(m.planned.carbs_g)} g</b><span>carbs</span></div><div><b>${num(m.planned.fat_g)} g</b><span>fat</span></div></div>
+-        ${log ? `<p class="small" style="margin:10px 0 0"><b>Eaten:</b> ${portionLabel(log.portion)} · ${num(log.eaten.kcal)} kcal · ${num(log.eaten.protein_g)} g protein</p>` : ''}
++        ${log ? `<p class="small" style="margin:10px 0 0"><b>Eaten:</b> ${logLabel(log)} · ${num(log.eaten.kcal)} kcal · ${num(log.eaten.protein_g)} g protein</p>` : ''}
+         ${t.off_target && t.off_target.meal === slot ? `<p class="small" style="margin:10px 0 0"><span class="ctag under">Off target by your choice</span> ${esc(t.off_target.reason || '')}</p>` : ''}
+         ${t.changeable ? `<div class="actrow">
+-          ${t.editable ? `<button type="button" class="act${log ? ' on' : ''}" id="act-log" aria-expanded="${pop === 'log'}">✓ ${log ? ateLabel(log.portion) : 'Log meal'}</button>` : ''}
++          ${t.editable ? `<button type="button" class="act${log ? ' on' : ''}" id="act-log" aria-expanded="${pop === 'log'}">✓ ${log ? (log.replaced_by ? logLabel(log) : ateLabel(log.portion)) : 'Log meal'}</button>` : ''}
+           <button type="button" class="act" id="act-serv" aria-expanded="${pop === 'servings'}" ${log ? 'disabled' : ''}>× ${servingsLabel(m.servings)} ▾</button>
+           <button type="button" class="act" id="act-swap" ${log ? 'disabled' : ''}>🔄 Swap</button></div>
+           ${log ? '<p class="small muted" style="margin:8px 0 0">Already eaten — remove the log to change it.</p>' : ''}${popover()}`
+@@ -1404,6 +1406,7 @@ function drawChat(scroll = true) {
+   box.innerHTML = intro + c.messages.map((m, i) => {
+     if (m.who === 'me') return m.image ? `<div class="msg me"><img class="photo" src="${m.image}" alt="Your photo"></div>` : `<div class="msg me"><div class="text">${esc(m.text)}</div></div>`;
+     return `<div class="msg${m.error ? ' err' : ''}">${avoAvatar(32)}<div style="min-width:0;flex:1"><div class="text">${esc(m.text)}</div>
++      ${m.sources?.length ? `<p class="src-note">${esc(m.sources.join(' · '))}</p>` : ''}
+       ${m.scan ? scanCard(m, i) : ''}
+       ${m.custom ? customCard(m.custom, i) : ''}
+       ${m.extra && !m.extra.done ? draftHtml(m.extra.draft, { take: m.extra.take, idx: i }) : ''}${m.extra?.done ? `<p class="small muted" style="margin:6px 0 0">${esc(m.extra.done)}</p>` : ''}
+@@ -1580,8 +1583,9 @@ function bindExtraCards(box) {
+     b.disabled = true; b.textContent = 'Logging…';
+     try {
+       const plan_version = x.plan_version ?? (await api.today(x.date)).plan_version;
+-      const res = await api.logExtra(saveBody(x.draft, { date: x.date, plan_version, take: x.take }));
+-      x.done = `Logged ${x.draft.name} · ${kcalText(x.draft)}.`;
++      const as = b.dataset.xas || null;
++      const res = await api.logExtra(saveBody(x.draft, { date: x.date, plan_version, take: x.take, as }));
++      x.done = `Logged ${x.draft.name} · ${kcalText(x.draft)}${as === 'meal' ? ` as your ${x.draft.replaces_meal}` : as === 'extra' ? ' as an extra' : ''}.`;
+       state.today = null;
+       c.messages.push({ who: 'avo', text: extraMessage(res) + (res.note ? ` ${res.note}` : ''), proposal: res.adjustment || null,
+         pickMeal: res.adjustment ? res.next_meal : null, pickDate: x.date });
+@@ -1599,7 +1603,7 @@ function bindExtraCards(box) {
+ function summaryCard(ctx) {
+   if (!ctx?.meals?.length) return '';
+   return `<div class="proposal" style="margin-top:8px"><p class="small muted" style="margin:0 0 4px;font-weight:800">${esc(longDate(ctx.date))}</p>
+-    ${ctx.meals.map(m => `<div class="change"><span class="small muted" style="font-weight:800">${cap(m.meal)}${m.log ? ' · eaten ' + portionLabel(m.log.portion) : ''}</span>
++    ${ctx.meals.map(m => `<div class="change"><span class="small muted" style="font-weight:800">${cap(m.meal)}${m.log ? ' · ' + (m.log.replaced_by ? `had ${m.log.replaced_by} instead` : 'eaten ' + portionLabel(m.log.portion)) : ''}</span>
+       <span class="to">${esc(cleanTitle(m.title))} × ${num(m.servings, 2)}</span><span class="small muted">${num(m.planned.kcal)} kcal · ${num(m.planned.protein_g)} g protein</span></div>`).join('')}</div>`;
+ }
+ 
+@@ -1626,7 +1630,7 @@ async function sendChat(text, retryPayload = null, action = null) {
+     c.id = r.conversation_id; c.version = r.version; storeChatId(r.conversation_id);
+     const custom = r.action === 'custom_dish' && r.custom ? { ...r.custom, stage: r.custom.match ? 'offer' : 'estimating', save: false } : null;
+     const extra = r.action === 'log_extra' && r.extra ? { draft: r.extra, take: true, date: r.extra.date, plan_version: r.context?.plan_version ?? null } : null;
+-    c.messages.push({ who: 'avo', text: r.text, proposal: r.proposal, summary: r.action === 'summary' ? r.context : null, custom, extra });
++    c.messages.push({ who: 'avo', text: r.text, proposal: r.proposal, summary: r.action === 'summary' ? r.context : null, custom, extra, sources: r.sources || [] });
+     if (custom && custom.stage === 'estimating') runCustom(custom);
+   } catch (e) {
+     c.failed = true;
+diff --git a/static/mobile/extras.js b/static/mobile/extras.js
+index c2b1893..b5da7f7 100644
+--- a/static/mobile/extras.js
++++ b/static/mobile/extras.js
+@@ -43,19 +43,24 @@ export function draftHtml(d, { take = true, idx = '', canLog = true } = {}) {
+     ${d.nutrition ? `<p class="small" style="margin:4px 0 0"><b>${esc(kcalText(d))}</b> · ${r0(d.nutrition.protein_g)} g protein</p>`
+       : needs.map(q => `<p class="small" style="margin:4px 0 0">${esc(q.question)}</p>`).join('')}
+     ${d.source_ref ? `<p class="small muted" style="margin:2px 0 0">${esc(d.source_ref)}</p>` : ''}
++    ${d.replaces_meal && canLog ? `<p class="small" style="margin:6px 0 0">Was this your ${esc(d.replaces_meal)}? Planned: ${esc(d.replaces_title || 'a meal')}.</p>` : ''}
+     ${k ? `<label class="csave"><input type="checkbox" data-xtake="${idx}" ${take ? 'checked' : ''}> Take ${esc(amountText({ amount: k.take_amount, unit: k.unit }).replace('× ', ''))} from your kitchen
+       <span class="small muted">(${esc(k.name)}: ${r0(k.quantity)} left)</span></label>` : ''}
+     <div class="actions cacts"><button class="pill" type="button" data-xedit="${idx}">Edit</button>
+-      <button class="pill primary" type="button" data-xlog="${idx}" ${d.nutrition && canLog ? '' : 'disabled'}>Log to today</button></div></div>`;
++      ${d.replaces_meal && canLog
++        ? `<button class="pill" type="button" data-xlog="${idx}" data-xas="extra" ${d.nutrition ? '' : 'disabled'}>Log as extra</button>
++           <button class="pill primary" type="button" data-xlog="${idx}" data-xas="meal" ${d.nutrition ? '' : 'disabled'}>Log as ${esc(d.replaces_meal)}</button>`
++        : `<button class="pill primary" type="button" data-xlog="${idx}" ${d.nutrition && canLog ? '' : 'disabled'}>Log to today</button>`}</div></div>`;
+ }
+ 
+ // What ExtraSave takes from a preview draft.
+-export function saveBody(d, { date, plan_version, take }) {
++export function saveBody(d, { date, plan_version, take, as = null }) {
+   return {
+     date, plan_version, name: d.name, amount: d.amount, unit: d.unit, nutrition: d.nutrition,
+     kcal_low: d.kcal_low, kcal_high: d.kcal_high, source: d.source, source_ref: d.source_ref || null,
+     take_other_id: take && d.pantry_other ? d.pantry_other.id : null,
+     take_amount: take && d.pantry_other ? d.pantry_other.take_amount : null,
+     wants_adjust: d.wants_adjust !== false,
++    replaces_meal: (as === 'meal' && d.replaces_meal) || null,
+   };
+ }
+diff --git a/static/mobile/style.css b/static/mobile/style.css
+index 67be78b..2ad804f 100644
+--- a/static/mobile/style.css
++++ b/static/mobile/style.css
+@@ -719,3 +719,6 @@ a.me-add { text-decoration: none; color: var(--ink); }
+ .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 14px; background: var(--track); margin: 6px 0 8px; }
+ .mode-switch button { border: 0; border-radius: 10px; padding: 10px 6px; background: none; font-weight: 800; font-size: 14px; color: inherit; }
+ .mode-switch button.on { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
++
++/* Demo: which model or data produced a chat reply */
++.src-note { margin: 4px 0 0 4px; font-size: 11px; color: var(--muted, #7a7a6e); line-height: 1.35; }
+diff --git a/tests/test_extras.py b/tests/test_extras.py
+index b205b96..ca1f3f6 100644
+--- a/tests/test_extras.py
++++ b/tests/test_extras.py
+@@ -283,3 +283,27 @@ def test_second_calorie_question_offers_a_different_way_to_answer(day):
+         conversation.update(version=body['version'], conversation_id=body['conversation_id'])
+     assert turns[0].endswith('?') and 'main ingredients' in turns[1]
+     assert 'Tap Edit on the card' in turns[2]
++
++
++def test_food_logged_as_a_meal_replaces_that_planned_meal_and_undo_restores_it(day):
++    client, _, _ = day
++    before = today(client)
++    slot = before['meals'][0]['meal']
++    draft = preview(client, text='1 protein bar')
++    r = save(client, draft, replaces_meal=slot)
++    assert r.status_code == 200, r.text
++    after = today(client)
++    log = next(m for m in after['meals'] if m['meal'] == slot)['log']
++    assert log['portion'] == 0 and log['replaced_by'].lower() == 'protein bar'
++    planned_kcal = before['meals'][0]['planned']['kcal']
++    assert round(after['projected']['kcal']) == round(before['projected']['kcal'] - planned_kcal + 200)
++    assert client.delete('/api/extra-logs/' + r.json()['extra']['id'], params={'timezone': TZ}).status_code == 200
++    assert next(m for m in today(client)['meals'] if m['meal'] == slot)['log'] is None
++
++
++def test_protein_questions_are_detected(monkeypatch):
++    from app import local_coach
++    monkeypatch.setenv('PANTRY_LOCAL_COACH', '1')
++    assert local_coach.protein_question('帮我看看我还需要补多少蛋白粉')
++    assert local_coach.protein_question('how much protein powder do I still need?')
++    assert not local_coach.protein_question('just had a slice of cheesecake')
+-- 
+2.50.1 (Apple Git-155)
+

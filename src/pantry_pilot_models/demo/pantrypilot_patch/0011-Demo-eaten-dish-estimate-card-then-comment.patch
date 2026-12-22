@@ -1,0 +1,202 @@
+From 76d3fe08711a8dd174f5ec0a4bd6ac3e2ca91911 Mon Sep 17 00:00:00 2001
+From: Melody Fan <Fanxy27@outlook.com>
+Date: Mon, 21 Dec 2026 00:28:57 -0500
+Subject: [PATCH] Demo: a dish eaten without an amount goes to the line-by-line
+ estimate card, logged to a meal or as extra, then Avo comments
+
+---
+ app/chat.py          | 20 ++++++++++++++++++
+ app/main.py          | 12 +++++++++++
+ static/mobile/api.js |  1 +
+ static/mobile/app.js | 50 ++++++++++++++++++++++++++++++++++++++++++--
+ tests/test_extras.py | 11 ++++++++++
+ 5 files changed, 92 insertions(+), 2 deletions(-)
+
+diff --git a/app/chat.py b/app/chat.py
+index 0d06887..0c96668 100644
+--- a/app/chat.py
++++ b/app/chat.py
+@@ -23,6 +23,19 @@ MEAL_WORDS = {
+ MEAL_CONTEXT = re.compile(r'^For my (?:breakfast|lunch|dinner) on \d{4}-\d{2}-\d{2} \(now .*?\):\s*', re.I)
+ 
+ 
++def eaten_dish(view, intent, extra, text, today):
++    """A dish eaten today whose amount is missing: a log-mode chat dish card, or None."""
++    fields = {q.get('field') for q in extra.get('needs') or []}
++    name = (intent.food_name or '').strip()
++    if not name or not fields or not fields <= {'amount', 'kcal'}:
++        return None
++    slot = replaced_slot(view, text)
++    meal = (slot or {}).get('meal') or next((m['meal'] for m in view['meals'] if not m.get('log')), None) or 'dinner'
++    return {'dish_name': name, 'details': intent.amount, 'date': today, 'meal': meal,
++            'plan_version': view['plan_version'], 'match': None, 'log': True,
++            'replaces_meal': (slot or {}).get('meal'), 'replaces_title': (slot or {}).get('title')}
++
++
+ def replaced_slot(view, text, carried=None, is_today=True):
+     """The planned, not yet logged meal that the message names as the one eaten ("早上吃了个香蕉"), or None."""
+     mentions = mentioned_meals(text)
+@@ -162,6 +175,13 @@ def respond(store, catalog, model, payload, *, intent=None, preview_extra=None):
+         elif extra and extra.get('asking') and (opener := local_coach.support_opener(payload.text)):
+             text = opener + '\n\n' + text
+             used.add('support')
++        elif (extra and extra.get('needs') and local_coach.enabled()
++              and (dish := eaten_dish(view, intent, extra, payload.text, today))):
++            # Melody 12/21: a dish eaten without an amount goes straight to the line-by-line estimate card
++            # (as a chat dish does); she edits it there, logs it, and Avo comments after.
++            action, extra, custom = 'custom_dish', None, dish
++            text = (f'Avo is working out {dish["dish_name"]} line by line (one serving). '
++                    'Check the lines, edit what is off, then log it.')
+     elif action == 'custom_dish':
+         action, text, custom = custom_reply(store, catalog, view, intent, date, today)
+     elif action == 'summary':
+diff --git a/app/main.py b/app/main.py
+index 024f56f..d72517b 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -583,6 +583,18 @@ def create_app(catalog=None, db_path=None, model=None, nutrition_http=None, demo
+         daily_context(payload.date, payload.timezone)
+         return extra_preview(payload)
+ 
++    @app.post('/api/chat/coach')
++    def chat_coach(payload: dict):
++        """Demo: Avo's comment for food about to be logged from a chat dish card (local coach), or no comment."""
++        from . import local_coach
++        food = {'name': str(payload.get('name') or '')[:80], 'nutrition': payload.get('nutrition'), 'amount': 1,
++                'unit': 'serving', 'date': payload.get('date')}
++        if not food['name'] or not isinstance(food['nutrition'], dict) or not food['date']:
++            return {'comment': None, 'sources': []}
++        comment = local_coach.coach_reply(store, str(payload.get('text') or food['name'])[:1200], food, payload.get('meal'), cat())
++        labels = local_coach._labels() if comment else None
++        return {'comment': comment, 'sources': [f"Comment: local {labels['coach']} + knowledge cards"] if comment else []}
++
+     @app.post('/api/extra-logs')
+     def save_extra_log(payload: ExtraSave):
+         day, zone, _ = daily_context(payload.date, payload.timezone, writing=True)
+diff --git a/static/mobile/api.js b/static/mobile/api.js
+index 15a1138..2136204 100644
+--- a/static/mobile/api.js
++++ b/static/mobile/api.js
+@@ -120,6 +120,7 @@ export const api = {
+   approve: (id, extra = {}) => request('POST', `/api/proposals/${encodeURIComponent(id)}/approve`, { body: { confirm: true, ...extra } }),
+   // Off-plan food (stage 6)
+   previewExtra: (body) => request('POST', '/api/extra-logs/preview', { body: { ...body, ...tz } }),
++  chatCoach: (body) => request('POST', '/api/chat/coach', { body }),
+   logExtra: (body) => request('POST', '/api/extra-logs', { body: { ...body, ...tz } }),
+   undoExtra: (id) => request('DELETE', `/api/extra-logs/${encodeURIComponent(id)}`, { query: tz }),
+   // Custom dish via chat (5c): a hidden background draft, then a custom_meal proposal for one meal.
+diff --git a/static/mobile/app.js b/static/mobile/app.js
+index 0769f96..37faf77 100644
+--- a/static/mobile/app.js
++++ b/static/mobile/app.js
+@@ -1225,6 +1225,9 @@ async function renderAvo() {
+   // A chat dish may have been edited on its check page meanwhile: re-propose it from the saved draft.
+   await Promise.all(state.chat.messages.map(m => m.custom).filter(cm => cm && cm.draftId && (cm.stage === 'ready' || cm.stage === 'blocked'))
+     .map(cm => proposeCustom(cm, false).catch(() => {})));
++  // A dish being logged from chat: pick up line edits made on its check page.
++  await Promise.all(state.chat.messages.map(m => m.custom).filter(cm => cm && cm.log && cm.draftId && cm.stage === 'logready')
++    .map(async cm => { try { cm.draft = await api.dishDraft(cm.draftId); } catch { /* keep the card as it was */ } }));
+   const ctx = state.chat.context;
+   $view.innerHTML = `<header class="top"><div class="avo-head">${avoAvatar(48)}<div><p class="kicker">Your meal sidekick</p><h1 style="font-size:24px">Ask Avo</h1></div></div></header>
+     <div class="chat" id="chat"></div>
+@@ -1476,7 +1479,7 @@ async function runCustom(cm) {
+       await sleep(3000);
+       const d = await api.dishDraft(cm.draftId);
+       if (d.status === 'failed') { Object.assign(cm, { stage: 'failed', error: d.error }); break; }
+-      if (d.status === 'ready') { await proposeCustom(cm, false); break; }
++      if (d.status === 'ready') { if (cm.log) Object.assign(cm, { draft: d, stage: 'logready' }); else await proposeCustom(cm, false); break; }
+     }
+   } catch (e) { Object.assign(cm, { stage: 'failed', error: e.message || 'Avo couldn\'t finish this dish.' }); }
+   drawChat(false);
+@@ -1510,11 +1513,12 @@ function customCard(cm, i) {
+   }
+   if (cm.stage === 'estimating') return `<div class="proposal ccard est"><p style="margin:0">⏳ <b>${name}</b></p>
+       <p class="small muted" style="margin:6px 0 0">Avo is drafting the lines and adding up the numbers. This can take a minute.</p></div>`;
+-  const editLink = cm.draftId && (cm.stage === 'ready' || cm.stage === 'blocked') ? `<a class="small" href="#/dish/d-${esc(cm.draftId)}">Edit lines</a>` : '';
++  const editLink = cm.draftId && (cm.stage === 'ready' || cm.stage === 'blocked' || cm.stage === 'logready') ? `<a class="small" href="#/dish/d-${esc(cm.draftId)}">Edit lines</a>` : '';
+   if (cm.stage === 'failed' || cm.stage === 'blocked') return `<div class="proposal ccard"><p class="small" style="margin:0;color:var(--coral)">${esc(cm.error || 'Avo couldn\'t finish this dish.')}</p>
+       <div class="actions">${cm.stage === 'failed' ? `<button class="pill" type="button" data-cretry="${i}">Try again</button>` : editLink}
+         <button class="pill" type="button" data-cself="${i}">Fill it in myself</button></div></div>`;
+   if (cm.stage === 'done') return `<p class="small muted" style="margin:6px 0 0">${esc(cm.done)}</p>`;
++  if (cm.stage === 'logready') return logDishCard(cm, i, editLink);
+   const p = cm.proposal, rec = p.custom_record, n = rec.nutrition_per_serving, f = p.fit, t = p.day_target;
+   const kcal = rec.kcal_range_per_serving ? `≈ ${num(rec.kcal_range_per_serving[0])}–${num(rec.kcal_range_per_serving[1])}` : num(n.kcal);
+   const chip = f.status === 'fits' ? '<span class="cstat ok">✓ In range</span>'
+@@ -1539,6 +1543,47 @@ function customCard(cm, i) {
+     <p class="small muted" style="margin:6px 0 0">${editLink ? `${editLink} · ` : ''}Nothing is saved until you confirm.</p></div>`;
+ }
+ 
++// Demo (Melody 12/21): a dish already eaten. Same line-by-line estimate as a chat dish, but it is logged
++// (to the named meal or as an extra) instead of going into the plan, and Avo comments once it is logged.
++function logDishCard(cm, i, editLink) {
++  const pv = cm.draft?.preview || {}, n = pv.per_serving || pv.nutrition_per_serving || {}, lines = pv.lines || [];
++  const kcal = pv.kcal_range_per_serving ? `≈ ${num(pv.kcal_range_per_serving[0])}–${num(pv.kcal_range_per_serving[1])}` : num(n.kcal);
++  return `<div class="proposal ccard">
++    <div class="row-between"><b style="font-size:16px">🍽️ ${esc(cm.dish_name)}</b><span class="small muted">one serving</span></div>
++    <p class="small" style="margin:2px 0 8px"><b>${kcal} kcal</b> · ${num(n.protein_g)} g protein · ${num(n.carbs_g)} g carbs · ${num(n.fat_g)} g fat</p>
++    <ul class="clines">${lines.map(l => `<li><span>${esc(l.name)} <span class="muted">${l.quantity ? `${num(l.quantity, 2)} ${esc(l.unit || '')}` : ''}${l.grams && l.unit !== 'g' ? ` · ${num(l.grams)} g` : ''}</span></span>
++      <span><span class="src ${SOURCE_CLASS[l.source] || 'none'}">${SOURCE_LABEL[l.source] || l.source}</span> ${num(l.nutrition?.kcal)} kcal</span></li>`).join('')}</ul>
++    ${cm.replaces_meal ? `<p class="small" style="margin:6px 0 0">Was this your ${esc(cm.replaces_meal)}? Planned: ${esc(cm.replaces_title || 'a meal')}.</p>` : ''}
++    <div class="actions cacts"><button class="pill" type="button" data-cskip="${i}">Not now</button>
++      ${cm.replaces_meal ? `<button class="pill" type="button" data-clog="${i}" data-cas="extra">Log as extra</button>
++        <button class="pill primary" type="button" data-clog="${i}" data-cas="meal">Log as ${esc(cm.replaces_meal)}</button>`
++        : `<button class="pill primary" type="button" data-clog="${i}">Log to today</button>`}</div>
++    <p class="small muted" style="margin:6px 0 0">${editLink ? `${editLink} · ` : ''}Nothing is saved until you log it.</p></div>`;
++}
++
++async function logDish(cm, b) {
++  const c = state.chat, pv = cm.draft?.preview || {}, n = pv.per_serving || pv.nutrition_per_serving;
++  if (!n) return;
++  b.disabled = true; b.textContent = 'Logging…';
++  const asMeal = b.dataset.cas === 'meal';
++  try {
++    const t = await api.today(cm.date);
++    const coach = await api.chatCoach({ name: cm.dish_name, nutrition: n, date: cm.date, meal: cm.replaces_meal || cm.meal,
++      text: [...c.messages].reverse().find(m => m.who === 'me')?.text || cm.dish_name }).catch(() => ({ comment: null, sources: [] }));
++    const range = pv.kcal_range_per_serving;
++    const res = await api.logExtra({ date: cm.date, plan_version: t.plan_version, name: cm.dish_name, amount: 1, unit: 'serving',
++      nutrition: { kcal: n.kcal, protein_g: n.protein_g, carbs_g: n.carbs_g, fat_g: n.fat_g },
++      kcal_low: range ? range[0] : null, kcal_high: range ? range[1] : null, source: 'estimate',
++      source_ref: 'Avo estimate, line by line', take_other_id: null, take_amount: null, wants_adjust: true,
++      replaces_meal: asMeal ? cm.replaces_meal : null });
++    Object.assign(cm, { stage: 'done', done: `Logged ${cm.dish_name} · ${num(n.kcal)} kcal${asMeal ? ` as your ${cm.replaces_meal}` : ''}.` });
++    state.today = null;
++    c.messages.push({ who: 'avo', text: [coach.comment, extraMessage(res) + (res.note ? ` ${res.note}` : '')].filter(Boolean).join('\n\n'),
++      proposal: res.adjustment || null, pickMeal: res.adjustment ? res.next_meal : null, pickDate: cm.date, sources: coach.sources || [] });
++  } catch (e) { toastError(e); b.disabled = false; }
++  drawChat();
++}
++
+ function bindCustomCards(box) {
+   const c = state.chat;
+   const at = el => c.messages[+Object.values(el.dataset)[0]].custom;
+@@ -1578,6 +1623,7 @@ function bindCustomCards(box) {
+     } else await proposeCustom(cm, accept);
+     drawChat(false);
+   };
++  box.querySelectorAll('[data-clog]').forEach(b => b.onclick = () => logDish(at(b), b));
+   box.querySelectorAll('[data-cput]').forEach(b => b.onclick = () => put(b, false));
+   box.querySelectorAll('[data-canyway]').forEach(b => b.onclick = () => put(b, true));
+ }
+diff --git a/tests/test_extras.py b/tests/test_extras.py
+index 1222cd8..d7f3a9c 100644
+--- a/tests/test_extras.py
++++ b/tests/test_extras.py
+@@ -330,3 +330,14 @@ def test_soft_targets_save_a_logged_day_over_target(day, monkeypatch):
+     assert save(client, big).status_code == 200
+     body = client.post('/api/proposals/replace-options', json={'date': TODAY, 'timezone': TZ, 'meal': 'dinner', 'plan_version': 1})
+     assert body.status_code in (200, 400)
++
++
++def test_eaten_dish_without_amount_goes_to_the_estimate_card(day, monkeypatch):
++    from app import local_coach
++    client, model, _ = day
++    monkeypatch.setenv('PANTRY_LOCAL_COACH', '1')
++    monkeypatch.setattr(local_coach, '_post', lambda *a, **k: None)
++    model.intents = [{'action': 'log_extra', 'date': TODAY, 'meal': 'lunch', 'recipe_id': None, 'food_name': 'curry pork cutlet rice', 'amount': None}]
++    body = client.post('/api/chat', json={'text': 'I had curry pork cutlet rice for lunch', 'version': 0, 'timezone': TZ}).json()
++    assert body['action'] == 'custom_dish' and body['custom']['log'] is True
++    assert body['custom']['dish_name'] == 'curry pork cutlet rice' and body['extra'] is None
+-- 
+2.50.1 (Apple Git-155)
+

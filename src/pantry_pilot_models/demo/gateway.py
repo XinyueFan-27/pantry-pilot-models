@@ -693,6 +693,17 @@ def create_app(
             },
         }
 
+    @app.post("/support")
+    def support(req: RetrieveRequest) -> dict[str, Any]:
+        """A kind opener to show before any follow-up question when the message shows distress
+        (D-017) or a risk (D-027); empty when it does not."""
+        kind = risk_kind(req.query)
+        if kind is not None:
+            return {"reply": safety_reply(kind, req.lang), "kind": kind}
+        if shows_distress(req.query):
+            return {"reply": _KIND_OPENER["zh" if req.lang == "zh" else "en"], "kind": "distress"}
+        return {"reply": "", "kind": None}
+
     @app.post("/retrieve")
     def retrieve(req: RetrieveRequest) -> dict[str, Any] | None:
         if not req.query.strip():
