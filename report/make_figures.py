@@ -71,7 +71,7 @@ def coaching_figure() -> None:
     ratings = [rating_summary(_jsonl(p)) for p in rate_files]
 
     fig, (ax1, ax2) = plt.subplots(
-        1, 2, figsize=(7.0, 2.3), gridspec_kw={"width_ratios": [1, 1.7]}
+        1, 2, figsize=(7.0, 2.05), gridspec_kw={"width_ratios": [1, 1.7]}
     )
     x = range(len(systems))
     bars = ax1.bar(x, [d * 100 for d in distress], width=0.55, color=BLUE)
@@ -111,7 +111,7 @@ def dpo_figure() -> None:
         ("v2: lr 5e-5, 3 ep", "v2_log_history.json", ORANGE),
         ("v3: lr 2e-5, 2 ep, rpo_alpha=1", "v3_log_history.json", BLUE),
     ]
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.0, 2.1))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.0, 1.85))
     for label, fname, color in runs:
         logs = [r for r in _json(RES / "coaching_dpo" / fname) if "logps/chosen" in r]
         steps = [r["step"] for r in logs]
