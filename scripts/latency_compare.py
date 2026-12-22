@@ -16,7 +16,7 @@ from pantry_pilot_models.harness.chat_format import build_messages as intent_mes
 from pantry_pilot_models.harness.coaching_format import app_numbers
 from pantry_pilot_models.harness.coaching_format import build_messages as coach_messages
 
-DATA = Path("/Users/melodyfan/Projects/pantry-pilot-models/data")
+DATA = Path("data")
 GLM = "https://open.bigmodel.cn/api/paas/v4/chat/completions"
 GATEWAY = "http://127.0.0.1:8081"
 N = 20

@@ -59,6 +59,10 @@ CLAUDE.local.md
 
 # External datasets (downloaded locally, not redistributed)
 data/external/
+# HaHackathon text sample for judge calibration (not redistributed)
+results/judge_calibration/sample.jsonl
+# Local task briefs for delegated agents
+.delegations/
 # Full intent dataset (samples live in data/samples/)
 data/intent/
 # Full coaching dataset (samples live in data/samples/)

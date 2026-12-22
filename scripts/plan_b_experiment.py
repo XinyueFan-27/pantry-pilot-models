@@ -27,7 +27,7 @@ KINDS = ["card", "guideline", "position_stand"]
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--model", default="models/mlx/coach-dpo-v3-4bit")
-    p.add_argument("--records", default="/Users/melodyfan/Projects/pantry-pilot-models/data/coaching/val.jsonl")
+    p.add_argument("--records", default="data/coaching/val.jsonl")
     p.add_argument("--n", type=int, default=50)
     p.add_argument("--out", default="results/rag_eval/plan_b")
     p.add_argument("--nli", default="cross-encoder/nli-deberta-v3-small")

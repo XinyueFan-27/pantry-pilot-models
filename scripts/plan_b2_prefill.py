@@ -27,7 +27,7 @@ def prefill(base_text: str) -> str:
 def main() -> None:
     path = Path("results/rag_eval/plan_b/outputs.jsonl")
     rows = [json.loads(line) for line in open(path)]
-    recs = {r["id"]: r for r in read_rows("/Users/melodyfan/Projects/pantry-pilot-models/data/coaching/val.jsonl")}
+    recs = {r["id"]: r for r in read_rows("data/coaching/val.jsonl")}
     model, tok = load("models/mlx/coach-dpo-v3-4bit")
     from sentence_transformers import CrossEncoder
 

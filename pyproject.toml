@@ -1,7 +1,7 @@
 [project]
 name = "pantry-pilot-models"
 version = "0.1.0"
-description = "Add your description here"
+description = "Small post-trained models for the PantryPilot diet-planning agent: intent parsing and meal coaching"
 readme = "README.md"
 authors = [
     { name = "Melody Fan", email = "Fanxy27@outlook.com" }

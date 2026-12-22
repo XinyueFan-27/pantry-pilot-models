@@ -1,10 +1,21 @@
 # Status
 
-_Last updated: 2026-12-20 by Claude (final eval plan + profile-aware coaching, D-025)_
+_Last updated: 2026-12-21 by Claude (course submission: README, public repository)_
 
 ## Current phase
 
 `ChatIntent` schema, deterministic GRPO rewards, the generation plan, the validator, shared chat formatting, and the Colab intent SFT notebook/config are in place. All 1,000 intent examples (batches 01-10) are generated and pass validation; train/val/test splits are built (721/79/200). Intent SFT reached 94% action accuracy on the 79-row validation split. The GRPO rewards and exporter are ready for Colab.
+
+## Done (2026-12-21): course submission
+- Repository made public (Melody, 12/21) after a scan of all branches and PR refs: no keys (also checked
+  the literal `.env` values), no HaHackathon or r/Jokes text. Her commit email is visible, as it already
+  is in the public PantryPilot history.
+- `README.md`: quick check, data locations, notebook order, evaluation, demo steps.
+- Notebooks clone the public repository without `GITHUB_TOKEN`; three scripts no longer use absolute
+  paths; the patch glob now covers 0010-0012; `run_demo.sh` prints the current start command.
+- Not in git: full datasets, adapters, `data/rag/raw/`. Without them only the tests and saved results
+  can be checked from a fresh clone.
+- Next: Melody tests the submission branch locally and merges.
 
 ## In progress (2026-12-21): report (English, LaTeX, ~4 pages)
 - `report/report.tex` (+ `refs.bib`, `make_figures.py` -> `report/figures/`). Build: `cd report && tectonic report.tex`
@@ -236,8 +247,7 @@ _Last updated: 2026-12-20 by Claude (final eval plan + profile-aware coaching, D
 - Coaching safety filter: never flag food words ("pork belly", "chicken thighs") or per-item
   calorie counts ("250 kcal, 900 left today"); only daily-intake framings under 1200 kcal.
 - Colab: an editable `pip install -e .` from a subprocess is invisible to the running kernel
-  until restart; both Colab notebooks (`intent_sft`, `intent_grpo`, `coaching_sft`) add `src/` to `sys.path`. Cloning the private repo needs a
-  read-only fine-grained `GITHUB_TOKEN` in Colab secrets.
+  until restart; both Colab notebooks (`intent_sft`, `intent_grpo`, `coaching_sft`) add `src/` to `sys.path`.
 
 - `ChatIntent` requires `date`, `meal` and `recipe_id` keys even when null; a model output that omits them is invalid. Keep this in mind for the data format and rewards.
 - The vendored `ChatIntent` has nine keys total, including `action`. The field reward uses the eight non-action keys. D-008's count of ten needs correction before dataset generation.
