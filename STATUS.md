@@ -13,8 +13,9 @@ _Last updated: 2026-12-21 by Claude (course submission: README, public repositor
 - `README.md`: quick check, data locations, notebook order, evaluation, demo steps.
 - Notebooks clone the public repository without `GITHUB_TOKEN`; three scripts no longer use absolute
   paths; the patch glob now covers 0010-0012; `run_demo.sh` prints the current start command.
-- Not in git: full datasets, adapters, `data/rag/raw/`. Without them only the tests and saved results
-  can be checked from a fresh clone.
+- Full datasets, adapters and the RAG index are in the GitHub release `submission-data` (Melody, 12/21),
+  checked for keys and third-party text first. `data/rag/raw/` is not published.
+- Report Figure 3 caption corrected: 529 preference pairs (600 is the number of prompts).
 - Next: Melody tests the submission branch locally and merges.
 
 ## In progress (2026-12-21): report (English, LaTeX, ~4 pages)

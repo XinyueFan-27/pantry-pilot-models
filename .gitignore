@@ -77,3 +77,6 @@ models
 data/rag/chunks.jsonl
 data/rag/eval_pool.jsonl
 data/rag/eval_pool*.jsonl
+
+# Release archives downloaded per README
+/*.tar.gz

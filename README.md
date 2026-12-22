@@ -45,15 +45,25 @@ The demo gateway tests need extra packages and are skipped without them; to incl
 
 ## Data
 
-The full datasets are not in git. The repository has samples that show the exact format.
+The full datasets and trained adapters are not in git; the repository has samples that show the
+exact format. To rerun training, evaluation or the demo, download them from the
+[release](https://github.com/XinyueFan-27/pantry-pilot-models/releases/tag/submission-data)
+(about 330 MB) and extract them in the repository root:
+
+```bash
+curl -LO https://github.com/XinyueFan-27/pantry-pilot-models/releases/download/submission-data/datasets.tar.gz
+curl -LO https://github.com/XinyueFan-27/pantry-pilot-models/releases/download/submission-data/adapters.tar.gz
+tar -xzf datasets.tar.gz
+tar -xzf adapters.tar.gz
+```
 
 | Data | In this repository | Full version |
 |---|---|---|
-| Intent set (1,000, new) | `data/samples/intent_samples.jsonl` | `data/intent/` (gitignored) |
-| Coaching set (1,291, new) and 529 DPO pairs | `data/samples/coaching_samples.jsonl` | `data/coaching/` (gitignored) |
+| Intent set (1,000, new) | `data/samples/intent_samples.jsonl` | release, `data/intent/` |
+| Coaching set (1,291, new) and 529 DPO pairs | `data/samples/coaching_samples.jsonl` | release, `data/coaching/` |
 | Human evaluation items and retrieval queries | `data/eval/`, `data/rag/eval_queries*.jsonl` | same |
-| Knowledge base: DGA 2025-2030, five ISSN position stands | 30 cards in `data/rag/myth_cards.yaml` | download the files named in `configs/rag.yaml` into `data/rag/raw/` |
-| HaHackathon, r/Jokes | not redistributed | `data/external/` (gitignored) |
+| Knowledge base: DGA 2025-2030, five ISSN position stands | 30 cards in `data/rag/myth_cards.yaml` | release, `data/rag/` (chunks and index) |
+| HaHackathon, r/Jokes | not redistributed | from their authors, into `data/external/` |
 
 Links, licenses and citations for every source are in Appendix A of the
 [report](report/report.pdf). The record formats are defined in [DECISIONS.md](DECISIONS.md)
@@ -66,7 +76,8 @@ Training ran on a Colab L4 GPU. Each notebook clones this repository, reads its 
 Drive. Add a Hugging Face read token as the Colab secret `HF_TOKEN`. The first cell of each
 notebook lists the files it needs on Drive.
 
-With the full data in place, export the training files locally and upload them to Drive:
+The release already has the exported training files. Upload `data/intent/` and `data/coaching/` to
+that Drive folder. To export the files again from the splits:
 
 ```bash
 uv run python -m pantry_pilot_models.data_gen.export_sft           # data/intent/sft/
@@ -101,10 +112,10 @@ and `ANTHROPIC_API_KEY` or `ZHIPUAI_API_KEY` in `.env`.
 
 ## Run the demo
 
-Needs an Apple Silicon Mac, the trained adapters, and a BigModel (GLM) API key for the app's
-other model calls. Model weights are not in git.
+Needs an Apple Silicon Mac, about 40 GB of free disk, both release files (see Data), and a
+BigModel (GLM) API key for the app's other model calls.
 
-1. Copy the trained adapters from Drive to `models/adapters/`, then merge each one and convert it to MLX 4-bit. The DPO adapter was trained on the merged SFT
+1. Merge each adapter and convert it to MLX 4-bit. The DPO adapter was trained on the merged SFT
    model, so its base is the merged folder from the previous command:
 
    ```bash
@@ -113,13 +124,7 @@ other model calls. Model weights are not in git.
    uv run --group demo --group rag python scripts/convert_mlx.py --base models/mlx/coach-sft-v2-4bit-hf --adapter models/adapters/coaching_dpo_v3 --out models/mlx/coach-dpo-v3-4bit
    ```
 
-2. Build the retrieval index (after downloading the raw files, see Data):
-
-   ```bash
-   uv run --group rag python -m pantry_pilot_models.rag.build_index
-   ```
-
-3. Get PantryPilot and apply the demo patches, from the folder that contains this repository:
+2. Get PantryPilot and apply the demo patches, from the folder that contains this repository:
 
    ```bash
    git clone https://github.com/yc4704/pantry-pilot.git
@@ -130,19 +135,19 @@ other model calls. Model weights are not in git.
    cp .env.example .env   # then set ZHIPU_API_KEY
    ```
 
-4. Start the model gateway in this repository (port 8081):
+3. Start the model gateway in this repository (port 8081):
 
    ```bash
    bash scripts/run_demo.sh
    ```
 
-5. Start PantryPilot in a second terminal, in its folder:
+4. Start PantryPilot in a second terminal, in its folder:
 
    ```bash
    DEMO_DB=state/demo.db MODEL_PROVIDER=hybrid PANTRY_SOFT_TARGETS=1 GLM_TEXT_MODEL=glm-4.7-flashx PANTRY_LOCAL_COACH=1 .venv/bin/python -m uvicorn app.main:create_app --factory --port 8000
    ```
 
-6. Open <http://127.0.0.1:8000/mobile> and switch to Demo data under Me.
+5. Open <http://127.0.0.1:8000/mobile> and switch to Demo data under Me.
 
 What each patch changes is described in the
 [patch notes](src/pantry_pilot_models/demo/pantrypilot_patch/README.md).
