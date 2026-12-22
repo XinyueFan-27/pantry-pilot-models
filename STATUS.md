@@ -7,12 +7,12 @@ _Last updated: 2026-12-20 by Claude (final eval plan + profile-aware coaching, D
 `ChatIntent` schema, deterministic GRPO rewards, the generation plan, the validator, shared chat formatting, and the Colab intent SFT notebook/config are in place. All 1,000 intent examples (batches 01-10) are generated and pass validation; train/val/test splits are built (721/79/200). Intent SFT reached 94% action accuracy on the 79-row validation split. The GRPO rewards and exporter are ready for Colab.
 
 ## In progress (2026-12-21): report (English, LaTeX, ~4 pages)
-- `report/main.tex` (+ `refs.bib`, `make_figures.py` -> `report/figures/`). Build: `cd report && tectonic main.tex`
+- `report/report.tex` (+ `refs.bib`, `make_figures.py` -> `report/figures/`). Build: `cd report && tectonic report.tex`
   (tectonic via Homebrew); figures: `uv run --with matplotlib python report/make_figures.py`.
 - Draft 2 (12/21): full prose; body = 4 pages, then references and appendix A (data links) + B (6 tables).
 - Copied from Drive into `results/`: `intent_grpo/{val,test}_metrics.json` (GRPO = SFT on test: action 94%
   both, exact 72.0% vs 70.5%, invented ids 2% vs 1%) and `coaching_dpo/v{1,2,3}_log_history.json`.
-- Next: Melody reviews draft 2, then push.
+- Final (12/22): Melody approved; renamed to report.tex / report.pdf and pushed.
 
 ## Done (2026-12-21): safety tuning and final test 200 (D-027)
 - Guards: `demo/risk.py` (safety reply, no numbers in distress, no medical claims, pregnancy note),
