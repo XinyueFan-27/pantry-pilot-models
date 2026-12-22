@@ -24,9 +24,10 @@ uv sync
 uv run pytest
 ```
 
-The tests cover the schema, reward functions, data validators, metrics, safety guards, retrieval
-and the demo gateway. They use the samples in `data/samples/` and never call an API or download
-a model.
+The tests cover the schema, reward functions, data validators, metrics, safety guards and
+retrieval. They use the samples in `data/samples/` and never call an API or download a model.
+The demo gateway tests need extra packages and are skipped without them; to include them, run
+`uv run --group demo pytest`.
 
 ## Repository layout
 
